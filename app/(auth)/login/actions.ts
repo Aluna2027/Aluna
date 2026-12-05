@@ -1,6 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { currentAcceptanceDocuments, outstandingLegalDocuments } from '@/lib/legal-server';
 import { safeAuthDestination } from '@/lib/auth-next';
 import { siteOrigin } from '@/lib/payments';
 import { isOnboardingComplete, readOnboardingProfile } from '@/lib/onboarding';
@@ -17,10 +18,11 @@ export async function signIn(form: FormData) {
   if (error) redirect(`/login?error=invalid${safeNext!=='/feed'?`&next=${encodeURIComponent(safeNext)}`:''}`);
   const {data:{user}}=await client.auth.getUser();
   if(!user)redirect('/login?error=invalid');
-  const {data:profile}=await readOnboardingProfile(client,user.id);
   // Signup email confirmation may return through a different browser or canonical domain.
   const storedNext=safeAuthDestination(String(user.user_metadata?.aluna_invitation_next??''));
   const destination=safeNext!=='/feed'?safeNext:storedNext;
+  if ((await outstandingLegalDocuments(client, user.id)).length) redirect('/legal/accept?next=' + encodeURIComponent(destination));
+  const {data:profile}=await readOnboardingProfile(client,user.id);
   if(!isOnboardingComplete(profile))redirect('/onboarding'+(destination==='/feed'?'':'?next='+encodeURIComponent(destination)));
   redirect(destination);
 }
@@ -35,6 +37,11 @@ export async function signUp(form: FormData) {
 
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||password.length<12||password.length>128) {
     redirect('/login?mode=signup&error=validation'+signupNextParam);
+  }
+
+  const documents = await currentAcceptanceDocuments(true);
+  if (documents.some(({ slug, version }) => form.get(slug) !== version)) {
+    redirect('/login?mode=signup&error=acceptance' + signupNextParam);
   }
 
   const next=safeAuthDestination(String(form.get('next')??''));
@@ -55,6 +62,13 @@ export async function signUp(form: FormData) {
       redirect('/login?mode=signup&status=verification-recent'+nextParam);
     }
     redirect('/login?mode=signup&error=signup'+nextParam);
+  }
+
+  if (data.session && documents.length) {
+    const { error: acceptanceError } = await client.rpc('aluna_accept_legal_documents', {
+      p_versions: Object.fromEntries(documents.map(({ slug, version }) => [slug, version])),
+    });
+    if (acceptanceError) redirect('/legal/accept?next=' + encodeURIComponent(next));
   }
 
   redirect(data.session ? '/onboarding'+(next==='/feed'?'':'?next='+encodeURIComponent(next)) : '/login?status=verify'+nextParam);
