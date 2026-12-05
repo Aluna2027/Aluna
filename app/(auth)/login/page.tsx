@@ -1,6 +1,6 @@
 import { signIn, signUp } from './actions';
 import { SubmitButton } from './submit-button';
-import { safeAuthDestination } from '@/lib/auth-next';
+import { accountDeletionDestination, safeAuthDestination } from '@/lib/auth-next';
 import { currentAcceptanceDocuments } from '@/lib/legal-server';
 import { LegalConsentFields } from '@/components/legal-consent-fields';
 
@@ -73,7 +73,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <SubmitButton signup={signup}/>
       </form>
 
-      <div className="mt-6 flex flex-wrap justify-between gap-3 text-sm text-gold"><a href={signup?'/login'+(nextQuery?'?'+nextQuery.slice(1):''):'/login?mode=signup'+nextQuery}>{signup?'Already a member? Log in':'New here? Join Aluna'}</a><a href="/forgot-password">Forgot password?</a></div>
+      <div className="mt-6 flex flex-wrap justify-between gap-3 text-sm text-gold"><a href={signup?'/login'+(nextQuery?'?'+nextQuery.slice(1):''):'/login?mode=signup'+nextQuery}>{signup?'Already a member? Log in':'New here? Join Aluna'}</a><a href={next===accountDeletionDestination?'/forgot-password?next='+encodeURIComponent(next):'/forgot-password'}>Forgot password?</a></div>
     </div>
   </main>;
 }

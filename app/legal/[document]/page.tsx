@@ -34,7 +34,10 @@ export default async function LegalDocument({
       </> : showFixture ? (
         <p>Development fixture. Approved document text will appear here after publication.</p>
       ) : <p>This document is awaiting publication.</p>}
-      {document === 'privacy-policy' && <Link href="/legal/privacy-rights" className="inline-block text-gold">Exercise your privacy rights</Link>}
+      {document === 'privacy-policy' && <nav aria-label="Personal data options" className="flex flex-wrap gap-4 text-gold">
+        <Link href="/delete-account">Delete your Aluna account</Link>
+        <Link href="/legal/privacy-rights">Exercise your privacy rights</Link>
+      </nav>}
     </main>
   );
 }

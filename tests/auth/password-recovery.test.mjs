@@ -72,7 +72,7 @@ test('successful recovery verification cannot redirect to the landing page', () 
   // Both supported Supabase callback forms must issue the signed proof and use
   // the same recovery destination. Keep the assertion tied to the response
   // construction so a future generic `/` redirect cannot silently regress it.
-  assert.match(callback, /const validRecovery = \(userId:string\) => \{[\s\S]*?new URL\('\/reset-password',request\.url\)/);
+  assert.match(callback, /const validRecovery = \(userId:string\) => \{[\s\S]*?new URL\('\/reset-password'\+recoveryNext,request\.url\)/);
   assert.match(callback, /if\(isRecoveryFlow\)return user\?validRecovery\(user\.id\):invalidRecovery\(\)/);
   assert.match(callback, /if\(isRecoveryFlow\)return validRecovery\(user\.id\)/);
   assert.doesNotMatch(callback, /validRecovery[\s\S]{0,220}new URL\('\/',request\.url\)/);

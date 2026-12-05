@@ -29,18 +29,31 @@ const inputClass = 'mt-2 w-full rounded-xl border border-line bg-input p-3';
 const buttonClass = 'rounded-xl bg-gold px-4 py-2 font-semibold text-navy';
 
 export default async function Settings({ searchParams }: {
-  searchParams: Promise<{ error?: string; status?: string }>;
+  searchParams: Promise<{ error?: string; status?: string; intent?: string }>;
 }) {
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
   if (!user) redirect('/login');
-  const { error, status } = await searchParams;
+  const { error, status, intent } = await searchParams;
   const [{ data, error: blockError }, { data: profile }] = await Promise.all([
     client.rpc('aluna_list_blocked_users'),
     readOnboardingProfile(client, user.id),
   ]);
   const onboarded = isOnboardingComplete(profile);
   const blocked = (data ?? []) as BlockedUser[];
+
+  const deletionCard = <div id="delete-account"><Card title="Delete account">
+      <div className="max-w-xl space-y-3">
+        {error?.startsWith('delete-') && Object.hasOwn(errors, error) && <p role="alert" className="text-sm text-amber-300">{errors[error]}</p>}
+        <p>This permanently closes your account, signs you out on all devices and removes your personal profile and social content. You cannot undo it.</p>
+        <p>Shared organizations, Wi-Fi Mesh Communities, SDG Missions and Fundraising Campaigns will remain. Records needed for payments, verification or audit may also remain. Transfer any protected responsibilities before deleting your account.</p>
+        <form action={deleteAccount} className="space-y-4">
+          <label className="block text-sm">Current password<input type="password" name="current_password" required maxLength={128} autoComplete="current-password" className={inputClass} /></label>
+          <label className="block text-sm">Type DELETE to confirm<input name="confirmation" required pattern="DELETE" autoComplete="off" className={inputClass} /></label>
+          <button className="rounded-xl border border-red-700 px-4 py-2 font-semibold text-red-300">Permanently delete account</button>
+        </form>
+      </div>
+    </Card></div>;
 
   const settings = <div className="space-y-6">
     <header>
@@ -52,6 +65,7 @@ export default async function Settings({ searchParams }: {
     </header>
     {error && error !== 'block' && !error.startsWith('delete-') && Object.hasOwn(errors, error) && <p role="alert" className="text-sm text-amber-300">{errors[error]}</p>}
     {status && !['blocked', 'unblocked'].includes(status) && Object.hasOwn(messages, status) && <p role="status" className="text-sm text-gold">{messages[status]}</p>}
+    {intent === 'delete' && deletionCard}
     <div className="grid gap-5 md:grid-cols-2">
       <div id="email"><Card title="Email address">
         <p className="mb-4 text-sm">Current: {user.email}</p>
@@ -82,18 +96,7 @@ export default async function Settings({ searchParams }: {
       ) : <p>You haven’t blocked any users.</p>}
     </Card></div>
     <Card title="Privacy and legal"><Link href="/legal" className="text-gold">Legal documents and privacy rights</Link></Card>
-    <div id="delete-account"><Card title="Delete account">
-      <div className="max-w-xl space-y-3">
-        {error?.startsWith('delete-') && Object.hasOwn(errors, error) && <p role="alert" className="text-sm text-amber-300">{errors[error]}</p>}
-        <p>This permanently closes your account, signs you out on all devices and removes your personal profile and social content. You cannot undo it.</p>
-        <p>Shared organizations, Wi-Fi Mesh Communities, SDG Missions and Fundraising Campaigns will remain. Records needed for payments, verification or audit may also remain. Transfer any protected responsibilities before deleting your account.</p>
-        <form action={deleteAccount} className="space-y-4">
-          <label className="block text-sm">Current password<input type="password" name="current_password" required maxLength={128} autoComplete="current-password" className={inputClass} /></label>
-          <label className="block text-sm">Type DELETE to confirm<input name="confirmation" required pattern="DELETE" autoComplete="off" className={inputClass} /></label>
-          <button className="rounded-xl border border-red-700 px-4 py-2 font-semibold text-red-300">Permanently delete account</button>
-        </form>
-      </div>
-    </Card></div>
+    {intent !== 'delete' && deletionCard}
   </div>;
 
   if (!onboarded) return <main className="mx-auto max-w-3xl px-5 py-12">{settings}</main>;

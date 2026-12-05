@@ -2,11 +2,11 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 type CookieUpdate = { name: string; value: string; options: CookieOptions };
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseConfig } from './config';
-import { safeAuthDestination } from '@/lib/auth-next';
+import { accountDeletionDestination, safeAuthDestination } from '@/lib/auth-next';
 import { isOnboardingComplete, readOnboardingProfile } from '@/lib/onboarding';
 
 export async function refreshSession(request: NextRequest) {
-  if (['/', '/legal', '/legal/privacy-policy', '/legal/terms-of-service', '/legal/community-guidelines', '/legal/privacy-rights'].includes(request.nextUrl.pathname)) return NextResponse.next({ request });
+  if (['/', '/legal', '/legal/privacy-policy', '/legal/terms-of-service', '/legal/community-guidelines', '/legal/privacy-rights', '/delete-account'].includes(request.nextUrl.pathname)) return NextResponse.next({ request });
   let response = NextResponse.next({ request });
   const { url, key } = supabaseConfig();
   const client = createServerClient(url, key, {
@@ -61,6 +61,7 @@ export async function refreshSession(request: NextRequest) {
     const safeNext=safeAuthDestination(next);
     const storedNext=safeAuthDestination(String(user.user_metadata?.aluna_invitation_next??''));
     const destination=safeNext!=='/feed'?safeNext:storedNext;
+    if (destination === accountDeletionDestination) return redirectWithSession(new URL(destination, request.url));
     const {data:profile}=await readOnboardingProfile(client,user.id);
     if(!isOnboardingComplete(profile))return redirectWithSession(new URL('/onboarding'+(destination==='/feed'?'':'?next='+encodeURIComponent(destination)), request.url));
     return redirectWithSession(new URL(destination, request.url));

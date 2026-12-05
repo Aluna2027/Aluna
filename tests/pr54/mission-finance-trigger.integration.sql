@@ -4,8 +4,9 @@ begin;
 
 do $$
 begin
-  if not has_function_privilege('anon', 'public.sync_campaign_mission_finances()', 'EXECUTE') then
-    raise exception 'Expected baseline EXECUTE finding was not reproduced';
+  if has_function_privilege('anon', 'public.sync_campaign_mission_finances()', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.sync_campaign_mission_finances()', 'EXECUTE') then
+    raise exception 'Direct finance trigger EXECUTE is still granted to a client role';
   end if;
   if (select count(*) from pg_trigger where not tgisinternal
       and tgfoid='public.sync_campaign_mission_finances()'::regprocedure) <> 1 then
@@ -20,8 +21,7 @@ begin
   begin
     perform public.sync_campaign_mission_finances();
     raise exception 'Trigger unexpectedly ran as an ordinary SQL function';
-  exception when feature_not_supported then
-    if sqlerrm <> 'trigger functions can only be called as triggers' then raise; end if;
+  exception when insufficient_privilege then null;
   end;
 end;
 $$;
@@ -66,8 +66,28 @@ set local role authenticated;
 update public.missions set funding_goal_amount=150 where id='54000000-0000-4000-8000-000000000314';
 reset role;
 
+insert into public.fundraiser_donations (campaign_id, donor_reference, amount, currency_code, provider_reference, confirmed_at)
+values ('54000000-0000-4000-8000-000000000315', 'synthetic-finance-test', 12.50, 'EUR', 'pr54-finance-acl-fixture', now());
+
+set local role authenticated;
 do $$
 begin
+  begin
+    update public.missions set currency_code='USD' where id='54000000-0000-4000-8000-000000000314';
+    raise exception 'Currency changed after a donation';
+  exception when raise_exception then
+    if sqlerrm <> 'Cannot change currency after donations are recorded' then raise; end if;
+  end;
+end;
+$$;
+reset role;
+
+do $$
+begin
+  if not exists (select 1 from public.fundraiser_donations
+    where provider_reference='pr54-finance-acl-fixture' and amount=12.50 and currency_code='EUR') then
+    raise exception 'Financial history changed';
+  end if;
   if (select goal_amount from public.fundraising_campaigns where id='54000000-0000-4000-8000-000000000315')
     is distinct from 150::numeric then
     raise exception 'Authorized mission update did not synchronize the campaign';
@@ -75,4 +95,4 @@ begin
 end;
 $$;
 rollback;
-\echo 'PASS: baseline finance trigger cannot run as a direct anon function; authorized owner path verified'
+\echo 'PASS: direct finance trigger EXECUTE revoked; authorized owner path verified'

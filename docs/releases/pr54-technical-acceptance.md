@@ -1,6 +1,6 @@
 # PR #54 technical acceptance
 
-**Gate 2 recommendation: NO-GO.** The feature branch targets `staging` from `fdf6152361c563a046417c2f9a44673dce56dce3`. The branch is available for local review. Remote draft creation awaits verification of the effective Preview database and credential binding.
+**Gate 2 recommendation: NO-GO.** The feature branch targets `staging` from `fdf6152361c563a046417c2f9a44673dce56dce3`. The branch is available for local review. Owner-confirmed Preview configuration is recorded below. A Preview runtime and a hosted migration ledger have not been verified.
 
 ## Official Phase 3 evidence
 
@@ -14,7 +14,7 @@
 | 6 | Terms of Service. | PARTIAL · Public document and versioned acceptance flow verified locally. Final owner confirmation and legal review pending. |
 | 7 | Community Guidelines. | PARTIAL · Public document and versioned acceptance flow verified locally. Final owner confirmation and legal review pending. |
 | 8 | GDPR compliance. | PENDING · Owner and legal review depend on approved texts, contact channel and retention decisions. |
-| 9 | Transparency regarding personal data processing. | PARTIAL · Public privacy-rights route and deletion disclosure exist. Final privacy text, contact channel and public deletion discovery remain open. |
+| 9 | Transparency regarding personal data processing. | PARTIAL · Dedicated public deletion route is linked from the Privacy Policy. Final privacy text and support contact remain open. |
 | 10 | Block users. | PASS · Mobile browser and direct API verified blocking and restricted interactions. |
 | 11 | Unblock users. | PASS · Mobile Settings and direct API verified restoration. |
 | 12 | Report users. | PASS · Local SQL verified member reports with a required category. |
@@ -27,20 +27,20 @@
 | 19 | Remove or hide content. | PASS · Browser and direct requests verified hiding posts and attachments. Preventive filtering remains separate. |
 | 20 | Suspend accounts. | PASS · Local Auth closed existing sessions, denied old tokens and required a fresh session after reactivation. |
 | 21 | Moderation decision audit trail. | PASS · Local SQL verified protected history and recording of reviewer, decision, reason and timestamp. |
-| 22 | Authorization checks. | PARTIAL · Core moderation, block, media and account permissions passed. Pre-existing finance trigger has broad client EXECUTE; owner approval for a targeted correction is pending. |
-| 23 | Supabase RLS checks. | PARTIAL · Local row checks and Realtime INSERT/UPDATE isolation passed. Unrelated subscribers received a notification DELETE primary key. |
-| 24 | Personal data protection. | PARTIAL · Old sessions, private media and unqualified cleanup/finalization were denied in tests. Realtime DELETE metadata and retention policy require decisions. |
-| 25 | Abuse prevention. | PARTIAL · Blocking, report duplicate protection and server-side rate limits are present. Preventive objectionable-content filtering and operational review rules remain open. |
+| 22 | Authorization checks. | PARTIAL · Core moderation, block, media and account permissions passed. The approved finance trigger EXECUTE correction passed. The wider PR #33 suite still flags a separate RPC. |
+| 23 | Supabase RLS checks. | PASS · Local RLS checks and private Realtime invalidation passed. An unrelated authenticated subscriber received neither rows nor deletion metadata. |
+| 24 | Personal data protection. | PARTIAL · Old sessions, private media and unqualified cleanup/finalization were denied in tests. Legal retention decisions remain open. |
+| 25 | Abuse prevention. | PARTIAL · Blocking, deduplication, rate limits and initial server-side text filtering were tested. Moderation operating rules and broader detection remain open. |
 | 26 | Migration register verification. | BLOCKED · Read-only probe succeeded but did not prove the exact hosted Staging project ref. The local register was verified. |
 | 27 | GitHub and Supabase alignment. | BLOCKED · Local migrations match Git and their checksums. Hosted alignment awaits Staging target and ledger verification. |
-| 28 | No unauthorized historical migration execution. | PASS · Git shows only eight new migration files; prior history was replayed only in disposable local databases. |
+| 28 | No unauthorized historical migration execution. | PASS · Git shows only forward-only additions; prior history was replayed only in disposable local databases. |
 | 29 | Development and testing in Staging workflow. | PASS · Preserved the approved Staging-based checkout, isolated feature branch and disposable local Supabase workflow. |
 | 30 | Automated tests. | PASS · Prior accepted suites reused. Targeted Storage recovery, deletion retention and Realtime checks executed locally. |
-| 31 | Security tests. | PARTIAL · Targeted auth, privacy and SQL assertions passed. The existing broad ACL check still reports the baseline EXECUTE finding. |
+| 31 | Security tests. | PARTIAL · Targeted auth, privacy and SQL assertions passed. The broad PR #33 ACL check now stops at anon EXECUTE on a separate function, mission_fundraising_totals(uuid). |
 | 32 | Regression tests. | PASS · Prior accepted regression evidence reused and new targeted finance, Storage and notification cases exercised. |
 | 33 | Desktop functional acceptance. | PENDING · Local automated desktop checks passed; Gate 3 owner acceptance remains pending. |
 | 34 | Mobile functional acceptance. | PENDING · Local automated mobile checks passed; Gate 3 owner acceptance remains pending. |
-| 35 | Final GO / NO-GO. | NO-GO · Effective Preview binding, Staging ledger, outstanding security/privacy findings and owner/legal dependencies remain open. |
+| 35 | Final GO / NO-GO. | NO-GO · Staging ledger, Preview runtime evidence, the separate ACL finding and owner/legal dependencies remain open. |
 | 36 | Merge PR #54 release into main after explicit GO 4. | DEFERRED · Explicit GO 4 and authorized release are required. |
 | 37 | Verify Vercel Production. | DEFERRED · Production verification belongs to an explicitly approved release. |
 | 38 | Update migration register. | PARTIAL · The local register and forward order are documented below. Hosted register update requires a verified target and separate migration authorization. |
@@ -53,21 +53,21 @@
 - Existing PR33 real-token test uses the helper-verified local Auth API. No payment creation, financial webhook or live transaction was executed.
 - Desktop and mobile owner acceptance remains a separate Gate 3 decision.
 
-## Targeted follow-up findings
+## Owner-approved follow-up
 
-- Realtime used authenticated local Supabase WebSocket subscriptions on the existing notifications publication. The intended recipient received a normal insert. An unrelated subscriber did not receive that insert; blocking suppressed new pair notifications and stopped updates to old blocked notifications. The unrelated subscription received an old row containing only the notification primary key on DELETE. Treat that metadata exposure as a gap. Review removing notifications DELETE from subscriber delivery without interrupting insert/update refresh, or moving the notification signal to a channel authorized per recipient. This review requires an explicit design decision before changes to Realtime publication or delivery.
-- A mocked Storage error kept the failed bucket queued while other files completed. Retrying cleared only pending work. A separate lost-write test verified retry after successful file removal and failed queue acknowledgement. Local SQL confirmed that finalization waits while a media queue entry exists, and succeeds after it clears. A prior browser test verified actual local avatar removal.
-- A local synthetic financial fixture preserved checkout amount and state, donation and payment reference, and partial refund. The deleted donor profile link was nulled. Existing donor email remained on the checkout. The proof kept the approved verification level, snapshot and historical event; the original social post became a redacted placeholder. Owners and legal reviewers still decide retention and redaction for contact fields and historical evidence.
-- The legacy finance function returns `trigger`. Local SQL denied a direct call by `anon`, and RLS denied mission updates by `anon` and an unrelated member. The owning member's update exercised the installed trigger and synchronized the linked campaign. Catalog checks show both browser roles inherit EXECUTE on the function and TRIGGER on the missions table. Normal application requests cannot run arbitrary SQL or install triggers. This remains a least-privilege issue with a security-definer routine if those roles can reach a general SQL surface. Propose a separate approved forward migration revoking EXECUTE on `public.sync_campaign_mission_finances()` from PUBLIC, `anon` and `authenticated`, while retaining the installed trigger. Then rerun the ACL, owner update and donation/currency protections. Review broader table-trigger grants separately. The historical migration and ACLs were preserved.
-- A signed-out local request opened `/legal/privacy-rights`. Its general Account Settings link reached a sign-in redirect without a preserved Settings destination. The page lacks a prominent deletion-specific path for the store listing and a verified fallback for users who cannot sign in. Decide the public deletion URL and approved support channel. In-app deletion through Account Settings was exercised previously. Existing UGC controls include categories, user blocking, reporting, rate limits and hide-after-review. The reviewed publishing paths have no preventive objectionable-content filter. Confirm the filtering and moderation operating rules before store submission. [Google Play account deletion](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en-EN) · [Apple App Review Guidelines 1.2 and 5.1.1(v)](https://developer.apple.com/app-store/review/guidelines/)
+- **Realtime.** Notification rows were removed from the Postgres Changes publication. A private Broadcast per live Auth session tells the client to refetch its unread count under the existing RLS rules. INSERT, mark-as-read UPDATE and DELETE use the same event without a notification identifier or action type. Supabase adds a separate broadcast envelope identifier. Database dispatch checks recipient ownership or active organization administrator membership, blocking, active sessions and required legal acceptance. Local multi-user testing confirms valid refreshes, blocked update/delete suppression, rejection of unrelated private subscriptions and no raw notification records.
+- **Finance.** The new migration revokes direct EXECUTE on `public.sync_campaign_mission_finances()` from PUBLIC, anon and authenticated. Its installed mission trigger still synchronizes authorized mission and campaign totals. The local fixture preserves a donation and rejects currency changes after the donation. The unchanged broad PR #33 ACL check now stops at pre-existing anon EXECUTE on `mission_fundraising_totals(uuid)`. That separate scope requires review before further privilege changes.
+- **Deletion.** The public `/delete-account` page is linked from Privacy Policy. A fixed, allowlisted `/settings?intent=delete` destination survives sign-in and displays the deletion card first, including before onboarding. Password recovery uses the existing mailed proof, generic account-independent response and provider rate limits. The fallback for people who cannot access that mailbox appears when the owner-approved privacy contact is configured. No unauthenticated deletion action is exposed. [Google Play account deletion](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en-EN)
+- **Filtering.** Database write-time rules cover post creation and edits, scheduled posts, comments, fundraiser comments and direct-message text. This first set focuses on explicit English threats and targeted incitement. It normalizes Unicode compatibility characters, invisible separators and whitespace. Local authenticated database tests exercise a legitimate humanitarian example, direct prohibited text and normalized bypasses. The rules are intentionally narrow. Longer discourse, other languages, richer obfuscation, attachments and media require further moderation coverage. Reports and moderation evidence remain available. [Apple App Review Guidelines 1.2](https://developer.apple.com/app-store/review/guidelines/#user-generated-content)
+- **Retention and resilience.** The previous local checks still verify fixture donation and refund amounts, verification history, account cleanup retry and Storage outage behavior. Donor contact data in retained checkouts and legacy proof text remain subject to the owner/legal retention decision.
 
 ## Migrations and Preview
 
-The proposed order is the eight files below by ascending version. The legal acceptance tables precede the acceptance gate. Social blocking and the hidden-content table precede reports and moderation. Account deletion follows the reporting schema and depends on existing PR33 role controls, PR43/PR45 verification grants and PR50 First 340 records. Media restrictions replace signed post and message attachment reads, so coordinate the migration and app rollout in an isolated environment to prevent interruption for callers of the old media flow. Existing bearer URLs can remain usable until expiry.
+The proposed order is the eleven files below by ascending version. The legal acceptance tables precede the acceptance gate. Social blocking and the hidden-content table precede reports and moderation. Account deletion follows the reporting schema and depends on existing PR33 role controls, PR43/PR45 verification grants and PR50 First 340 records. Media restrictions replace signed post and message attachment reads, so coordinate the migration and app rollout in an isolated environment to prevent interruption for callers of the old media flow. Existing bearer URLs can remain usable until expiry.
 
-The eight files were applied with `migration up --local` after a clean replay of the approved staging baseline in a second disposable Supabase instance. Historical SQL paths and checksums remain as tracked. [Issue #44](https://github.com/Aluna2027/Aluna/issues/44) requires comparing the hosted ledger and live prerequisites before any release, including Auth/Storage grants, PostgREST hooks, the schema of tracked role/verification objects, and a verified restore. The approved connector read-only identity probe showed an active read-only transaction but exposed no verifiable match to project `djqeobultuhpknunqgyc` in the available database settings. The hosted ledger was left unread pending project verification. The clean local ledger contains all eight PR54 versions.
+The original eight files were applied with `migration up --local` after a clean replay of the approved staging baseline in a second disposable Supabase instance. The three follow-up migrations were exercised on the verified existing disposable Supabase instance. Historical SQL paths and checksums remain as tracked. [Issue #44](https://github.com/Aluna2027/Aluna/issues/44) requires comparing the hosted ledger and live prerequisites before any release, including Auth/Storage grants, PostgREST hooks, the schema of tracked role/verification objects, and a verified restore. The approved connector read-only identity probe showed an active read-only transaction but exposed no verifiable match to project `djqeobultuhpknunqgyc` in the available database settings. The hosted ledger was left unread pending project verification. The disposable local ledger contains the eleven PR54 versions.
 
-The owner independently confirmed separate general Preview and Production assignments and found no PR54 branch-specific override or custom environment. The effective Preview Supabase host and credential project binding remain unverified. The feature branch remains local under the push and deployment restriction. Gate 2 requires recorded isolation evidence for the exact branch (or explicit permission to use a documented non-deploying publication path) before remote draft publication.
+The owner confirmed separate Preview and Production scopes, the absence of applicable overrides, the Staging public URL and matching public key, and replacement of the Preview service-role value with the Staging credential. The connector confirmed the variable metadata update. Configuration evidence does not establish a successful Preview runtime or provide authorization for hosted database changes.
 
 ## Owner acceptance walkthrough
 
@@ -91,6 +91,7 @@ set -o pipefail
 verify_local_db && local_psql < tests/pr54/trust-safety.integration.sql
 verify_local_db && local_psql < tests/pr54/mission-finance-trigger.integration.sql
 node --test tests/pr54/storage-recovery.test.mjs
+verify_local_db && local_psql < tests/pr54/content-filter.integration.sql
 bash tests/pr54/run-realtime.local.sh
 
 export PR54_LOCAL_API_ORIGIN="http://127.0.0.1:$(python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],"rb"))["api"]["port"])' "$db_dir/supabase/config.toml")"
@@ -110,3 +111,6 @@ verify_local_db && supabase --workdir "$db_dir" status -o json | node tests/pr54
 | `20261205095000_pr54_private_message_media.sql` | `6c4974e1283eed9c3e490f8b1b02572f18f859f3701b2bc0bafcc6688fe4ff71` |
 | `20261205100000_pr54_legal_acceptance_gate.sql` | `f1831cf2678b8159ef3d4b22839959a5d8e9df722ced81de0871ae0525e50457` |
 | `20261205101000_pr54_account_deletion_finalize.sql` | `9bbe55b097a0708bf9869ac287ae8d290b750e68c7e6a4688b9bd0d6ec4be9e7` |
+| `20261205102000_pr54_private_notification_realtime.sql` | `393b1f853b3416c66c50de7f24c66d198fe9c02b492b6801dd205067dc400916` |
+| `20261205103000_pr54_finance_trigger_execute.sql` | `36469b0d67d6293949dcb6b17860f2926261f280688757a49a9335b81a28ec21` |
+| `20261205104000_pr54_preventive_content_filter.sql` | `8e8fff15aa8eb24e47c5b11cf49e2695bddad432494f64bf9da69968612da87f` |
