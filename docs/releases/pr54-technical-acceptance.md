@@ -1,49 +1,49 @@
 # PR #54 technical acceptance
 
-**Gate 2 recommendation: NO-GO.** The feature branch targets `staging` from `fdf6152361c563a046417c2f9a44673dce56dce3`. The branch is ready for local review. Remote draft creation is blocked by Vercel Preview isolation. The repository and supplied goal did not include the canonical 38-item checklist from Aluna Master Roadmap v3.2. The table maps the supplied requirements into 38 evidence items pending comparison with that checklist.
+**Gate 2 recommendation: NO-GO.** The feature branch targets `staging` from `fdf6152361c563a046417c2f9a44673dce56dce3`. The branch is available for local review. Remote draft creation awaits verification of the effective Preview database and credential binding.
 
-## Phase 3 evidence
+## Official Phase 3 evidence
 
-| # | Requirement from the supplied goal | Status and evidence |
+| # | Official Roadmap checklist | Status and evidence |
 |---:|---|---|
-| 1 | Dedicated Delete account card | PASS · Mobile Settings browser flow before and after onboarding |
-| 2 | Explain irreversible consequences | PASS · Settings copy reviewed and exercised |
-| 3 | Explicit confirmation | PASS · Server action checks `DELETE`; browser submits through the existing Settings form |
-| 4 | Secure reauthentication | PASS · Fresh password session checked by Auth and DB; browser rejected the wrong password and SQL rejected an unrelated session. MFA-enrolled browser flow remains untested |
-| 5 | Erase personal profile and social content | PASS · Local SQL and browser; unencumbered accounts are hard-deleted |
-| 6 | Anonymize necessary retained identifiers | PARTIAL · Local SQL verifies scrubbed Auth/profile state and audit preservation. Retention and redaction for legacy free text and evidence require owner review |
-| 7 | Preserve organizations and membership integrity | PASS · Local SQL protects a sole administrator and preserves shared organizations |
-| 8 | Preserve Wi-Fi Mesh Communities and stewardship | PASS · Local SQL rejected deletion by a sole Mesh steward and preserved the community and its alternate steward after deletion |
-| 9 | Preserve SDG Missions and Fundraising Campaigns | PASS · Local SQL rejected deletion while the member owned an active mission or campaign and verified both records remained after deletion |
-| 10 | Protect financial, verification and audit records | PARTIAL · FK protections and moderation audit preservation verified. Full financial and verification fixture coverage remains open |
-| 11 | Revoke deleted-account access and sessions | PASS · Real old session denied and password login rejected after browser deletion |
-| 12 | Retry deletion and recover from partial cleanup | PARTIAL · SQL retry and browser avatar purge passed. Injected storage-service failure and retry remain untested |
-| 13 | Reuse PR #33 suspend and reactivate actions | PASS · Existing Administration action retained; local Auth ban/reactivation against real tokens exercised |
-| 14 | Deny previously issued suspended-account tokens | PASS · SQL, PostgREST and Storage actions denied; old tokens stay revoked after reactivation |
-| 15 | Public Privacy Policy route | PASS · Anonymous mobile browser fixture |
-| 16 | Public Terms of Service route | PASS · Links and versioned view exercised in local consent infrastructure. Approved copy pending |
-| 17 | Public Community Guidelines route | PASS · Links and versioned view exercised in local consent infrastructure. Approved copy pending |
-| 18 | Link legal documents from Settings and registration | PASS · Link and form checks in code; Settings and account access exercised locally |
-| 19 | Version-controlled legal publication | PARTIAL · Versioned schema, historical routes and migration workflow implemented. Approved document migrations are pending |
-| 20 | Explicit Terms and Guidelines acceptance | PASS · Desktop acceptance prompts and direct endpoint checks |
-| 21 | Privacy presentation without blanket consent | PASS · Read link with no checkbox; SQL rejects Privacy Policy acceptance writes |
-| 22 | Record version and timestamp | PASS · Atomic acceptance with the database timestamp and uniqueness; SQL verifies an idempotent retry |
-| 23 | Renew acceptance after material changes | PASS · New required versions gated an existing browser session and direct Data API requests |
-| 24 | Access privacy information and exercise rights | PARTIAL · Public information and account mechanisms exist. Owner-approved privacy request contact channel is pending |
-| 25 | Block from a member profile | PASS · Mobile browser, SQL and direct endpoint denial |
-| 26 | Unblock and manage blocks in Settings | PASS · Mobile browser and idempotent RPC |
-| 27 | Respect blocks in feeds, profiles, searches and direct reads | PASS · Feed/profile APIs and direct URLs verified; mobile search hid the blocked profile and restored it after unblocking |
-| 28 | Respect blocks for follows, connections and messaging | PASS · Local authenticated requests denied follows and connection requests while blocked, allowed them after unblocking, and denied direct conversation and attachment access |
-| 29 | Respect blocks for mentions and notifications | PARTIAL · RLS and write guards implemented. Independent Realtime wire testing remains open |
-| 30 | Report a member | PASS · SQL submission against a real local profile with category |
-| 31 | Report a post | PASS · Mobile menu and form, SQL and Super Admin queue |
-| 32 | Report a comment | PASS · SQL submission and UI action in existing comment menu |
-| 33 | Require category, keep explanation optional, prevent duplicate abuse | PASS · SQL and browser; rate limit enforced in RPC with transaction-scoped lock. Burst/concurrency load testing remains open |
-| 34 | Protect reporter identity and enforce Super Admin access | PASS · SQL denies ordinary members and organization admins; mobile app redirects a member; desktop moderator sees confidential details |
-| 35 | Provide report queues, details and moderation decisions | PASS · Desktop review; SQL status and event assertions; all four queue statuses exposed |
-| 36 | Hide or restore content and secure direct attachment access | PASS · Browser hides post and attachment, denies raw signed URLs, and verifies message-media isolation. A separate restore browser scenario remains open |
-| 37 | Record and protect reviewer, action, reason and timestamp | PASS · Append-only RPC path with database authorization; SQL validates history and denies direct update grants |
-| 38 | Reconcile migrations, build and prepare Gate 2 draft | BLOCKED · Fresh local upgrade and local checks completed. Hosted Preview, exact remote draft, hosted ledger and owner approvals remain open |
+| 1 | Permanent account deletion. | PASS · Local browser and SQL verified closure, session revocation and hard deletion for eligible accounts, including before onboarding. |
+| 2 | Account deletion confirmation procedure. | PASS · Typed confirmation, password reauthentication and wrong-password rejection tested. |
+| 3 | Processing of personal data following account deletion. | PARTIAL · Local SQL verifies scrubbing and Storage retry. Retention and redaction decisions for payment contact fields and historical evidence are open. |
+| 4 | Preservation of necessary financial and verification records. | PASS · Synthetic checkout, donation amount/currency, partial refund, proof snapshot and verification event survived deletion. The hard-deleted donor's profile FK was detached. |
+| 5 | Privacy Policy. | PARTIAL · Public route verified with local fixtures. Final owner confirmation and legal review pending. |
+| 6 | Terms of Service. | PARTIAL · Public document and versioned acceptance flow verified locally. Final owner confirmation and legal review pending. |
+| 7 | Community Guidelines. | PARTIAL · Public document and versioned acceptance flow verified locally. Final owner confirmation and legal review pending. |
+| 8 | GDPR compliance. | PENDING · Owner and legal review depend on approved texts, contact channel and retention decisions. |
+| 9 | Transparency regarding personal data processing. | PARTIAL · Public privacy-rights route and deletion disclosure exist. Final privacy text, contact channel and public deletion discovery remain open. |
+| 10 | Block users. | PASS · Mobile browser and direct API verified blocking and restricted interactions. |
+| 11 | Unblock users. | PASS · Mobile Settings and direct API verified restoration. |
+| 12 | Report users. | PASS · Local SQL verified member reports with a required category. |
+| 13 | Report posts. | PASS · Mobile browser verified the menu, form and moderation queue; local SQL verified duplicate denial. |
+| 14 | Report comments. | PASS · Local SQL verified a comment report; the existing comment menu exposes the action. |
+| 15 | Respect blocking in messages and feeds. | PASS · Direct message, conversation, private attachment, feed, search and profile scenarios verified locally. |
+| 16 | Central moderation environment. | PASS · Super Admin access and ordinary member/organization admin denial verified in local browser and SQL. |
+| 17 | Reports overview. | PASS · Desktop queue verified; status queries cover all four queues. |
+| 18 | Review reports. | PASS · SQL exercised review transitions and desktop verified the report detail flow. |
+| 19 | Remove or hide content. | PASS · Browser and direct requests verified hiding posts and attachments. Preventive filtering remains separate. |
+| 20 | Suspend accounts. | PASS · Local Auth closed existing sessions, denied old tokens and required a fresh session after reactivation. |
+| 21 | Moderation decision audit trail. | PASS · Local SQL verified protected history and recording of reviewer, decision, reason and timestamp. |
+| 22 | Authorization checks. | PARTIAL · Core moderation, block, media and account permissions passed. Pre-existing finance trigger has broad client EXECUTE; owner approval for a targeted correction is pending. |
+| 23 | Supabase RLS checks. | PARTIAL · Local row checks and Realtime INSERT/UPDATE isolation passed. Unrelated subscribers received a notification DELETE primary key. |
+| 24 | Personal data protection. | PARTIAL · Old sessions, private media and unqualified cleanup/finalization were denied in tests. Realtime DELETE metadata and retention policy require decisions. |
+| 25 | Abuse prevention. | PARTIAL · Blocking, report duplicate protection and server-side rate limits are present. Preventive objectionable-content filtering and operational review rules remain open. |
+| 26 | Migration register verification. | BLOCKED · Read-only probe succeeded but did not prove the exact hosted Staging project ref. The local register was verified. |
+| 27 | GitHub and Supabase alignment. | BLOCKED · Local migrations match Git and their checksums. Hosted alignment awaits Staging target and ledger verification. |
+| 28 | No unauthorized historical migration execution. | PASS · Git shows only eight new migration files; prior history was replayed only in disposable local databases. |
+| 29 | Development and testing in Staging workflow. | PASS · Preserved the approved Staging-based checkout, isolated feature branch and disposable local Supabase workflow. |
+| 30 | Automated tests. | PASS · Prior accepted suites reused. Targeted Storage recovery, deletion retention and Realtime checks executed locally. |
+| 31 | Security tests. | PARTIAL · Targeted auth, privacy and SQL assertions passed. The existing broad ACL check still reports the baseline EXECUTE finding. |
+| 32 | Regression tests. | PASS · Prior accepted regression evidence reused and new targeted finance, Storage and notification cases exercised. |
+| 33 | Desktop functional acceptance. | PENDING · Local automated desktop checks passed; Gate 3 owner acceptance remains pending. |
+| 34 | Mobile functional acceptance. | PENDING · Local automated mobile checks passed; Gate 3 owner acceptance remains pending. |
+| 35 | Final GO / NO-GO. | NO-GO · Effective Preview binding, Staging ledger, outstanding security/privacy findings and owner/legal dependencies remain open. |
+| 36 | Merge PR #54 release into main after explicit GO 4. | DEFERRED · Explicit GO 4 and authorized release are required. |
+| 37 | Verify Vercel Production. | DEFERRED · Production verification belongs to an explicitly approved release. |
+| 38 | Update migration register. | PARTIAL · The local register and forward order are documented below. Hosted register update requires a verified target and separate migration authorization. |
 
 ## Verification
 
@@ -53,13 +53,21 @@
 - Existing PR33 real-token test uses the helper-verified local Auth API. No payment creation, financial webhook or live transaction was executed.
 - Desktop and mobile owner acceptance remains a separate Gate 3 decision.
 
+## Targeted follow-up findings
+
+- Realtime used authenticated local Supabase WebSocket subscriptions on the existing notifications publication. The intended recipient received a normal insert. An unrelated subscriber did not receive that insert; blocking suppressed new pair notifications and stopped updates to old blocked notifications. The unrelated subscription received an old row containing only the notification primary key on DELETE. Treat that metadata exposure as a gap. Review removing notifications DELETE from subscriber delivery without interrupting insert/update refresh, or moving the notification signal to a channel authorized per recipient. This review requires an explicit design decision before changes to Realtime publication or delivery.
+- A mocked Storage error kept the failed bucket queued while other files completed. Retrying cleared only pending work. A separate lost-write test verified retry after successful file removal and failed queue acknowledgement. Local SQL confirmed that finalization waits while a media queue entry exists, and succeeds after it clears. A prior browser test verified actual local avatar removal.
+- A local synthetic financial fixture preserved checkout amount and state, donation and payment reference, and partial refund. The deleted donor profile link was nulled. Existing donor email remained on the checkout. The proof kept the approved verification level, snapshot and historical event; the original social post became a redacted placeholder. Owners and legal reviewers still decide retention and redaction for contact fields and historical evidence.
+- The legacy finance function returns `trigger`. Local SQL denied a direct call by `anon`, and RLS denied mission updates by `anon` and an unrelated member. The owning member's update exercised the installed trigger and synchronized the linked campaign. Catalog checks show both browser roles inherit EXECUTE on the function and TRIGGER on the missions table. Normal application requests cannot run arbitrary SQL or install triggers. This remains a least-privilege issue with a security-definer routine if those roles can reach a general SQL surface. Propose a separate approved forward migration revoking EXECUTE on `public.sync_campaign_mission_finances()` from PUBLIC, `anon` and `authenticated`, while retaining the installed trigger. Then rerun the ACL, owner update and donation/currency protections. Review broader table-trigger grants separately. The historical migration and ACLs were preserved.
+- A signed-out local request opened `/legal/privacy-rights`. Its general Account Settings link reached a sign-in redirect without a preserved Settings destination. The page lacks a prominent deletion-specific path for the store listing and a verified fallback for users who cannot sign in. Decide the public deletion URL and approved support channel. In-app deletion through Account Settings was exercised previously. Existing UGC controls include categories, user blocking, reporting, rate limits and hide-after-review. The reviewed publishing paths have no preventive objectionable-content filter. Confirm the filtering and moderation operating rules before store submission. [Google Play account deletion](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en-EN) · [Apple App Review Guidelines 1.2 and 5.1.1(v)](https://developer.apple.com/app-store/review/guidelines/)
+
 ## Migrations and Preview
 
 The proposed order is the eight files below by ascending version. The legal acceptance tables precede the acceptance gate. Social blocking and the hidden-content table precede reports and moderation. Account deletion follows the reporting schema and depends on existing PR33 role controls, PR43/PR45 verification grants and PR50 First 340 records. Media restrictions replace signed post and message attachment reads, so coordinate the migration and app rollout in an isolated environment to prevent interruption for callers of the old media flow. Existing bearer URLs can remain usable until expiry.
 
-The eight files were applied with `migration up --local` after a clean replay of the approved staging baseline in a second disposable Supabase instance. Historical SQL paths and checksums remain as tracked. [Issue #44](https://github.com/Aluna2027/Aluna/issues/44) requires comparing the hosted ledger and live prerequisites before any release, including Auth/Storage grants, PostgREST hooks, the schema of tracked role/verification objects, and a verified restore. No hosted ledger was read or changed. The clean local ledger has all eight PR54 versions; it supplies no evidence that the hosted ledger matches.
+The eight files were applied with `migration up --local` after a clean replay of the approved staging baseline in a second disposable Supabase instance. Historical SQL paths and checksums remain as tracked. [Issue #44](https://github.com/Aluna2027/Aluna/issues/44) requires comparing the hosted ledger and live prerequisites before any release, including Auth/Storage grants, PostgREST hooks, the schema of tracked role/verification objects, and a verified restore. The approved connector read-only identity probe showed an active read-only transaction but exposed no verifiable match to project `djqeobultuhpknunqgyc` in the available database settings. The hosted ledger was left unread pending project verification. The clean local ledger contains all eight PR54 versions.
 
-GitHub reports a Vercel integration on staging. Vercel metadata exposes separate Preview and Production scopes and historical branch-specific overrides. None of those overrides targets this feature branch. Its effective inherited Preview Supabase host and credential project binding remained unverified, so the feature branch was retained locally before a push could trigger a hosted Preview. Gate 2 requires recorded isolation evidence for the exact branch (or explicit permission to use a documented non-deploying publication path) before remote draft publication.
+The owner independently confirmed separate general Preview and Production assignments and found no PR54 branch-specific override or custom environment. The effective Preview Supabase host and credential project binding remain unverified. The feature branch remains local under the push and deployment restriction. Gate 2 requires recorded isolation evidence for the exact branch (or explicit permission to use a documented non-deploying publication path) before remote draft publication.
 
 ## Owner acceptance walkthrough
 
@@ -81,6 +89,9 @@ source "$tools_dir/dev-env.sh"
 source "$tools_dir/task-context.sh"
 set -o pipefail
 verify_local_db && local_psql < tests/pr54/trust-safety.integration.sql
+verify_local_db && local_psql < tests/pr54/mission-finance-trigger.integration.sql
+node --test tests/pr54/storage-recovery.test.mjs
+bash tests/pr54/run-realtime.local.sh
 
 export PR54_LOCAL_API_ORIGIN="http://127.0.0.1:$(python3 -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],"rb"))["api"]["port"])' "$db_dir/supabase/config.toml")"
 export PR54_LOCAL_APP_ORIGIN="http://127.0.0.1:$(cat "$db_dir/supabase/app-port")"
