@@ -13,8 +13,8 @@
 | 5 | Erase personal profile and social content | PASS · Local SQL and browser; unencumbered accounts are hard-deleted |
 | 6 | Anonymize necessary retained identifiers | PARTIAL · Local SQL verifies scrubbed Auth/profile state and audit preservation. Retention and redaction for legacy free text and evidence require owner review |
 | 7 | Preserve organizations and membership integrity | PASS · Local SQL protects a sole administrator and preserves shared organizations |
-| 8 | Preserve Wi-Fi Mesh Communities and stewardship | PARTIAL · Steward checks implemented; independent fixture with an alternate steward remains untested |
-| 9 | Preserve SDG Missions and Fundraising Campaigns | PARTIAL · Active ownership blocks deletion and retained records are kept; dedicated product-dataset scenario remains untested |
+| 8 | Preserve Wi-Fi Mesh Communities and stewardship | PASS · Local SQL rejected deletion by a sole Mesh steward and preserved the community and its alternate steward after deletion |
+| 9 | Preserve SDG Missions and Fundraising Campaigns | PASS · Local SQL rejected deletion while the member owned an active mission or campaign and verified both records remained after deletion |
 | 10 | Protect financial, verification and audit records | PARTIAL · FK protections and moderation audit preservation verified. Full financial and verification fixture coverage remains open |
 | 11 | Revoke deleted-account access and sessions | PASS · Real old session denied and password login rejected after browser deletion |
 | 12 | Retry deletion and recover from partial cleanup | PARTIAL · SQL retry and browser avatar purge passed. Injected storage-service failure and retry remain untested |
@@ -32,8 +32,8 @@
 | 24 | Access privacy information and exercise rights | PARTIAL · Public information and account mechanisms exist. Owner-approved privacy request contact channel is pending |
 | 25 | Block from a member profile | PASS · Mobile browser, SQL and direct endpoint denial |
 | 26 | Unblock and manage blocks in Settings | PASS · Mobile browser and idempotent RPC |
-| 27 | Respect blocks in feeds, profiles, searches and direct reads | PARTIAL · Feed/profile APIs and direct URLs verified; search uses the filtered profile projection, with separate browser search coverage open |
-| 28 | Respect blocks for follows, connections and messaging | PARTIAL · Direct conversation and attachment denial tested; dedicated follow/connection scenarios open |
+| 27 | Respect blocks in feeds, profiles, searches and direct reads | PASS · Feed/profile APIs and direct URLs verified; mobile search hid the blocked profile and restored it after unblocking |
+| 28 | Respect blocks for follows, connections and messaging | PASS · Local authenticated requests denied follows and connection requests while blocked, allowed them after unblocking, and denied direct conversation and attachment access |
 | 29 | Respect blocks for mentions and notifications | PARTIAL · RLS and write guards implemented. Independent Realtime wire testing remains open |
 | 30 | Report a member | PASS · SQL submission against a real local profile with category |
 | 31 | Report a post | PASS · Mobile menu and form, SQL and Super Admin queue |

@@ -98,6 +98,16 @@ async function noOverflow(page) {
     await page.getByRole('button',{name:'Block member'}).click();
     await assertTitle(page,'Account settings');
     await page.getByRole('button',{name:'Unblock Writer Fixture'}).waitFor();
+    const searchPath = '/search?q=' + encodeURIComponent('Writer Fixture');
+    await page.goto(siteOrigin + searchPath);
+    assert.equal(await page.locator(`a[href="/people/${writer.id}"]`).count(), 0);
+    const follow = { follower_actor_id: reader.actor, followed_actor_id: writer.actor };
+    const [actorA, actorB] = [reader.actor, writer.actor].sort();
+    const connection = { actor_a: actorA, actor_b: actorB, requested_by: reader.actor };
+    const blockedFollow = await reader.client.from('follows').insert(follow);
+    assert.equal(blockedFollow.error?.code, '42501');
+    const blockedConnection = await reader.client.from('connections').insert(connection);
+    assert.equal(blockedConnection.error?.code, '42501');
     assert.equal((await page.goto(siteOrigin+'/posts/'+post.id)).status(),404);
     assert.equal((await page.goto(siteOrigin+'/people/'+writer.id)).status(),404);
     assert.equal((await reader.client.from('conversations').select('id').eq('id',conversation)).data.length,0);
@@ -108,7 +118,11 @@ async function noOverflow(page) {
     await page.getByRole('status').filter({hasText:'Member unblocked.'}).waitFor();
     await noOverflow(page);
     assert.equal((await page.goto(siteOrigin+'/posts/'+post.id)).status(),200);
-    console.log('PASS mobile public legal page, reporting, authorization, blocking and unblocking');
+    await page.goto(siteOrigin + searchPath);
+    await page.locator(`a[href="/people/${writer.id}"]`).waitFor();
+    unwrap(await reader.client.from('follows').insert(follow));
+    unwrap(await reader.client.from('connections').insert(connection));
+    console.log('PASS mobile public legal page, reporting, authorization, blocked searches, follows and connections, and unblocking');
 
     const desktop = await browser.newContext({viewport:{width:1366,height:900}});
     const mod = await desktop.newPage();

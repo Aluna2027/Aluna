@@ -167,7 +167,59 @@ end;
 $$;
 reset role;
 
+insert into public.places(id,name,country_code)
+values ('54000000-0000-4000-8000-000000000200','PR54 Test City','NL');
+insert into public.mesh_communities(id,city_id,name,location_text)
+values ('54000000-0000-4000-8000-000000000201','54000000-0000-4000-8000-000000000200','PR54 Mesh','PR54 Test City');
+insert into public.mesh_community_members(community_id,actor_id,member_role)
+select '54000000-0000-4000-8000-000000000201',id,'steward' from public.actors
+where profile_id='54000000-0000-4000-8000-000000000002';
+
 select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+set local role service_role;
+do $$
+begin
+  if public.aluna_delete_account('54000000-0000-4000-8000-000000000002','54000000-0000-4000-8000-000000000022') <> 'protected' then
+    raise exception 'Deletion did not protect a sole Mesh steward';
+  end if;
+end;
+$$;
+reset role;
+
+insert into public.mesh_community_members(community_id,actor_id,member_role)
+select '54000000-0000-4000-8000-000000000201',id,'steward' from public.actors
+where profile_id='54000000-0000-4000-8000-000000000003';
+insert into public.missions(id,city_id,community_id,created_by_actor_id,title,overview,location_text,goal)
+select '54000000-0000-4000-8000-000000000202','54000000-0000-4000-8000-000000000200',
+  '54000000-0000-4000-8000-000000000201',id,'PR54 Mission','Synthetic mission overview','PR54 Test City','Preserve project history'
+from public.actors where profile_id='54000000-0000-4000-8000-000000000002';
+insert into public.fundraising_campaigns(id,mission_id,actor_id,title,story,goal_amount,currency_code)
+select '54000000-0000-4000-8000-000000000203','54000000-0000-4000-8000-000000000202',
+  id,'PR54 Campaign','Synthetic campaign story',100,'EUR'
+from public.actors where profile_id='54000000-0000-4000-8000-000000000002';
+
+set local role service_role;
+do $$
+begin
+  if public.aluna_delete_account('54000000-0000-4000-8000-000000000002','54000000-0000-4000-8000-000000000022') <> 'protected' then
+    raise exception 'Deletion did not protect the active mission owner';
+  end if;
+end;
+$$;
+reset role;
+
+update public.missions set removed_at=now() where id='54000000-0000-4000-8000-000000000202';
+set local role service_role;
+do $$
+begin
+  if public.aluna_delete_account('54000000-0000-4000-8000-000000000002','54000000-0000-4000-8000-000000000022') <> 'protected' then
+    raise exception 'Deletion did not protect the active campaign owner';
+  end if;
+end;
+$$;
+reset role;
+update public.fundraising_campaigns set archived_at=now() where id='54000000-0000-4000-8000-000000000203';
+
 set local role service_role;
 do $$
 begin
@@ -190,6 +242,17 @@ begin
     or not exists (select 1 from auth.users where id='54000000-0000-4000-8000-000000000002' and deleted_at is not null and email is null)
     or exists (select 1 from public.posts where id='54000000-0000-4000-8000-000000000100')
     or not exists (select 1 from public.organizations where id='54000000-0000-4000-8000-000000000040')
+    or not exists (
+      select 1 from public.mesh_community_members membership
+      join public.actors actor on actor.id=membership.actor_id
+      where membership.community_id='54000000-0000-4000-8000-000000000201'
+        and actor.profile_id='54000000-0000-4000-8000-000000000003' and membership.member_role='steward'
+    )
+    or not exists (
+      select 1 from public.missions mission join public.fundraising_campaigns campaign on campaign.mission_id=mission.id
+      where mission.id='54000000-0000-4000-8000-000000000202' and campaign.id='54000000-0000-4000-8000-000000000203'
+        and mission.removed_at is not null and campaign.archived_at is not null
+    )
     or exists (select 1 from auth.users where id='54000000-0000-4000-8000-000000000005')
     or (select count(*) from public.aluna_community_moderation_events e join public.aluna_community_reports r on r.id=e.report_id
       where r.target_id='54000000-0000-4000-8000-000000000100') <> 3 then
