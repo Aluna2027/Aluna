@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { isOnboardingComplete, readOnboardingProfile } from '@/lib/onboarding';
@@ -24,5 +25,5 @@ export default async function Onboarding({searchParams}:{searchParams:Promise<{e
  <label className="block text-sm">Skills (comma separated)<input name="skills" placeholder="Community building, research" className="mt-2 w-full rounded-xl border border-line bg-input p-3"/></label>
  <label className="block text-sm">Interests (comma separated)<input name="interests" placeholder="Connectivity, sustainability" className="mt-2 w-full rounded-xl border border-line bg-input p-3"/></label>
  <button className="rounded-xl bg-gold px-5 py-3 font-semibold text-navy sm:col-span-2">Enter Aluna</button>
- </form></section></main>;
+ </form><Link href="/settings" className="mt-5 inline-block text-sm text-gold">Account settings</Link></section></main>;
 }
