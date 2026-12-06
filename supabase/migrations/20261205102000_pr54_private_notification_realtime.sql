@@ -2,7 +2,18 @@ begin;
 
 -- Postgres Changes DELETE cannot check the removed row's RLS policy.
 -- Remove the source table entirely so raw subscriptions cannot get its IDs.
-alter publication supabase_realtime drop table public.notifications;
+do $$
+begin
+  if exists (
+    select 1 from pg_catalog.pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'notifications'
+  ) then
+    alter publication supabase_realtime drop table public.notifications;
+  end if;
+end;
+$$;
 
 create policy "Read own notification invalidations"
 on realtime.messages for select to authenticated

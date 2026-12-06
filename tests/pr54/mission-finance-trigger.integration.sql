@@ -69,6 +69,49 @@ reset role;
 insert into public.fundraiser_donations (campaign_id, donor_reference, amount, currency_code, provider_reference, confirmed_at)
 values ('54000000-0000-4000-8000-000000000315', 'synthetic-finance-test', 12.50, 'EUR', 'pr54-finance-acl-fixture', now());
 
+set local role anon;
+do $$
+begin
+  begin
+    perform public.mission_fundraising_totals('54000000-0000-4000-8000-000000000314');
+    raise exception 'Anonymous mission totals were accessible';
+  exception when insufficient_privilege then null;
+  end;
+  if not exists (
+    select 1 from public.fundraising_totals('54000000-0000-4000-8000-000000000315')
+    where fundraiser_id is null and amount_raised = 12.50 and donor_count = 1
+  ) then raise exception 'Public campaign totals changed'; end if;
+end;
+$$;
+reset role;
+
+select set_config('request.jwt.claims','{"sub":"54000000-0000-4000-8000-000000000312","role":"authenticated"}',true);
+set local role authenticated;
+do $$
+begin
+  if not exists (
+    select 1 from public.mission_fundraising_totals('54000000-0000-4000-8000-000000000314')
+    where amount_raised = 12.50 and donor_count = 1
+  ) then raise exception 'Active member cannot read visible mission totals'; end if;
+  if exists (select 1 from public.mission_fundraising_totals('54000000-0000-4000-8000-000000000399'))
+  then raise exception 'Unknown mission returned an aggregate'; end if;
+end;
+$$;
+reset role;
+
+update auth.users set banned_until = now() + interval '1 day'
+where id = '54000000-0000-4000-8000-000000000312';
+set local role authenticated;
+do $$
+begin
+  if exists (select 1 from public.mission_fundraising_totals('54000000-0000-4000-8000-000000000314'))
+  then raise exception 'Suspended account read mission totals'; end if;
+end;
+$$;
+reset role;
+
+select set_config('request.jwt.claims','{"sub":"54000000-0000-4000-8000-000000000311","role":"authenticated"}',true);
+
 set local role authenticated;
 do $$
 begin
@@ -94,5 +137,14 @@ begin
   end if;
 end;
 $$;
+update public.missions set removed_at = now() where id = '54000000-0000-4000-8000-000000000314';
+set local role authenticated;
+do $$
+begin
+  if exists (select 1 from public.mission_fundraising_totals('54000000-0000-4000-8000-000000000314'))
+  then raise exception 'Removed mission returned an aggregate'; end if;
+end;
+$$;
+reset role;
 rollback;
-\echo 'PASS: direct finance trigger EXECUTE revoked; authorized owner path verified'
+\echo 'PASS: mission totals authorization, public campaign totals, finance trigger, and financial history'
