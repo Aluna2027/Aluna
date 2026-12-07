@@ -17,7 +17,7 @@ export async function cleanDeletedAccountMedia(accountId: string) {
     .eq('account_id', accountId).order('bucket').order('object_path').limit(100);
   if (error) return false;
 
-  let complete = objects.length < 100;
+  let batchSucceeded = true;
   const buckets = new Map<string, string[]>();
   for (const { bucket, object_path } of objects) {
     const paths = buckets.get(bucket) ?? [];
@@ -27,14 +27,15 @@ export async function cleanDeletedAccountMedia(accountId: string) {
   for (const [bucket, paths] of buckets) {
     const deletion = await db.storage.from(bucket).remove(paths);
     if (deletion.error) {
-      complete = false;
+      batchSucceeded = false;
       continue;
     }
     const result = await db.from('aluna_account_deletion_media').delete()
       .eq('account_id', accountId).eq('bucket', bucket).in('object_path', paths);
-    if (result.error) complete = false;
+    if (result.error) batchSucceeded = false;
   }
-  if (!complete) return false;
+  if (!batchSucceeded) return false;
+  // The finalizer checks the remaining queue, including after a full batch.
   const finalization = await db.rpc('aluna_finalize_account_deletion', { p_account: accountId });
   return !finalization.error && finalization.data !== 'media_pending';
 }

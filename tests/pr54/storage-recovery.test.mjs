@@ -9,11 +9,11 @@ const compiled = ts.transpileModule(readFileSync(new URL('../../lib/account-dele
 }).outputText;
 const account = 'deleted-fixture';
 
-function setup() {
-  const queued = new Map([
-    ['avatars', ['private/avatar.png']],
-    ['post-media', ['private/post.png']],
-  ]);
+function setup(initialQueue = [
+  ['avatars', ['private/avatar.png']],
+  ['post-media', ['private/post.png']],
+]) {
+  const queued = new Map(initialQueue);
   const removeCalls = [];
   let finalizeCalls = 0;
   let storageUnavailable = true;
@@ -24,8 +24,8 @@ function setup() {
       return {
         select: () => ({
           eq: () => ({ order: () => ({ order: () => ({
-            limit: async () => ({ data: [...queued].flatMap(([bucket, paths]) =>
-              paths.map((object_path) => ({ bucket, object_path }))), error: null }),
+            limit: async (count) => ({ data: [...queued].flatMap(([bucket, paths]) =>
+              paths.map((object_path) => ({ bucket, object_path }))).slice(0, count), error: null }),
           }) }) }),
         }),
         delete: () => ({
@@ -34,9 +34,12 @@ function setup() {
             return {
               eq: (_bucketColumn, bucket) => ({
                 in: async (_pathColumn, paths) => {
-                  assert.deepEqual([...paths], queued.get(bucket));
+                  const pending = queued.get(bucket);
+                  assert.ok(paths.every((path) => pending.includes(path)));
                   if (loseQueueAcknowledgement) return { error: new Error('Queue update unavailable') };
-                  queued.delete(bucket);
+                  const remaining = pending.filter((path) => !paths.includes(path));
+                  if (remaining.length) queued.set(bucket, remaining);
+                  else queued.delete(bucket);
                   return { error: null };
                 },
               }),
@@ -56,7 +59,7 @@ function setup() {
     rpc: async (name, args) => {
       assert.equal(name, 'aluna_finalize_account_deletion');
       assert.equal(args.p_account, account);
-      assert.equal(queued.size, 0);
+      if (queued.size) return { data: 'media_pending', error: null };
       finalizeCalls++;
       return { data: 'removed', error: null };
     },
@@ -104,5 +107,23 @@ test('retry tolerates a lost queue acknowledgement after successful Storage dele
   task.setQueueUnavailable(false);
   assert.equal(await task.run(), true);
   assert.equal(task.queued.size, 0);
+  assert.equal(task.finalized(), 1);
+});
+
+test('a full cleanup batch finalizes immediately when it empties the queue', async () => {
+  const paths = Array.from({ length: 100 }, (_, index) => `private/post-${index}.png`);
+  const task = setup([['post-media', paths]]);
+  assert.equal(await task.run(), true);
+  assert.deepEqual(task.removeCalls, [['post-media', paths]]);
+  assert.equal(task.finalized(), 1);
+});
+
+test('a full cleanup batch leaves the account pending while files remain', async () => {
+  const paths = Array.from({ length: 101 }, (_, index) => `private/post-${index}.png`);
+  const task = setup([['post-media', paths]]);
+  assert.equal(await task.run(), false);
+  assert.deepEqual(task.queued.get('post-media'), paths.slice(100));
+  assert.equal(task.finalized(), 0);
+  assert.equal(await task.run(), true);
   assert.equal(task.finalized(), 1);
 });
