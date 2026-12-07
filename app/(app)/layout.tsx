@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { Shell } from '@/components/shell';
 import { isOnboardingComplete, readOnboardingProfile } from '@/lib/onboarding';
+import { a3DiagnosticStage } from '@/lib/a3-manifest-diagnostic';
 
 export default async function AppLayout({ children }: {children:React.ReactNode}) {
   const client = await createClient();
@@ -21,5 +22,5 @@ export default async function AppLayout({ children }: {children:React.ReactNode}
 
   // Reuse the same database permission check as /aluna-admin; fail closed on error.
   const { data: isAdmin, error: adminError } = await client.rpc('is_aluna_super_admin');
-  return <Shell name={profile.display_name || user.email?.split('@')[0] || 'member'} isAlunaSuperAdmin={!adminError && isAdmin === true}>{children}</Shell>;
+  return <Shell name={profile.display_name || user.email?.split('@')[0] || 'member'} isAlunaSuperAdmin={!adminError && isAdmin === true}>{a3DiagnosticStage() === 'enabled' && <span hidden data-a3-stage="parent-ready" />}{children}</Shell>;
 }
