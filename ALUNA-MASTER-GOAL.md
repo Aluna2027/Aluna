@@ -1,7 +1,7 @@
-# Aluna Master /goal prompt v1.1
+# Aluna Master task prompt v2.0
 
-Date: 2026-11-28. Repository: Aluna2027/Aluna. Integration target: staging.
-Use this template in Codex Cloud with the published Aluna environment. Select Goal mode (/goal) and replace all bracketed placeholders with owner-approved details before submitting. This document is a template, not authorization to start work or release changes.
+Date: 2026-12-08. Repository: Aluna2027/Aluna. Default integration target: main; existing PRs retain their approved baseline until an authorized transition.
+Use this template in Codex Cloud with the published Aluna environment. Select Goal mode for linked multi-step work or a regular task for focused work, and replace all bracketed placeholders with owner-approved details before submitting. This document is a template, not authorization to start work or release changes.
 
 ## Prompt
 
@@ -12,13 +12,16 @@ Use this template in Codex Cloud with the published Aluna environment. Select Go
 - Do not use the Operator for normal feature development. Missing bindings in Aluna are not a reason to copy Operator secrets into the general development environment.
 - Verify the selected environment when possible. If it cannot be verified or required bindings are unavailable, report BLOCKED rather than switching contexts or handling secrets ad hoc.
 
+### Mandatory workflow and release rules
+Follow ALUNA-DEVELOPMENT-001, ALUNA-MIGRATION-001 and ALUNA-RELEASE-001 in AGENTS.md. Every task explicitly states CODEX MODE, recommended MODEL and THINKING LEVEL, deliverables, autonomy, migration checks, approvals and stop conditions. GitHub is the source of code and migration truth; Vercel Preview is a build of a specific commit, not a database copy. Verify test database isolation including privileged bindings. Web, Android and iOS share one Production backend.
+
 ### Goal and approved scope
 - PR title / identifier: [title / next available PR number]
 - Functional specifications: [approved scope]
 - Acceptance criteria: [explicit desktop, mobile, automated, security and regression criteria]
 - Exclusions: [out of scope]
 - Gate 1 owner approval: [explicit approval reference]
-- Baseline: current origin/staging, or [explicit owner-approved commit].
+- Baseline: latest approved Production commit on origin/main, or [explicit owner-approved commit for existing work or integration exception].
 
 Do not begin implementation without Gate 1 approval. Follow the repository AGENTS.md and all applicable nested instructions. Stop on conflicts rather than silently overriding them.
 
@@ -46,7 +49,7 @@ The local startup ACL correction for campaign execution is a local test-environm
 ### Security, testing and preview
 Maintain authorization, RLS, ownership, verification, data integrity and private-media boundaries. Keep secrets out of source, logs and reports. Use payment mocks or explicitly authorized Stripe Staging test-mode credentials only; no real transactions.
 Run typecheck, lint, build, relevant existing and new automated tests and appropriate regression tests. Record failures, skips and blockers accurately. Check desktop/mobile requirements and report evidence for subsequent owner acceptance; do not claim owner acceptance.
-Prepare a draft PR targeting staging with the exact reviewed head SHA. Verify Preview isolation and target configuration before using hosted Preview; check historical branch-specific overrides when relevant. Report required CI/Preview status and any checks not executed. Never bypass protection, merge autonomously into main, deploy/promote/rollback Production or change hosted infrastructure without explicit approval.
+Prepare a draft PR targeting main by default, or the explicitly approved target for existing work, with the exact reviewed head SHA. Deliver a safe working Preview early; owner desktop/mobile acceptance and Codex technical checks may proceed in parallel on a pinned build using separate fixtures. Obtain hosted migration authorization before enabling database-dependent Preview features; retest affected criteria after changes. Verify Preview isolation and target configuration before using hosted Preview; check historical branch-specific overrides when relevant. Report required CI/Preview status and any checks not executed. Never bypass protection, merge autonomously into main, deploy/promote/rollback Production or change hosted infrastructure without explicit approval.
 
 ### Completion and stop conditions
 Goal is complete only when approved technical criteria are met, required checks pass, and a reviewable draft PR and concise evidence report are ready for Gate 2. If blocked, stop and report NO-GO instead of claiming goal achievement.
@@ -57,5 +60,9 @@ Report:
 - GO / NO-GO recommendation for Gate 2.
 Stop at Gate 2. No autonomous merge to staging under this template. Gate 2 technical acceptance, Gate 3 functional acceptance (desktop/mobile), and Gate 4 Production release each require separate explicit owner approval. Production release is performed by an authorized administrator for the exact approved commit and release scope. No approval is inferred from silence, test results or an earlier gate.
 
+### Production release record (separately approved release task only)
+After successful Production verification, create and read back the permanent tag aluna-production-pr<NUMBER> at the exact released commit and update docs/releases/production-release-register.md per ALUNA-RELEASE-001. First priority is aluna-production-pr51 at e52b1d7d6fae6d4c7d2127dc9830d03f5ed1a0ca. Never move or overwrite tags. Git tags do not restore database or Storage data; record verified recovery and migration evidence separately. Tag protections require separate administrator approval. Do not claim completion until verified.
+
 ## Version record
+v2.0: owner-approved simplified workflow, parallel acceptance and permanent release recovery policy; technical enforcement and existing PR transition require verification.
 v1.1: S9.1 fresh-instance acceptance passed using direct helpers on 2026-11-28. Automatic Start skill discovery remains BLOCKED; the explicit helper workflow is the accepted alternative. S9.3 hosted Staging scoped access and S9.9 integrated autonomous goal execution remain separate verification gates. This template does not certify those checks.
