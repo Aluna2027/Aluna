@@ -12,7 +12,7 @@ const files = readdirSync(dir).filter((x) => x.endsWith('.sql'));
 const versions = new Map();
 
 for (const name of files) {
-  const match = /^(\\d{14})_[a-z0-9][a-z0-9_]*\\.sql$/.exec(name);
+  const match = /^(\d{14})_[a-z0-9][a-z0-9_]*\.sql$/.exec(name);
   if (!match) {
     // Pre-PR54 history is intentionally preserved, including old 12-digit versions.
     continue;
@@ -29,14 +29,14 @@ let changes = [];
 try {
   const mergeBase = git('merge-base', base, 'HEAD');
   const raw = git('diff', '--name-status', '--no-ext-diff', mergeBase, 'HEAD', '--', dir);
-  changes = raw ? raw.split('\\n') : [];
+  changes = raw ? raw.split('\n') : [];
 } catch (error) {
   console.error('Migration guard cannot resolve its base: ' + base);
   process.exit(2);
 }
 
 for (const line of changes) {
-  const parts = line.split('\\t');
+  const parts = line.split('\t');
   const status = parts[0];
   const filename = parts[parts.length - 1];
   if (!filename.endsWith('.sql')) continue;
@@ -45,7 +45,7 @@ for (const line of changes) {
     continue;
   }
   const name = filename.slice(dir.length + 1);
-  if (!/^(\\d{14})_[a-z0-9][a-z0-9_]*\\.sql$/.test(name)) {
+  if (!/^(\d{14})_[a-z0-9][a-z0-9_]*\.sql$/.test(name)) {
     errors.push('New migration requires a unique 14-digit timestamp and snake_case name: ' + name);
   }
   if (name.slice(0,14) < '20261205090000') {
@@ -54,7 +54,7 @@ for (const line of changes) {
 }
 
 if (errors.length) {
-  console.error('MIGRATION POLICY FAIL\\n' + errors.map(x => '- ' + x).join('\\n'));
+  console.error('MIGRATION POLICY FAIL\n' + errors.map(x => '- ' + x).join('\n'));
   process.exit(1);
 }
 console.log('MIGRATION POLICY PASS: only append-only new migrations, valid names and unique 14-digit versions.');
