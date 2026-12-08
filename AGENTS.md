@@ -8,6 +8,12 @@ GitHub is the source of truth for application code and migration files; Vercel b
 
 Use five steps: autonomous development on a feature branch from main; working isolated Vercel Preview as early as safely possible; parallel owner desktop/mobile functional acceptance and Codex technical/security/regression testing with separate fixtures and a pinned build; explicit owner GO and coordinated authorized Production migration/merge/release; Production verification and permanent release reference. Retest affected acceptance criteria when code or database changes. Preserve all existing approval and migration safety boundaries; a READY build alone is not functional acceptance. Existing PRs may retain their current baseline until an approved transition. Avoid redundant tests, repeated blocked goals and unnecessary handoffs.
 
+### Safe startup fallback
+
+Missing, invalid or failing optional startup helpers must not block independent authorized engineering when a safe, verifiable alternative exists. Prefer the installed accepted helpers when available. Otherwise, Codex may autonomously verify the authorized Cloud environment, repository remote identity, approved branch and exact baseline, inspect the working tree, fetch the approved remote ref, and create a separate non-destructive Git worktree or equivalent checkout. Preserve existing branches, uncommitted changes and local data; resume existing verified work when possible. Read applicable repository instructions from the verified checkout. Stop the affected work if identity, authorization, baseline or preservation cannot be established; do not silently select a different baseline.
+
+Database or application startup without helpers is permitted only through an existing supported workflow with independently verified disposable local isolation, correct public and privileged bindings, and exact target verification before every database operation. If these safeguards cannot be established, leave database-dependent work BLOCKED and continue safe independent code, static checks and non-database tests. Never use hosted or Production services as a fallback. Do not reconstruct, modify or republish the Cloud environment, transfer secrets, bypass deployment protection, reset existing data or weaken security without the applicable separate authorization. ALUNA-MIGRATION-001, ALUNA-RELEASE-001 and all approval gates remain mandatory. Report the fallback used, verified context, limitations and remaining blockers; do not claim blocked tests passed.
+
 Every Codex prompt specifies Cloud environment, mode (Goal for linked multi-step work, regular task for focused work), model/reasoning level, scope, deliverables, autonomy, migration checks, approvals and stop conditions. Use Aluna by default; Aluna Staging Operator only for separately authorized hosted checks.
 
 ## ALUNA-DEVELOPMENT-002 — Parallel Development & Temporary Content
@@ -28,7 +34,7 @@ Maintain `docs/releases/production-release-register.md`: exact released SHA, tag
 
 ## Autonomous, token-efficient development
 
-Work autonomously within the assigned scope. Investigate, implement, test, diagnose failures, repair, and retest without requesting intervention for routine technical operations. Stop for unresolved blockers, scope expansion, security-sensitive changes, and actions requiring explicit approval.
+Work autonomously within the assigned scope. Investigate, implement, test, diagnose failures, repair, and retest without requesting intervention for routine technical operations. Stop affected work for unresolved blockers, scope expansion, security-sensitive changes, and actions requiring explicit approval; continue independent authorized work safely.
 
 Read relevant files, reuse established components, architectural patterns and documentation, and avoid unnecessary refactoring, repeated investigations and repetitive unsuccessful repair attempts. Inspect detailed logs only as needed. Use targeted tests during development, then run required regression and acceptance checks before technical approval. Never reduce security, correctness or test coverage to save tokens.
 
