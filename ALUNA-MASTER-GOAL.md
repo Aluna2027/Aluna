@@ -5,6 +5,13 @@ Use this template in Codex Cloud with the published Aluna environment. Select Go
 
 ## Prompt
 
+### Required Codex Cloud environment (every PR, starting with #54)
+- **CODEX CLOUD ENVIRONMENT: Aluna** — default for all regular development, implementation, local tests and PR preparation.
+- **CODEX CLOUD ENVIRONMENT: Aluna Staging Operator** — only for a separately authorized, scoped hosted Staging verification requiring the Operator's published secure bindings.
+- Every owner-facing Codex task prompt MUST begin with exactly one explicit `CODEX CLOUD ENVIRONMENT: <name>` line, including for follow-ups and resumed tasks. Never leave selection implicit or assume credentials transfer between environments.
+- Do not use the Operator for normal feature development. Missing bindings in Aluna are not a reason to copy Operator secrets into the general development environment.
+- Verify the selected environment when possible. If it cannot be verified or required bindings are unavailable, report BLOCKED rather than switching contexts or handling secrets ad hoc.
+
 ### Goal and approved scope
 - PR title / identifier: [title / next available PR number]
 - Functional specifications: [approved scope]
