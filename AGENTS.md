@@ -25,6 +25,8 @@ Hosted database writes and migrations have their own authorization requirements.
 
 Use disposable local Supabase for autonomous development and testing. The hosted Staging project is `djqeobultuhpknunqgyc`. The Production Demo project is `zujkasvuxrleisbsnrxv`. Verify the exact database target before every database command. Never reset a hosted database or use Production credentials for development or automated tests. Hosted writes require authorization, and hosted migrations require separate explicit approval.
 
+**Mandatory for PR #54 and every subsequent PR:** Follow `docs/releases/pr54-forward-migration-policy.md`. Every durable database change must be tracked in a unique, immutable, forward-only SQL file (one file per logical change); include ordered filenames and checksums, target ledger preflight and postflight evidence for Staging and Production, and separate hosted approvals. Run the `Aluna forward-only migration policy` CI guard; do not merge on a failure. The CI guard does not authorize or perform hosted SQL execution.
+
 Follow the Issue #44 migration inventory and reconciliation documentation under `docs/releases/`. Compare repository migration files with the target ledger before proposing hosted execution. Preserve historical files and history. Prevent historical replay. Test new migrations locally. Document discrepancies without silently repairing them. Never run an unapproved remote `db push` or `migration repair`, and never claim alignment without evidence.
 
 ## Deployment and payments
