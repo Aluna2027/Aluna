@@ -25,20 +25,23 @@ Follow ALUNA-DEVELOPMENT-001, ALUNA-DEVELOPMENT-002, ALUNA-MIGRATION-001 and ALU
 
 Do not begin implementation without Gate 1 approval. Follow the repository AGENTS.md and all applicable nested instructions. Stop on conflicts rather than silently overriding them.
 
-### Cloud startup (v1.1)
-For a genuinely new task, use the installed, accepted direct-helper workflow rather than depending on automatic Start skill discovery:
+### Cloud startup (v2.1 — verified fallback)
+Prefer the installed, accepted direct-helper workflow for a new task when available:
 
 ```bash
 task_repo=$(/workspace/.aluna-cloud/start-task.sh) && cd "$task_repo"
 ```
 
-Verify successful startup, actual checkout, expected baseline and AGENTS.md before proceeding. Read AGENTS.md. Use a dedicated feature branch for changes. Use the installed /workspace/.aluna-cloud/start-db.sh and start-app.sh helpers from the actual task checkout when needed, with the documented local-only target safeguards.
-For a resumed task, preserve the existing task checkout, branch, uncommitted changes and local data; verify its context and baseline instead of creating a new checkout or resetting. Never discard ongoing work. If the helpers or context are missing, invalid or fail, report BLOCKED; do not reconstruct, modify or republish the environment without approval.
+Verify the actual checkout, repository identity, approved branch and exact baseline, and read applicable AGENTS.md instructions before development. Resume an existing verified task checkout where possible, preserving all ongoing work.
+
+If helpers are missing, invalid or fail, follow the safe startup fallback in ALUNA-DEVELOPMENT-001 and the independent-work principle in ALUNA-DEVELOPMENT-002. Verify the authorized Cloud environment, remote repository identity, approved branch and exact baseline; inspect the working tree; fetch the approved remote ref and use a separate non-destructive Git worktree or equivalent checkout if needed. Preserve existing branches, uncommitted changes and local data. No additional approval is needed for this scoped routine Git fallback when all prerequisites are verified. Stop affected work on unverified identity, authorization, baseline or preservation; never silently change baselines.
+
+Prefer installed start-db.sh and start-app.sh helpers for local services when available. Without helpers, use only an existing supported workflow with independently verified disposable local isolation, correct public and privileged bindings and exact target verification before every database operation. If isolation is unverified, block database-dependent work and continue independent code, static checks and non-database tests. Never use hosted or Production services as fallback. Do not reconstruct, modify or republish the Cloud environment, transfer secrets, bypass deployment protection, reset existing data or weaken security without applicable separate authorization. All migration, recovery and release gates remain mandatory. Report the fallback used, verified context, limitations and blocked checks accurately.
 
 ### Autonomous development
 Within approved scope, investigate, implement, test, diagnose failures, repair and retest autonomously. Reuse established components and architecture; avoid unrelated refactors, repeated investigations and unnecessary reruns. Use targeted tests during development and complete mandatory acceptance checks before requesting technical approval.
 Use Standard speed where available and the model preferences in AGENTS.md. Escalate only when justified. Never purchase additional credits, upgrade plans or activate paid services without explicit approval.
-Stop for unresolved blockers, security-sensitive changes outside scope, scope expansion or actions requiring approval. Do not weaken controls or tests.
+Stop affected work for unresolved blockers, security-sensitive changes outside scope, scope expansion or actions requiring approval; continue independent authorized work safely. Do not weaken controls or tests.
 
 ### Database and migration safety
 Default to disposable local Supabase. Verify the exact target before every database command; use only the validated per-task local context. No Production credentials or development tests against Production. Hosted Staging read-only access is permitted only if separately authorized and verified as scoped. Hosted writes and hosted migrations each require separate explicit authorization; Gate 1 is not that authorization.
@@ -68,5 +71,6 @@ Stop at Gate 2. No autonomous merge to staging under this template. Gate 2 techn
 After successful Production verification, create and read back the permanent tag aluna-production-pr<NUMBER> at the exact released commit and update docs/releases/production-release-register.md per ALUNA-RELEASE-001. First priority is aluna-production-pr51 at e52b1d7d6fae6d4c7d2127dc9830d03f5ed1a0ca. Never move or overwrite tags. Git tags do not restore database or Storage data; record verified recovery and migration evidence separately. Tag protections require separate administrator approval. Do not claim completion until verified.
 
 ## Version record
+v2.1 startup procedure: owner-approved verified non-destructive Git fallback; safe independent work continues when optional helpers are unavailable. Runtime verification of the fallback is not implied by this policy update.
 v2.0: owner-approved simplified workflow, parallel acceptance and permanent release recovery policy; technical enforcement and existing PR transition require verification.
 v1.1: S9.1 fresh-instance acceptance passed using direct helpers on 2026-11-28. Automatic Start skill discovery remains BLOCKED; the explicit helper workflow is the accepted alternative. S9.3 hosted Staging scoped access and S9.9 integrated autonomous goal execution remain separate verification gates. This template does not certify those checks.
