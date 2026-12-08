@@ -11,3 +11,8 @@ export const acceptanceDocuments = ['terms-of-service', 'community-guidelines'] 
 export function isLegalDocumentSlug(slug: string): slug is LegalDocumentSlug {
   return Object.hasOwn(legalDocuments, slug);
 }
+
+export function isLegalDocumentsTableUnavailable(error: { code?: string; message?: string } | null): boolean {
+  if (!error?.message?.includes('aluna_legal_documents')) return false;
+  return error.code === 'PGRST205' || error.code === '42P01';
+}
