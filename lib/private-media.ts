@@ -22,20 +22,14 @@ export async function streamPrivateMedia(request: NextRequest, bucket: 'post-med
   // Never return a bearer URL or credential to the caller.
   const { url } = supabaseConfig();
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) {
-    console.error('[PR54 private media] service credential unavailable');
-    return new NextResponse('Media unavailable', { status: 503 });
-  }
+  if (!key) return new NextResponse('Media unavailable', { status: 503 });
   const objectUrl = `${url}/storage/v1/object/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`;
   const headers = new Headers({ apikey: key, authorization: `Bearer ${key}` });
   const range = request.headers.get('range');
   if (range && !/^bytes=(?:\d+-\d*|-\d+)$/.test(range)) return new NextResponse('Invalid range', { status: 416 });
   if (range) headers.set('range', range);
   const upstream = await fetch(objectUrl, { headers, cache: 'no-store', redirect: 'error', signal: request.signal });
-  if (!upstream.ok || !upstream.body) {
-    console.error('[PR54 private media] Storage response', { status: upstream.status, hasBody: Boolean(upstream.body) });
-    return new NextResponse('Media unavailable', { status: upstream.status || 404 });
-  }
+  if (!upstream.ok || !upstream.body) return new NextResponse('Media unavailable', { status: upstream.status || 404 });
 
   const contentType = upstream.headers.get('content-type')?.split(';', 1)[0].toLowerCase();
   if (!contentType || !attachmentTypes.has(contentType)) {
