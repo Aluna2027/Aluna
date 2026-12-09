@@ -34,14 +34,7 @@ export async function streamPrivateMedia(request: NextRequest, bucket: 'post-med
   const upstream = await fetch(objectUrl, { headers, cache: 'no-store', redirect: 'error', signal: request.signal });
   if (!upstream.ok || !upstream.body) {
     console.error('[PR54 private media] Storage response', { status: upstream.status, hasBody: Boolean(upstream.body) });
-    const body = await upstream.text();
-    let code = '';
-    try { code = String(JSON.parse(body).error ?? JSON.parse(body).code ?? ''); } catch {}
-    const safe = /^[a-z0-9_ -]{1,60}$/i.test(code) ? code : 'unknown';
-    return new NextResponse('Media unavailable', {
-      status: upstream.status || 404,
-      headers: { 'x-aluna-storage-error': safe, 'x-aluna-storage-server': upstream.headers.get('server') ?? 'unknown' },
-    });
+    return new NextResponse('Media unavailable', { status: upstream.status || 404 });
   }
 
   const contentType = upstream.headers.get('content-type')?.split(';', 1)[0].toLowerCase();
