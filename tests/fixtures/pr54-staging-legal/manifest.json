@@ -1,0 +1,30 @@
+{
+  "scope": "Staging-only PR54 legal acceptance test data; never served or published from the Production build",
+  "banner": "TEMPORARY TEST DOCUMENT — STAGING ONLY — NOT LEGALLY EFFECTIVE.",
+  "documents": [
+    {
+      "slug": "privacy-policy",
+      "version": "PR54-TEST-20261209-PRIVACY-001",
+      "file": "privacy-policy.txt",
+      "source_sha256": "b7ed59dc21bbcdb112c9f615e596162da300e9017414424ffd24ca399b7b4c13",
+      "body_sha256": "c7388795f9d7561050de81cf7a79a1c12f4986af372f0d583d28f5a22333cacf",
+      "numbered_sections": 22
+    },
+    {
+      "slug": "terms-of-service",
+      "version": "PR54-TEST-20261209-TERMS-001",
+      "file": "terms-of-service.txt",
+      "source_sha256": "7d787f178619fa34c650d3614483d4e8eb6166934289c619c538ab2e617e5b70",
+      "body_sha256": "a720f9ee2f68dd466fc84d66c62f932b2847ceaf6bd9783cf62a81c410c9a94f",
+      "numbered_sections": 25
+    },
+    {
+      "slug": "community-guidelines",
+      "version": "PR54-TEST-20261209-GUIDELINES-001",
+      "file": "community-guidelines.txt",
+      "source_sha256": "7cdfe47b07622b894a1816ccbbaf5412a716830176abd31cae9ba51909e004f6",
+      "body_sha256": "9a42d21d09404c4e0b837b635c9292bb44b706dc49a2c978bd2b891fa782abc9",
+      "numbered_sections": 16
+    }
+  ]
+}
