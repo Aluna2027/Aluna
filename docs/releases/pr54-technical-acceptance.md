@@ -1,5 +1,11 @@
 # PR #54 technical acceptance
 
+## 9 December 2026 Staging recovery decision
+
+The owner removed additional Staging backup creation and isolated recovery rehearsals as standalone PR54 requirements. This decision applies only to PR54 Staging execution; Production recovery requirements are unchanged. GitHub preserves the reviewed source, SQL migrations and tests, but does not restore hosted database rows, Auth state or Storage bytes. Staging has a completed database backup and a verified procedure for reading, encrypting, decrypting and checksum-matching all three current Storage objects; no isolated database/Auth restore or durable independent Storage-byte backup was verified. The remaining risk is loss of hosted data or Storage bytes, plus a longer and unmeasured recovery time if the Staging migration or cutover fails. Do not mark the unperformed restore test PASS.
+
+The twelve PR54 SQL files have no top-level table truncation or deletion of existing rows. They install and replace authorization functions, triggers, policies and grants. Account deletion functions can delete or scrub data only when invoked for an eligible account; the suspension trigger revokes that account's sessions when its ban state changes. The notification migration removes `public.notifications` from the Realtime publication if present, without deleting notification rows. The current Staging publication already excludes it. The cutover must pause writes and move the application with the database changes because the old app uses media and notification paths that are incompatible with the new restrictions. This assessment does not waive the separate exact-file hosted migration approval or Issue #44 ledger checks.
+
 **Gate 2 recommendation — NO-GO.** [Draft PR #54](https://github.com/Aluna2027/Aluna/pull/54) targets the approved Staging baseline `fdf6152361c563a046417c2f9a44673dce56dce3`. **Phase 3 completion is 21/38 (55.3%)** by a strict count of PASS criteria. The other items are 11 partial, 3 pending, 2 deferred and 1 NO-GO. Local engineering evidence and owner acceptance have separate statuses below.
 
 ## Official Phase 3 evidence
