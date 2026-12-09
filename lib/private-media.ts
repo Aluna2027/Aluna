@@ -24,7 +24,7 @@ export async function streamPrivateMedia(request: NextRequest, bucket: 'post-med
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) {
     console.error('[PR54 private media] service credential unavailable');
-    return new NextResponse('Media unavailable', { status: 500 });
+    return new NextResponse('Media unavailable', { status: 503 });
   }
   const objectUrl = `${url}/storage/v1/object/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`;
   const headers = new Headers({ apikey: key, authorization: `Bearer ${key}` });
