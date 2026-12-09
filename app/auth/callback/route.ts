@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { safeAuthDestination } from '@/lib/auth-next';
+import { accountDeletionDestination, safeAuthDestination } from '@/lib/auth-next';
 import { RECOVERY_COOKIE_NAME } from '@/lib/auth/password-recovery';
 import { issueRecoveryProof } from '@/lib/auth/recovery-proof';
 
@@ -17,16 +17,17 @@ export async function GET(request: NextRequest) {
   const type = request.nextUrl.searchParams.get('type');
   const isRecoveryFlow=flow==='recovery'||type==='recovery';
   const next=safeAuthDestination(request.nextUrl.searchParams.get('next')??'');
+  const recoveryNext = next === accountDeletionDestination ? '?next=' + encodeURIComponent(next) : '';
   const client = await createClient();
   const invalidRecovery = () => {
-    const response=NextResponse.redirect(new URL('/reset-password?error=invalid',request.url));
+    const response=NextResponse.redirect(new URL('/reset-password?error=invalid'+recoveryNext.replace('?', '&'),request.url));
     response.cookies.set(RECOVERY_COOKIE_NAME,'',{httpOnly:true,secure:request.nextUrl.protocol==='https:',sameSite:'lax',path:'/reset-password',maxAge:0});
     return response;
   };
   const validRecovery = (userId:string) => {
     const signingSecret=process.env.SUPABASE_SERVICE_ROLE_KEY;
     if(!signingSecret)return invalidRecovery();
-    const response=NextResponse.redirect(new URL('/reset-password',request.url));
+    const response=NextResponse.redirect(new URL('/reset-password'+recoveryNext,request.url));
     response.cookies.set(RECOVERY_COOKIE_NAME,issueRecoveryProof(userId,signingSecret),{httpOnly:true,secure:request.nextUrl.protocol==='https:',sameSite:'lax',path:'/reset-password',maxAge:600});
     response.headers.set('Cache-Control','private, no-store');
     return response;

@@ -1,3 +1,5 @@
+import { reportPath } from '@/lib/community-safety';
+import { setUserBlock } from '@/app/(app)/settings/actions';
 import { OrganizationImpact } from '@/components/organization-impact';
 import { ActorMissions } from '@/components/actor-missions';
 import Link from 'next/link';
@@ -24,6 +26,16 @@ export async function UserProfile({profile,tab,isOwner=false,actorId,base,error,
  return <div className="space-y-6">
   <SocialProfileTabs base={href} tabs={availableTabs} active={tabSlug(active)} actorId={actorId} tabsFirst/>
   {['follow','connection'].includes(error??'')&&<p role="alert" className="rounded-lg border border-red-700 bg-panel p-3 text-sm text-red-300">Could not update your relationship. Please try again.</p>}
+  {!isOwner && <details className="relative w-fit">
+    <summary className="cursor-pointer rounded-lg border border-line px-3 py-2 text-sm">Profile options</summary>
+    <div className="mt-2 space-y-3 rounded-xl border border-line bg-panel p-3 text-sm">
+      <Link href={reportPath('user', profile.id)} className="block text-gold">Report member</Link>
+      <form action={setUserBlock.bind(null, profile.id, true)}>
+        <label className="flex items-start gap-2"><input type="checkbox" required className="mt-1 accent-gold" /> Hide each other’s profiles and stop direct interactions.</label>
+        <button className="mt-3 rounded-lg border border-line px-3 py-2 text-amber-300">Block member</button>
+      </form>
+    </div>
+  </details>}
   {active==='About'?<>
    <ProfileHeader name={profile.display_name||'Aluna member'} kind="User" location={profile.location_text} website={profile.website} imageUrl={profile.avatar_url} editHref={isOwner?'/profile/edit':undefined}/>
    {actorId&&(isOwner
