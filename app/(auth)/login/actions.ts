@@ -1,7 +1,8 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { currentAcceptanceDocuments, outstandingLegalDocuments } from '@/lib/legal-server';
+import { currentAcceptanceDocuments, currentPrivacyDocumentVersion, outstandingLegalDocuments } from '@/lib/legal-server';
+import { signupLegalSelectionValid } from '@/lib/legal';
 import { accountDeletionDestination, safeAuthDestination } from '@/lib/auth-next';
 import { siteOrigin } from '@/lib/payments';
 import { isOnboardingComplete, readOnboardingProfile } from '@/lib/onboarding';
@@ -40,8 +41,10 @@ export async function signUp(form: FormData) {
     redirect('/login?mode=signup&error=validation'+signupNextParam);
   }
 
-  const documents = await currentAcceptanceDocuments(true);
-  if (documents.some(({ slug, version }) => form.get(slug) !== version)) {
+  const [documents, privacyVersion] = await Promise.all([
+    currentAcceptanceDocuments(true), currentPrivacyDocumentVersion(),
+  ]);
+  if (!signupLegalSelectionValid(form, documents, privacyVersion)) {
     redirect('/login?mode=signup&error=acceptance' + signupNextParam);
   }
 

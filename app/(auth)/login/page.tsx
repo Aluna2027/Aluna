@@ -1,13 +1,15 @@
 import { signIn, signUp } from './actions';
 import { SubmitButton } from './submit-button';
 import { accountDeletionDestination, safeAuthDestination } from '@/lib/auth-next';
-import { currentAcceptanceDocuments } from '@/lib/legal-server';
+import { currentAcceptanceDocuments, currentPrivacyDocumentVersion } from '@/lib/legal-server';
 import { LegalConsentFields } from '@/components/legal-consent-fields';
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; status?: string; next?: string;mode?:string }> }) {
   const params = await searchParams;
   const signup=params.mode==='signup';
-  const legalDocuments = signup ? await currentAcceptanceDocuments(true) : [];
+  const [legalDocuments, privacyVersion] = signup
+    ? await Promise.all([currentAcceptanceDocuments(true), currentPrivacyDocumentVersion()])
+    : [[], null];
   const next=safeAuthDestination(params.next??'');
   const nextQuery=next==='/feed'?'':'&next='+encodeURIComponent(next);
 
@@ -20,7 +22,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       : params.error === 'signup'
         ? 'Something went wrong while creating your account. Please try again.'
         : params.error === 'acceptance'
-          ? 'Review and accept the current terms and guidelines to create your account.'
+          ? 'Accept the current terms and guidelines, and acknowledge the Privacy Policy, to create your account.'
           : null;
 
   return <main className="min-h-screen grid place-items-center bg-navy p-5">
@@ -69,7 +71,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <label className="block text-sm font-medium">Email<input required type="email" name="email" autoComplete="email" className="mt-2 w-full rounded-xl border border-line bg-panel p-3" /></label>
         <label className="block text-sm font-medium">Password<input required minLength={signup?12:6} maxLength={signup?128:undefined} type="password" name="password" autoComplete={signup?'new-password':'current-password'} className="mt-2 w-full rounded-xl border border-line bg-input p-3" />{signup && <span className="mt-2 block text-xs text-muted">Use at least 12 characters.</span>}</label>
         {signup&&<label className="block text-sm font-medium">Confirm password<input required type="password" name="confirm_password" autoComplete="new-password" minLength={12} maxLength={128} className="mt-2 w-full rounded-xl border border-line bg-input p-3" /></label>}
-        {signup && <LegalConsentFields documents={legalDocuments} />}
+        {signup && <LegalConsentFields documents={legalDocuments} privacyVersion={privacyVersion} />}
         <SubmitButton signup={signup}/>
       </form>
 

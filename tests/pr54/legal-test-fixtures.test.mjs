@@ -17,7 +17,25 @@ const legalCompiled = ts.transpileModule(legalSource, {
 }).outputText;
 const legalModule = { exports: {} };
 runInNewContext(legalCompiled, { exports: legalModule.exports });
-const { isLegalDocumentsTableUnavailable } = legalModule.exports;
+const { isLegalDocumentsTableUnavailable, signupLegalSelectionValid } = legalModule.exports;
+
+test('signup requires current Terms, Guidelines and separate Privacy acknowledgement', () => {
+  const documents = [
+    { slug: 'terms-of-service', version: 'PR54-TEST-TERMS' },
+    { slug: 'community-guidelines', version: 'PR54-TEST-GUIDELINES' },
+  ];
+  const form = new FormData();
+  form.set('terms-of-service', 'PR54-TEST-TERMS');
+  form.set('community-guidelines', 'PR54-TEST-GUIDELINES');
+  assert.equal(signupLegalSelectionValid(form, documents, 'PR54-TEST-PRIVACY'), false);
+  form.set('privacy-policy-acknowledgement', 'PR54-TEST-PRIVACY');
+  assert.equal(signupLegalSelectionValid(form, documents, 'PR54-TEST-PRIVACY'), true);
+  form.set('privacy-policy-acknowledgement', 'OLDER-PRIVACY');
+  assert.equal(signupLegalSelectionValid(form, documents, 'PR54-TEST-PRIVACY'), false);
+  form.set('privacy-policy-acknowledgement', 'PR54-TEST-PRIVACY');
+  form.set('terms-of-service', 'OLDER-TERMS');
+  assert.equal(signupLegalSelectionValid(form, documents, 'PR54-TEST-PRIVACY'), false);
+});
 
 test('all legal test documents are clearly temporary and use distinct versions', () => {
   assert.deepEqual(Object.keys(legalTestFixtures).sort(), [
