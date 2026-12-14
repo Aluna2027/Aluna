@@ -5,103 +5,82 @@ import { Card } from '@/components/ui';
 import { Shell } from '@/components/shell';
 import { isOnboardingComplete, readOnboardingProfile } from '@/lib/onboarding';
 import { changeAccountEmail, changeAccountPassword, deleteAccount, setUserBlock } from '@/app/(app)/settings/actions';
+import { submitMemberPrivacyRequest } from '@/app/privacy/actions';
+import { acknowledgeCurrentPrivacy } from './privacy-actions';
+import { privacyRights, privacySupport, privacyExportScopes, privacyRequestLabel } from '@/lib/privacy';
 
-const errors: Record<string, string> = {
-  'email-in-use': 'That email address is already linked to another Aluna account. Use a different email address.',
-  'email-current': 'That is already your current email address.',
-  email: 'Could not update your email address. Check the address and try again.',
-  password: 'Could not update your password. Check your details and try again.',
-  block: 'Could not update your blocked users. Try again.',
-  'delete-confirmation': 'Enter your current password and type DELETE to confirm.',
-  'delete-reauthentication': 'Could not verify your identity. Confirm your password and any required verification, then try again.',
-  'delete-protected': 'Your account still has a protected role or active ownership responsibility. Contact Aluna to arrange a transfer before deleting it.',
-  'delete-failed': 'Could not complete account deletion. Try again or contact Aluna for help.',
-};
-const messages: Record<string, string> = {
-  email: 'Check your new email address to confirm the change. After confirmation you will return to Overview.',
-  password: 'Password updated.',
-  blocked: 'Member blocked.',
-  unblocked: 'Member unblocked.',
-};
-
+const input = 'mt-2 w-full rounded-xl border border-line bg-input p-3';
+const button = 'rounded-xl bg-gold px-4 py-2 font-semibold text-navy';
 type BlockedUser = { profile_id: string; display_name: string; blocked_at: string };
-const inputClass = 'mt-2 w-full rounded-xl border border-line bg-input p-3';
-const buttonClass = 'rounded-xl bg-gold px-4 py-2 font-semibold text-navy';
+type PrivacyRequest = { id: string; request_type: string; status: string; verification_status: string; submitted_at: string; deadline_at: string; public_response: string; download_expires_at: string | null; download_consumed_at: string | null; export_scope: string[] };
+
+function RequestForm({ type, label, parentId, scope = false }: { type: string; label: string; parentId?: string; scope?: boolean }) {
+  return <details className="rounded-xl border border-line p-3"><summary className="cursor-pointer font-semibold text-gold">{label}</summary>
+    <form action={submitMemberPrivacyRequest} className="mt-3 space-y-3">
+      <input type="hidden" name="type" value={type}/>{parentId && <input type="hidden" name="parent_id" value={parentId}/>}
+      {scope && <fieldset><legend className="mb-2 text-sm">Export scope</legend><div className="grid gap-2 sm:grid-cols-2">{privacyExportScopes.map(([value, name]) => <label key={value} className="text-sm"><input type="checkbox" name="scope" value={value} className="mr-2"/>{name}</label>)}</div></fieldset>}
+      <label className="block text-sm">Details (optional)<textarea name="details" maxLength={4000} rows={3} className={input}/></label>
+      <button className={button}>Submit request</button>
+    </form>
+  </details>;
+}
 
 export default async function Settings({ searchParams }: {
-  searchParams: Promise<{ error?: string; status?: string; intent?: string }>;
+  searchParams: Promise<{ error?: string; status?: string; intent?: string; privacy_error?: string; privacy_status?: string }>;
 }) {
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
   if (!user) redirect('/login');
-  const { error, status, intent } = await searchParams;
-  const [{ data, error: blockError }, { data: profile }] = await Promise.all([
-    client.rpc('aluna_list_blocked_users'),
-    readOnboardingProfile(client, user.id),
+  const feedback = await searchParams;
+  const [blockedResult, profileResult, requestsResult, acceptanceResult, acknowledgementResult, documentsResult] = await Promise.all([
+    client.rpc('aluna_list_blocked_users'), readOnboardingProfile(client, user.id),
+    client.from('aluna_my_privacy_requests').select('id,request_type,status,verification_status,submitted_at,deadline_at,public_response,download_expires_at,download_consumed_at,export_scope').order('submitted_at', { ascending: false }).limit(100),
+    client.from('aluna_legal_acceptances').select('slug,version,accepted_at').eq('user_id', user.id).order('accepted_at', { ascending: false }),
+    client.from('aluna_legal_acknowledgements').select('slug,version,acknowledged_at').eq('user_id', user.id).order('acknowledged_at', { ascending: false }),
+    client.from('aluna_legal_documents').select('slug,version,is_current,published_at').order('published_at', { ascending: false }),
   ]);
+  const profile = profileResult.data;
   const onboarded = isOnboardingComplete(profile);
-  const blocked = (data ?? []) as BlockedUser[];
-
-  const deletionCard = <div id="delete-account"><Card title="Delete account">
-      <div className="max-w-xl space-y-3">
-        {error?.startsWith('delete-') && Object.hasOwn(errors, error) && <p role="alert" className="text-sm text-amber-300">{errors[error]}</p>}
-        <p>This permanently closes your account, signs you out on all devices and removes your personal profile and social content. You cannot undo it.</p>
-        <p>Shared organizations, Wi-Fi Mesh Communities, SDG Missions and Fundraising Campaigns will remain. Records needed for payments, verification or audit may also remain. Transfer any protected responsibilities before deleting your account.</p>
-        <form action={deleteAccount} className="space-y-4">
-          <label className="block text-sm">Current password<input type="password" name="current_password" required maxLength={128} autoComplete="current-password" className={inputClass} /></label>
-          <label className="block text-sm">Type DELETE to confirm<input name="confirmation" required pattern="DELETE" autoComplete="off" className={inputClass} /></label>
-          <button className="rounded-xl border border-red-700 px-4 py-2 font-semibold text-red-300">Permanently delete account</button>
-        </form>
-      </div>
-    </Card></div>;
-
+  const requests = (requestsResult.data ?? []) as PrivacyRequest[];
+  const privacyAvailable = !requestsResult.error && !acknowledgementResult.error;
+  const currentPrivacy = documentsResult.data?.find(row => row.slug === 'privacy-policy' && row.is_current);
+  const acknowledgedCurrent = acknowledgementResult.data?.some(row => row.version === currentPrivacy?.version);
+  const blocked = (blockedResult.data ?? []) as BlockedUser[];
+  const errors: Record<string,string> = {
+    'delete-confirmation': 'Enter your current password and type DELETE to confirm.',
+    'delete-reauthentication': 'Could not verify your identity. Confirm your password and any required verification.',
+    'delete-protected': 'Transfer protected roles or ownership before deletion.',
+    'delete-failed': 'Could not complete account deletion. Contact Aluna for help.',
+    email: 'Could not update your email.', password: 'Could not update your password.',
+  };
   const settings = <div className="space-y-6">
-    <header>
-      <p className="deck-label">ALUNA · ACCOUNT</p>
-      <h1 className="mt-2 text-4xl">Account settings</h1>
-      {onboarded
-        ? <Link className="mt-3 inline-block text-gold" href="/profile/edit">Edit public profile →</Link>
-        : <Link className="mt-3 inline-block text-gold" href="/onboarding">Continue profile setup →</Link>}
-    </header>
-    {error && error !== 'block' && !error.startsWith('delete-') && Object.hasOwn(errors, error) && <p role="alert" className="text-sm text-amber-300">{errors[error]}</p>}
-    {status && !['blocked', 'unblocked'].includes(status) && Object.hasOwn(messages, status) && <p role="status" className="text-sm text-gold">{messages[status]}</p>}
-    {intent === 'delete' && deletionCard}
-    <div className="grid gap-5 md:grid-cols-2">
-      <div id="email"><Card title="Email address">
-        <p className="mb-4 text-sm">Current: {user.email}</p>
-        <form action={changeAccountEmail} className="space-y-4">
-          <label className="block text-sm">New email<input type="email" name="email" required autoComplete="email" className={inputClass} /></label>
-          <button className={buttonClass}>Change email</button>
-        </form>
+    <header><p className="deck-label">ALUNA · ACCOUNT</p><h1 className="mt-2 text-4xl uppercase">Account Settings</h1><p className="mt-2 text-muted">Manage your account, security, privacy and legal preferences.</p></header>
+    {feedback.error && <p role="alert" className="text-amber-300">{errors[feedback.error] || 'Could not complete the account action.'}</p>}
+    {feedback.status && <p role="status" className="text-gold">Action completed: {feedback.status}</p>}
+    {feedback.privacy_error && <p role="alert" className="text-amber-300">The privacy action could not be completed ({feedback.privacy_error}). Please try again or email privacy@aluna.org.</p>}
+    {feedback.privacy_status && <p role="status" className="text-gold">Privacy action {feedback.privacy_status}.</p>}
+    <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div id="account"><Card title="1 · Account"><p className="mb-4">Account status: <strong>Active</strong></p>
+        <div id="email" className="space-y-3"><h2 className="text-xl">Change email</h2><p className="text-sm">Current: {user.email}</p><form action={changeAccountEmail} className="space-y-3"><label className="block text-sm">New email<input type="email" name="email" required autoComplete="email" className={input}/></label><button className={button}>Change email</button></form></div>
+        <div id="password" className="mt-6 space-y-3"><h2 className="text-xl">Change password</h2><form action={changeAccountPassword} className="space-y-3"><label className="block text-sm">New password<input type="password" name="password" required minLength={12} maxLength={128} autoComplete="new-password" className={input}/></label><button className={button}>Change password</button></form></div>
+        <div id="blocked" className="mt-6"><h2 className="text-xl">Blocked users</h2>{blockedResult.error ? <p role="alert">Could not load blocked users.</p> : blocked.length ? <ul>{blocked.map(({ profile_id, display_name }) => <li key={profile_id} className="flex items-center justify-between gap-3 border-b border-line py-2"><span>{display_name}</span><form action={setUserBlock.bind(null, profile_id, false)}><button className="text-gold">Unblock</button></form></li>)}</ul> : <p className="text-sm text-muted">No blocked users.</p>}<Link className="text-sm text-gold" href="/settings#privacy-support">Privacy and safety support</Link></div>
       </Card></div>
-      <div id="password"><Card title="Password">
-        <form action={changeAccountPassword} className="space-y-4">
-          <label className="block text-sm">New password<input type="password" name="password" required minLength={12} maxLength={128} autoComplete="new-password" className={inputClass} /></label>
-          <button className={buttonClass}>Change password</button>
-        </form>
+      <div id="profile"><Card title="2 · Profile"><p>Edit your public profile, photo, location and bio using the existing profile editor.</p><Link className="mt-3 inline-block text-gold" href={onboarded ? '/profile/edit' : '/onboarding'}>{onboarded ? 'Edit profile →' : 'Continue profile setup →'}</Link></Card></div>
+      <div id="legal-documents"><Card title="3 · Legal documents"><div className="space-y-2">{[['privacy-policy','Privacy Policy'],['terms-of-service','Terms of Service'],['community-guidelines','Community Guidelines']].map(([slug,label]) => <div key={slug}><Link href={`/legal/${slug}`} className="text-gold">{label}</Link>{documentsResult.data?.filter(row => row.slug === slug).map(row => <span key={row.version} className="ml-2 text-xs text-muted"><Link href={`/legal/${slug}?version=${encodeURIComponent(row.version)}`} className="underline">{row.version}</Link>{row.is_current ? ' · current' : ''}</span>)}</div>)}</div>
+        <div className="mt-4"><h2 className="text-xl">Your record</h2>{acceptanceResult.data?.map(row => <p key={`${row.slug}-${row.version}`} className="text-sm">Accepted {row.slug} {row.version} · {new Date(row.accepted_at).toLocaleString('en-GB')}</p>)}{acknowledgementResult.data?.map(row => <p key={row.version} className="text-sm">Acknowledged Privacy Policy {row.version} · {new Date(row.acknowledged_at).toLocaleString('en-GB')}</p>)}{acknowledgementResult.error && <p className="text-sm text-amber-300">Privacy acknowledgement history requires the pending Staging migration.</p>}</div>
+        {privacyAvailable && currentPrivacy && !acknowledgedCurrent && <form action={acknowledgeCurrentPrivacy} className="mt-4"><p className="text-sm">Acknowledgement records that you saw this version. It is not consent to data processing.</p><button className="mt-2 rounded-xl border border-gold px-4 py-2 text-gold">Acknowledge current Privacy Policy</button></form>}
+      </Card></div>
+      <div id="privacy-rights"><Card title="4 · Privacy rights"><p className="mb-3 text-sm">Eight rights. Select an action to submit a tracked request. Correct public profile details directly in <Link href="/profile/edit" className="text-gold">Profile</Link>. Selective erasure is separate from permanent account deletion.</p>{privacyAvailable ? <div className="space-y-2">{privacyRights.map(([type,label]) => <RequestForm key={type} type={type} label={label} scope={type === 'access' || type === 'portability'}/>)}</div> : <p role="alert">Online requests await the Staging database update. Email privacy@aluna.org.</p>}<p className="mt-3 text-xs">Privacy acknowledgement is not consent. If an optional consent-based feature exists, withdraw it at its original control or request help here.</p></Card></div>
+      <div id="privacy-support"><Card title="5 · Privacy support">{privacyAvailable && <div className="space-y-2">{privacySupport.map(([type,label]) => <RequestForm key={type} type={type} label={label} parentId={type === 'follow_up' ? requests[0]?.id : undefined}/>)}</div>}
+        <p className="mt-4">Contact <a className="text-gold" href="mailto:privacy@aluna.org">privacy@aluna.org</a>. You may complain directly to the Dutch <a className="text-gold" href="https://autoriteitpersoonsgegevens.nl/">Autoriteit Persoonsgegevens</a> or your competent data protection authority.</p>
+        <h2 className="mt-5 text-xl">Request history</h2>{requestsResult.error && <p role="alert">History requires the pending Staging migration.</p>}{requests.length ? <ul className="space-y-3">{requests.map(row => <li key={row.id} className="rounded-lg border border-line p-3 text-sm"><strong>{privacyRequestLabel(row.request_type)}</strong> · {row.id.slice(0,8)}<br/>Submitted {new Date(row.submitted_at).toLocaleDateString('en-GB')} · Due {new Date(row.deadline_at).toLocaleDateString('en-GB')}<br/>Status: {row.status} · Identity: {row.verification_status}{row.public_response && <p className="mt-2 whitespace-pre-wrap border-t border-line pt-2">Response: {row.public_response}</p>}</li>)}</ul> : <p className="text-sm text-muted">No requests yet.</p>}</Card></div>
+      <div id="data-portability"><Card title="6 · Data portability"><p className="mb-3">Request an on-demand export. Article 15 access and Article 20 portability have different legal scopes. Available format: structured JSON; CSV may be provided where applicable. Sensitive delivery requires fresh authentication.</p>{privacyAvailable && <RequestForm type="portability" label="Request data export" scope/>}<h2 className="mt-5 text-xl">Export status and download history</h2>{requests.filter(row => row.request_type === 'portability' || row.request_type === 'access').map(row => <p key={row.id} className="text-sm">{row.id.slice(0,8)} · {row.status} · Scope: {row.export_scope.join(', ') || 'All eligible data'} · {row.download_consumed_at ? `Downloaded ${row.download_consumed_at}` : row.download_expires_at ? `Expires ${row.download_expires_at}` : 'No download prepared'}</p>)}{!requests.some(row => row.request_type === 'portability' || row.request_type === 'access') && <p className="text-sm text-muted">No export requests.</p>}</Card></div>
+      <div id="delete-account"><Card title="7 · Account deletion"><p>This permanently closes your account, signs you out on all devices and removes your personal profile and social content. You cannot undo it.</p><p className="mt-2">Shared organizations, Wi-Fi Mesh Communities, SDG Missions and Fundraising Campaigns remain. Financial, verification or audit records may be retained where law requires. Transfer protected responsibilities first.</p><p className="mt-2 text-sm">Deletion requests: {requests.filter(row => row.request_type === 'deletion').map(row => `${row.status} (${row.id.slice(0,8)})`).join(', ') || 'None'}. <Link href="/delete-account" className="text-gold">Public deletion route</Link></p>
+        <form action={deleteAccount} className="mt-4 space-y-4"><label className="block text-sm">Current password<input type="password" name="current_password" required maxLength={128} autoComplete="current-password" className={input}/></label><label className="block text-sm">Type DELETE to confirm<input name="confirmation" required pattern="DELETE" autoComplete="off" className={input}/></label><button className="rounded-xl border border-red-700 px-4 py-2 font-semibold text-red-300">Permanently delete account</button></form>
       </Card></div>
     </div>
-    <div id="blocked"><Card title="Blocked users">
-      {error === 'block' && <p role="alert" className="mb-3 text-sm text-amber-300">{errors.block}</p>}
-      {(status === 'blocked' || status === 'unblocked') && <p role="status" className="mb-3 text-sm text-gold">{messages[status]}</p>}
-      {blockError ? <p role="alert">Could not load your blocked users.</p> : blocked.length ? (
-        <ul className="divide-y divide-line">
-          {blocked.map(({ profile_id, display_name }) => <li key={profile_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <span className="break-words">{display_name}</span>
-            <form action={setUserBlock.bind(null, profile_id, false)}>
-              <button className="rounded-lg border border-line px-3 py-2 text-gold" aria-label={`Unblock ${display_name}`}>Unblock</button>
-            </form>
-          </li>)}
-        </ul>
-      ) : <p>You haven’t blocked any users.</p>}
-    </Card></div>
-    <Card title="Privacy and legal"><Link href="/legal" className="text-gold">Legal documents and privacy rights</Link></Card>
-    {intent !== 'delete' && deletionCard}
   </div>;
-
   if (!onboarded) return <main className="mx-auto max-w-3xl px-5 py-12">{settings}</main>;
   const { data: isAdmin, error: adminError } = await client.rpc('is_aluna_super_admin');
-  return <Shell name={profile?.display_name || user.email?.split('@')[0] || 'member'} isAlunaSuperAdmin={!adminError && isAdmin === true}>
-    {settings}
-  </Shell>;
+  return <Shell name={profile?.display_name || user.email?.split('@')[0] || 'member'} isAlunaSuperAdmin={!adminError && isAdmin === true}>{settings}</Shell>;
 }

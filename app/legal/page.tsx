@@ -8,7 +8,6 @@ export default function LegalIndex() {
       {Object.entries(legalDocuments).map(([slug, title]) => (
         <li key={slug}><Link href={`/legal/${slug}`} className="text-gold">{title}</Link></li>
       ))}
-      <li><Link href="/legal/privacy-rights" className="text-gold">Exercise your privacy rights</Link></li>
     </ul>
   </main>;
 }

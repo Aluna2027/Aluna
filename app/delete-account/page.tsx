@@ -1,21 +1,26 @@
 import Link from 'next/link';
 import { accountDeletionDestination } from '@/lib/auth-next';
+import { submitPublicPrivacyRequest } from '@/app/privacy/actions';
+import { privacyRequestsAvailable } from '@/lib/privacy-requests-server';
 
-export default function DeleteAccountPage() {
+export default async function DeleteAccountPage() {
   const next = encodeURIComponent(accountDeletionDestination);
-  const contact = process.env.ALUNA_PRIVACY_CONTACT_EMAIL;
-  const supportAvailable = contact && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
-
-  return <main className="mx-auto max-w-3xl space-y-6 px-5 py-12">
-    <h1 className="text-4xl">Delete your Aluna account</h1>
-    <p>Sign in and open Account Settings to start permanent deletion. You will need to confirm your identity and the deletion request.</p>
-    <Link href={`/login?next=${next}`} className="inline-block rounded-xl bg-gold px-4 py-2 font-semibold text-navy">Continue to account deletion</Link>
-    <h2 className="text-2xl">Can’t sign in?</h2>
-    <p>Request a password reset for your account email. The verification link lets you regain access and then submit the deletion request from Account Settings.</p>
-    <Link href={`/forgot-password?next=${next}`} className="inline-block text-gold">Request a password reset</Link>
-    {supportAvailable && <p>If you can’t access your account email, <a href={`mailto:${contact}`} className="text-gold">contact Aluna to request deletion</a>. Aluna will need to verify your identity before acting on the request. Keep passwords and verification codes private.</p>}
-    <h2 className="text-2xl">What happens to your data</h2>
-    <p>Deletion closes your account and removes your personal profile and social content. Records needed for payments, verification or audit may be retained.</p>
-    <Link href="/legal/privacy-policy" className="inline-block text-gold">Privacy Policy</Link>
+  const available = await privacyRequestsAvailable();
+  const input = 'mt-2 w-full rounded-xl border border-line bg-input p-3';
+  return <main className="mx-auto max-w-3xl space-y-7 px-5 py-12">
+    <header><p className="deck-label">ALUNA · PRIVACY</p><h1 className="mt-2 text-4xl uppercase">Delete your Aluna account</h1><p className="mt-2 text-muted">You can request permanent deletion of your Aluna account here.</p></header>
+    <section className="rounded-2xl border border-line p-5"><h2 className="text-2xl">I can access my account</h2><p className="my-3">Use Account Settings for secure self-service deletion. Signed-out users will be directed through login.</p><Link href={`/login?next=${next}`} className="inline-block rounded-xl bg-gold px-4 py-2 font-semibold text-navy">Go to Account Settings</Link></section>
+    <section className="rounded-2xl border border-line p-5"><h2 className="text-2xl">I cannot access my account</h2><p className="my-3">Submit a request without signing in or accepting new terms. We will send a single-use link to verify your email. Manual verification may be needed. You do not need to give a reason.</p>
+      {!available && <p role="alert" className="text-amber-300">The online form is awaiting the Staging database update. Email privacy@aluna.org to submit a deletion request.</p>}
+      {available && <form action={submitPublicPrivacyRequest} className="space-y-4"><input type="hidden" name="type" value="deletion"/><label className="hidden" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off"/></label>
+        <label className="block">Email address associated with the account<input type="email" name="email" required maxLength={254} autoComplete="email" className={input}/></label>
+        <label className="block">Full name (optional)<input name="name" maxLength={160} autoComplete="name" className={input}/></label>
+        <label className="block">Additional information (optional)<textarea name="details" maxLength={4000} rows={4} className={input}/></label>
+        <button className="rounded-xl border border-red-700 px-4 py-2 font-semibold text-red-300">Submit deletion request</button>
+      </form>}
+    </section>
+    <section><h2 className="text-2xl">What happens after deletion?</h2><p>Account access is permanently removed. Personal data is deleted or anonymized where appropriate. Legally required financial and other records may be retained. Historical impact information may be anonymized. We verify identity before acting on a request.</p></section>
+    <p>Need help? <a href="mailto:privacy@aluna.org" className="text-gold">privacy@aluna.org</a></p>
+    <Link href="/legal/privacy-policy" className="text-gold">Privacy Policy</Link>
   </main>;
 }

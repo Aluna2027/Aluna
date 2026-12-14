@@ -27,7 +27,7 @@ export default async function AcceptLegal({ searchParams }: {
         <LegalConsentFields documents={documents} />
         <button className="rounded-xl bg-gold px-4 py-2 font-semibold text-navy">Accept and continue</button>
       </form>
-      <Link href="/settings" className="text-sm text-gold">Account settings</Link>
+      <p className="text-sm">You can still <Link href="/privacy/request" className="text-gold">exercise privacy rights</Link>, <Link href="/delete-account" className="text-gold">request deletion</Link> or contact <a className="text-gold" href="mailto:privacy@aluna.org">privacy@aluna.org</a> without accepting.</p>
     </section>
   </main>;
 }

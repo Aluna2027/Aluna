@@ -24,10 +24,6 @@ export default async function LegalDocument({
         <h1 className="text-4xl">{legalDocuments[document]}</h1>
         <p className="text-sm text-amber-300">Temporary test version · {testFixture.version}</p>
         <div className="whitespace-pre-wrap break-words leading-relaxed">{testFixture.body}</div>
-        {document === 'privacy-policy' && <nav aria-label="Personal data options" className="flex flex-wrap gap-4 text-gold">
-          <Link href="/delete-account">Delete your Aluna account</Link>
-          <Link href="/legal/privacy-rights">Exercise your privacy rights</Link>
-        </nav>}
       </main>
     );
   }
@@ -50,10 +46,6 @@ export default async function LegalDocument({
         <p className="text-sm text-muted">Version {data.version} · Published <time dateTime={data.published_at}>{data.published_at.slice(0, 10)}</time></p>
         <div className="whitespace-pre-wrap break-words leading-relaxed">{data.body}</div>
       </> : <p>This document is awaiting publication.</p>}
-      {document === 'privacy-policy' && <nav aria-label="Personal data options" className="flex flex-wrap gap-4 text-gold">
-        <Link href="/delete-account">Delete your Aluna account</Link>
-        <Link href="/legal/privacy-rights">Exercise your privacy rights</Link>
-      </nav>}
     </main>
   );
 }

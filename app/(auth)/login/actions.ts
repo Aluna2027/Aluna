@@ -58,7 +58,10 @@ export async function signUp(form: FormData) {
   const { error, data } = await client.auth.signUp({
     email,
     password,
-    options:{emailRedirectTo:`${siteOrigin()}/auth/callback?flow=signup${nextParam}`,data:/^\/organizations\/invite\/[0-9a-f]{64}$/i.test(next)?{aluna_invitation_next:next}:{}}
+    options:{emailRedirectTo:`${siteOrigin()}/auth/callback?flow=signup${nextParam}`,data:{
+      ...(/^\/organizations\/invite\/[0-9a-f]{64}$/i.test(next)?{aluna_invitation_next:next}:{}),
+      aluna_privacy_ack_version:privacyVersion,
+    }}
   });
 
   if (error) {
@@ -73,6 +76,12 @@ export async function signUp(form: FormData) {
       p_versions: Object.fromEntries(documents.map(({ slug, version }) => [slug, version])),
     });
     if (acceptanceError) redirect('/legal/accept?next=' + encodeURIComponent(next));
+  }
+
+  if (data.session && privacyVersion) {
+    // The forward-only privacy migration can deploy after the app. The selected
+    // version remains in Auth metadata for confirmation callback and Settings.
+    await client.rpc('aluna_acknowledge_privacy', { p_version: privacyVersion });
   }
 
   redirect(data.session ? '/onboarding'+(next==='/feed'?'':'?next='+encodeURIComponent(next)) : '/login?status=verify'+nextParam);

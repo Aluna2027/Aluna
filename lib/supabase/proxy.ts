@@ -6,7 +6,7 @@ import { accountDeletionDestination, safeAuthDestination } from '@/lib/auth-next
 import { isOnboardingComplete, readOnboardingProfile } from '@/lib/onboarding';
 
 export async function refreshSession(request: NextRequest) {
-  if (['/', '/legal', '/legal/privacy-policy', '/legal/terms-of-service', '/legal/community-guidelines', '/legal/privacy-rights', '/delete-account'].includes(request.nextUrl.pathname)) return NextResponse.next({ request });
+  if (['/', '/legal', '/legal/privacy-policy', '/legal/terms-of-service', '/legal/community-guidelines', '/legal/privacy-rights', '/delete-account', '/privacy/request'].includes(request.nextUrl.pathname) || request.nextUrl.pathname.startsWith('/privacy/verify/')) return NextResponse.next({ request });
   let response = NextResponse.next({ request });
   const { url, key } = supabaseConfig();
   const client = createServerClient(url, key, {
@@ -38,7 +38,9 @@ export async function refreshSession(request: NextRequest) {
     return redirectWithSession(login);
   }
   if (user && !['/legal/accept', '/settings', '/reset-password', '/forgot-password', '/login'].includes(request.nextUrl.pathname)
-      && !request.nextUrl.pathname.startsWith('/auth/')) {
+      && !request.nextUrl.pathname.startsWith('/auth/')
+      && !request.nextUrl.pathname.startsWith('/privacy/export/')
+      && !request.nextUrl.pathname.startsWith('/api/privacy/export/')) {
     const { data: pending, error } = await client.rpc('aluna_has_pending_legal_acceptance');
     if (error) return new NextResponse('Account access could not be verified.', { status: 503 });
     if (pending) {

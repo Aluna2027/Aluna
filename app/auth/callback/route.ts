@@ -38,6 +38,12 @@ export async function GET(request: NextRequest) {
     const destination=next!=='/feed'?next:stored;
     return destination==='/feed'?'/onboarding':'/onboarding?next='+encodeURIComponent(destination);
   }
+  async function recordSignupPrivacyAcknowledgement() {
+    const { data: { user } } = await client.auth.getUser();
+    const version = user?.user_metadata?.aluna_privacy_ack_version;
+    if (user && typeof version === 'string' && version.length <= 80)
+      await client.rpc('aluna_acknowledge_privacy', { p_version: version });
+  }
  
   const isSignupFlow = flow === 'signup' || type === 'email' || type === 'signup';
   if (isSignupFlow) {
@@ -48,6 +54,7 @@ export async function GET(request: NextRequest) {
     const { error } = await client.auth.exchangeCodeForSession(code);
     if (!error) {
       const { data:{ user } } = await client.auth.getUser();
+      if (user && flow === 'signup') await recordSignupPrivacyAcknowledgement();
       if(isRecoveryFlow)return user?validRecovery(user.id):invalidRecovery();
       if (!user) return confirmationMessage(request);
       return NextResponse.redirect(
@@ -70,6 +77,7 @@ export async function GET(request: NextRequest) {
     const { error } = await client.auth.verifyOtp({ token_hash: token, type: 'email' });
     if (!error) {
       const { data:{ user } } = await client.auth.getUser();
+      if (user && flow !== 'settings') await recordSignupPrivacyAcknowledgement();
       if (user) return NextResponse.redirect(new URL(flow === 'settings' ? '/dashboard' : await onboardingDestination(), request.url));
     }
     return confirmationMessage(request);
@@ -79,6 +87,7 @@ export async function GET(request: NextRequest) {
     const { error } = await client.auth.verifyOtp({ token_hash: token, type: 'signup' });
     if (!error) {
       const { data:{ user } } = await client.auth.getUser();
+      if (user) await recordSignupPrivacyAcknowledgement();
       if (user) return NextResponse.redirect(new URL(await onboardingDestination(), request.url));
     }
     return confirmationMessage(request);
@@ -91,6 +100,7 @@ export async function GET(request: NextRequest) {
     });
     if (!error) {
       const { data:{ user } } = await client.auth.getUser();
+      if (user && !isRecoveryFlow) await recordSignupPrivacyAcknowledgement();
       if (!user) return isRecoveryFlow ? invalidRecovery() : confirmationMessage(request);
       if(isRecoveryFlow)return validRecovery(user.id);
       return NextResponse.redirect(
