@@ -2,6 +2,9 @@ import 'server-only';
 import { adminDb } from '@/lib/org-access';
 import { normalizeExportScope, privacyExportScopes } from '@/lib/privacy';
 
+type MediaRow = { id: string; body: string | null; media_path: string | null;
+  media_type: string | null; visibility?: string; created_at: string; updated_at?: string };
+
 // Every query is bound to the authenticated user or their personal actor.
 // Never select whole rows from Auth, payment, security or admin tables.
 export async function buildPrivacyExport(user: { id: string; email?: string; created_at?: string },
@@ -9,15 +12,16 @@ export async function buildPrivacyExport(user: { id: string; email?: string; cre
   const db = adminDb();
   const scope = normalizeExportScope(requestedScope);
   const selected = scope.length ? scope : privacyExportScopes.map(([key]) => key);
-  async function rows(table: string, columns: string, column: string, value: string) {
+  async function rows<T = Record<string, unknown>>(
+    table: string, columns: string, column: string, value: string): Promise<T[]> {
     const { data, error } = await db.from(table).select(columns).eq(column, value).limit(1001);
     if (error || !data || data.length > 1000) throw new Error('Export requires supervised review');
-    return data;
+    return data as unknown as T[];
   }
   const result: Record<string, unknown> = {
     format_version: 1, request_kind: kind, generated_at: new Date().toISOString(),
     scope: selected,
-    limitations: ['Shared conversations, restricted organization or community records, and uploaded object bytes require individual legal review. Contact privacy@aluna.org.'],
+    limitations: ['Owner uploads are listed as authorized media download paths; object bytes are not bundled. Shared conversations and restricted organization or community records require individual legal review. Contact privacy@aluna.org.'],
   };
   const profile = selected.includes('account')
     ? await rows('profiles', 'id,display_name,first_name,last_name,bio,avatar_url,location_text,website,country,skills,interests,created_at,updated_at', 'id', user.id)
@@ -27,14 +31,27 @@ export async function buildPrivacyExport(user: { id: string; email?: string; cre
   if (actorError) throw new Error('Actor lookup failed');
   const actorId = actor?.id as string | undefined;
   if (selected.includes('content') && actorId) {
+    const [posts, comments, sentMessages] = await Promise.all([
+      rows<MediaRow>('posts', 'id,body,visibility,media_path,media_type,created_at,updated_at', 'actor_id', actorId),
+      rows('comments', 'id,post_id,body,created_at', 'actor_id', actorId),
+      rows<MediaRow>('direct_messages', 'id,body,media_path,media_type,created_at', 'sender_actor_id', actorId),
+    ]);
     result.content = {
-      posts: await rows('posts', 'id,body,visibility,created_at,updated_at', 'actor_id', actorId),
-      comments: await rows('comments', 'id,post_id,body,created_at', 'actor_id', actorId),
+      posts: posts.map(post => ({ id: post.id, body: post.body, visibility: post.visibility,
+        media_type: post.media_type, created_at: post.created_at, updated_at: post.updated_at })),
+      comments,
       ...(kind === 'access' ? {
         reactions: await rows('reactions', 'post_id,created_at', 'actor_id', actorId),
         follows: await rows('follows', 'followed_actor_id,created_at', 'follower_actor_id', actorId),
       } : {}),
-      sent_messages: await rows('direct_messages', 'id,body,created_at', 'sender_actor_id', actorId),
+      sent_messages: sentMessages.map(message => ({ id: message.id, body: message.body,
+        media_type: message.media_type, created_at: message.created_at })),
+      uploaded_files: [
+        ...posts.filter(post => typeof post.media_path === 'string' && post.media_path.startsWith(`${user.id}/`))
+          .map(post => ({ kind: 'post', id: post.id, media_type: post.media_type, authorized_download_path: `/api/posts/${post.id}/media` })),
+        ...sentMessages.filter(message => typeof message.media_path === 'string' && message.media_path.startsWith(`${user.id}/`))
+          .map(message => ({ kind: 'message', id: message.id, media_type: message.media_type, authorized_download_path: `/api/messages/${message.id}/media` })),
+      ],
     };
   }
   if (selected.includes('communities') && actorId) {

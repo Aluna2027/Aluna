@@ -22,6 +22,20 @@ do $$ begin
   if (select count(*) from public.aluna_my_privacy_requests) <> 1 then
     raise exception 'Own request hidden'; end if;
 end $$;
+select set_config('request.jwt.claims','{"role":"authenticated"}',true);
+select set_config('app.pending_legal','true',true);
+select set_config('request.method','GET',true);
+select set_config('request.path','/aluna_my_privacy_requests',true);
+select public.aluna_require_active_data_api_session();
+select set_config('request.path','/posts',true);
+do $$ begin
+  begin
+    perform public.aluna_require_active_data_api_session();
+    raise exception 'Ordinary data escaped legal gate';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+select set_config('app.pending_legal','false',true);
 select public.aluna_acknowledge_privacy('local-v1');
 reset role;
 

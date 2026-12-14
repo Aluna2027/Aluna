@@ -21,7 +21,7 @@ grant execute on function auth.uid() to authenticated, service_role;
 grant execute on function auth.jwt() to authenticated, service_role;
 create table public.aluna_legal_documents(slug text,version text,body text,published_at timestamptz default now(),is_current boolean, primary key(slug,version));
 create function public.aluna_is_active_account() returns boolean language sql stable as $$ select true $$;
-create function public.aluna_has_pending_legal_acceptance() returns boolean language sql stable as $$ select false $$;
+create function public.aluna_has_pending_legal_acceptance() returns boolean language sql stable as $$ select coalesce(nullif(current_setting('app.pending_legal', true),''),'false')::boolean $$;
 SQL
 docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261214090000_pr54_privacy_requests.sql >/dev/null
 docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < tests/pr54/privacy.local.sql
