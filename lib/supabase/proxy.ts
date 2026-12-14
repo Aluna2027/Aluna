@@ -6,7 +6,7 @@ import { accountDeletionDestination, safeAuthDestination } from '@/lib/auth-next
 import { isOnboardingComplete, readOnboardingProfile } from '@/lib/onboarding';
 
 export async function refreshSession(request: NextRequest) {
-  if (['/', '/legal', '/legal/privacy-policy', '/legal/terms-of-service', '/legal/community-guidelines', '/legal/privacy-rights', '/delete-account', '/privacy/request'].includes(request.nextUrl.pathname) || request.nextUrl.pathname.startsWith('/privacy/verify/')) return NextResponse.next({ request });
+  if (['/', '/legal', '/legal/privacy-policy', '/legal/terms-of-service', '/legal/community-guidelines', '/legal/privacy-rights', '/delete-account', '/privacy/request', '/privacy/status'].includes(request.nextUrl.pathname) || request.nextUrl.pathname.startsWith('/privacy/verify/') || request.nextUrl.pathname.startsWith('/privacy/status/')) return NextResponse.next({ request });
   let response = NextResponse.next({ request });
   const { url, key } = supabaseConfig();
   const client = createServerClient(url, key, {

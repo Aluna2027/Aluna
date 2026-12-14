@@ -1,10 +1,12 @@
 'use server';
 
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
-import { createPrivacyRequest, sendPrivacyVerification, privacyIdPattern, privacyTokenPattern } from '@/lib/privacy-requests-server';
+import { createPrivacyRequest, sendPrivacyVerification, privacyIdPattern, privacyTokenPattern, normalizePrivacyEmail } from '@/lib/privacy-requests-server';
 import { adminDb, tokenHash } from '@/lib/org-access';
 import { privacyRequestTypes } from '@/lib/privacy';
+import { issuePrivacyStatusProof, privacyStatusCookie } from '@/lib/privacy-status-proof';
 
 const genericConfirmation = '/privacy/request?status=received';
 
@@ -40,5 +42,28 @@ export async function verifyPrivacyEmail(form: FormData) {
   const token = String(form.get('token') ?? '');
   if (!privacyTokenPattern.test(token)) redirect('/privacy/request?error=verification');
   const { data, error } = await adminDb().rpc('aluna_consume_privacy_verification', { p_hash: tokenHash(token) });
-  redirect(data && !error ? '/privacy/request?status=verified' : '/privacy/request?error=verification');
+  if (data && !error && privacyIdPattern.test(data)) {
+    const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (secret) (await cookies()).set(privacyStatusCookie, issuePrivacyStatusProof(data, secret), {
+      httpOnly: true, secure: process.env.VERCEL_ENV === 'preview' || process.env.VERCEL_ENV === 'production',
+      sameSite: 'lax', path: '/privacy/status', maxAge: 15 * 60,
+    });
+    redirect(`/privacy/status/${data}`);
+  }
+  redirect('/privacy/request?error=verification');
+}
+
+export async function requestPrivacyStatusLink(form: FormData) {
+  const id = String(form.get('id') ?? '');
+  const email = normalizePrivacyEmail(String(form.get('email') ?? ''));
+  if (privacyIdPattern.test(id) && email) {
+    const db = adminDb();
+    const { data: request } = await db.from('aluna_privacy_requests').select('id,requester_email').eq('id', id).maybeSingle();
+    if (request?.requester_email?.toLowerCase() === email) {
+      const { count } = await db.from('aluna_privacy_verification_tokens').select('token_hash', { count: 'exact', head: true })
+        .eq('request_id', id).gte('created_at', new Date(Date.now() - 60 * 60 * 1000).toISOString());
+      if (count != null && count < 3) await sendPrivacyVerification(id, email);
+    }
+  }
+  redirect('/privacy/status?status=sent');
 }

@@ -13,6 +13,7 @@ export default async function PublicPrivacyRequest({ searchParams }: {
     <h1 className="text-4xl">Privacy request</h1>
     <p>You can exercise your privacy rights without accepting new terms or signing in. We verify identity before disclosing or deleting personal data. Requests are free by default.</p>
     {status === 'received' && <p role="status" className="rounded-xl border border-gold p-4">If the address can receive email, a verification link will arrive shortly. You can also contact privacy@aluna.org. This confirmation does not disclose whether an Aluna account exists.</p>}
+    <Link href="/privacy/status" className="text-gold">Check an existing request’s status</Link>
     {status === 'verified' && <p role="status" className="rounded-xl border border-gold p-4">Email verified. Our privacy team will review your request and contact you.</p>}
     {error && <p role="alert" className="text-amber-300">That request could not be verified. Please try again or email privacy@aluna.org.</p>}
     {!available && <p role="alert" className="rounded-xl border border-amber-500 p-4">The online form is awaiting the Staging database update. Email privacy@aluna.org to submit a request.</p>}

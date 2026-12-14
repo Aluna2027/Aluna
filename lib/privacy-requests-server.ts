@@ -75,7 +75,7 @@ export async function sendPrivacyVerification(requestId: string, email: string) 
   try { link = new URL(`/privacy/verify/${token}`, privacySiteOrigin()).toString(); }
   catch { return false; }
   const delivered = await sendPrivacyEmail(email, 'Verify your Aluna privacy request',
-    `A privacy request was submitted using this email address. To verify control of it, open this link within 30 minutes:\n\n${link}\n\nIf you did not make this request, you can ignore this message. Do not share the link.\n\nAluna Privacy Support`);
+    `A privacy request was submitted using this email address. Request ID: ${requestId}. To verify control of the address and check status, open this link within 30 minutes:\n\n${link}\n\nIf you did not make this request, you can ignore this message. Do not share the link.\n\nAluna Privacy Support`);
   await db.from('aluna_privacy_request_events').insert({
     request_id: requestId, event_type: delivered ? 'verification_sent' : 'verification_failed',
   });
