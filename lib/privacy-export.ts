@@ -24,7 +24,7 @@ export async function buildPrivacyExport(user: { id: string; email?: string; cre
     limitations: ['Owner uploads are listed as authorized media download paths; object bytes are not bundled. Shared conversations and restricted organization or community records require individual legal review. Contact privacy@aluna.org.'],
   };
   const profile = selected.includes('account')
-    ? await rows('profiles', 'id,display_name,first_name,last_name,bio,avatar_url,location_text,website,country,skills,interests,created_at,updated_at', 'id', user.id)
+    ? await rows('profiles', 'id,display_name,first_name,last_name,date_of_birth,gender,bio,avatar_url,location_text,website,skills,interests,created_at,updated_at', 'id', user.id)
     : [];
   if (selected.includes('account')) result.account = { id: user.id, email: user.email, created_at: user.created_at, profile };
   const { data: actor, error: actorError } = await db.from('actors').select('id').eq('profile_id', user.id).maybeSingle();
