@@ -1,4 +1,4 @@
-import { signIn, signUp } from './actions';
+import { signIn, signUp, resendSignupConfirmation } from './actions';
 import { SubmitButton } from './submit-button';
 import { accountDeletionDestination, safeAuthDestination } from '@/lib/auth-next';
 import { currentAcceptanceDocuments, currentPrivacyDocumentVersion } from '@/lib/legal-server';
@@ -55,6 +55,13 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <span className="mt-1 block">Your confirmation link was processed.</span>
         <span className="mt-1 block">If your email has been confirmed, sign in below to continue. If the link expired or was already used, request a new confirmation email.</span>
       </div>}
+
+      {params.status === 'confirmed' && <p role="status" className="mt-5 rounded-xl bg-panel-raised p-3 text-sm">Email confirmed. Sign in with your registration credentials, then review and accept the current Terms and Community Guidelines.</p>}
+
+      {['verify','verification-recent','confirmation-link'].includes(params.status ?? '') && <form action={resendSignupConfirmation} className="mt-5 space-y-2">
+        <label className="block text-sm">Registration email<input type="email" name="email" required maxLength={254} autoComplete="email" className="mt-2 w-full rounded-xl border border-line bg-input p-3"/></label>
+        <button className="rounded-xl border border-gold px-4 py-2 text-gold">Resend confirmation email</button>
+      </form>}
 
       {params.status === 'password-updated' && <p role="status" className="mt-5 rounded-xl bg-panel-raised p-3 text-sm">Your password has been updated. Please sign in again.</p>}
 

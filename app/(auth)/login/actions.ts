@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { currentAcceptanceDocuments, currentPrivacyDocumentVersion, outstandingLegalDocuments } from '@/lib/legal-server';
 import { signupLegalSelectionValid } from '@/lib/legal';
 import { accountDeletionDestination, safeAuthDestination } from '@/lib/auth-next';
-import { siteOrigin } from '@/lib/payments';
+import { signupConfirmationRedirect } from '@/lib/auth/signup-confirmation';
 import { isOnboardingComplete, readOnboardingProfile } from '@/lib/onboarding';
 import { clearRecoveryProofCookie, hasRecoveryProof, passwordRecoveryRedirectOrigin } from '@/lib/auth/password-recovery';
 import { isTechnicalRecoveryRequestFailure, validateRecoveryPassword } from '@/lib/auth/recovery-proof';
@@ -58,7 +58,7 @@ export async function signUp(form: FormData) {
   const { error, data } = await client.auth.signUp({
     email,
     password,
-    options:{emailRedirectTo:`${siteOrigin()}/auth/callback?flow=signup${nextParam}`,data:{
+    options:{emailRedirectTo:signupConfirmationRedirect(),data:{
       ...(/^\/organizations\/invite\/[0-9a-f]{64}$/i.test(next)?{aluna_invitation_next:next}:{}),
       aluna_privacy_ack_version:privacyVersion,
     }}
@@ -71,20 +71,22 @@ export async function signUp(form: FormData) {
     redirect('/login?mode=signup&error=signup'+nextParam);
   }
 
-  if (data.session && documents.length) {
-    const { error: acceptanceError } = await client.rpc('aluna_accept_legal_documents', {
-      p_versions: Object.fromEntries(documents.map(({ slug, version }) => [slug, version])),
-    });
-    if (acceptanceError) redirect('/legal/accept?next=' + encodeURIComponent(next));
-  }
+  // Terms and Guidelines are accepted only after confirmation and a fresh
+  // password sign-in. A local auto-confirm fixture still enters through Login.
+  if (data.session) await client.auth.signOut({ scope: 'local' });
+  redirect(data.session ? '/login?status=confirmed'+nextParam : '/login?status=verify'+nextParam);
+}
 
-  if (data.session && privacyVersion) {
-    // The forward-only privacy migration can deploy after the app. The selected
-    // version remains in Auth metadata for confirmation callback and Settings.
-    await client.rpc('aluna_acknowledge_privacy', { p_version: privacyVersion });
+export async function resendSignupConfirmation(form: FormData) {
+  const email = String(form.get('email') ?? '').trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254) {
+    try {
+      const client = await createClient();
+      await client.auth.resend({ type: 'signup', email,
+        options: { emailRedirectTo: signupConfirmationRedirect() } });
+    } catch { /* Keep the result independent of account existence. */ }
   }
-
-  redirect(data.session ? '/onboarding'+(next==='/feed'?'':'?next='+encodeURIComponent(next)) : '/login?status=verify'+nextParam);
+  redirect('/login?status=verification-recent');
 }
 
 export async function requestPasswordReset(form:FormData){

@@ -100,7 +100,9 @@ test('password policy, matching confirmation, sign out and success text are pres
   assert.match(loginPage, /Your password has been updated\. Please sign in again\./);
 });
 
-test('signup and onboarding redirect construction remains on the existing flow', () => {
-  assert.match(actions, /options:\{emailRedirectTo:`\$\{siteOrigin\(\)\}\/auth\/callback\?flow=signup/);
-  assert.match(actions, /redirect\(data\.session \? '\/onboarding'/);
+test('signup confirmation uses an explicit confirmation page and returns to login', () => {
+  assert.match(actions, /emailRedirectTo:signupConfirmationRedirect\(\)/);
+  assert.match(actions, /redirect\(data\.session \? '\/login\?status=confirmed'/);
+  assert.match(actions, /auth\.resend\(\{ type: 'signup'/);
+  assert.match(callback, /if \(isSignupFlow\) return finishSignup\(\)/);
 });

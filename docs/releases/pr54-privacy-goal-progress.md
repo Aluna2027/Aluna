@@ -1,6 +1,6 @@
 # PR54 privacy goal progress · 14 December 2026
 
-This addendum tracks the current 38-item owner baseline. The official count remains **23/38 PASS (60.5%)**. Source completion and local tests do not make a hosted or owner-acceptance item PASS. The twelve previously applied PR54 migrations remain unchanged. `20261214090000_pr54_privacy_requests.sql` is a new forward-only migration and has **not** been applied to Staging; separate approval is required.
+This addendum tracks the current 38-item owner baseline. The official count remains **23/38 PASS (60.5%)**. Source completion and local tests do not make a hosted or owner-acceptance item PASS. The twelve previously applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; the ledger now has 96 registrations, all 95 previous registrations preserved, and the registered file checksum matches the approved SHA-256.
 
 New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e032269c9e3be3`.
 
@@ -31,7 +31,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 23 | Supabase RLS checks | PASS · existing evidence; new privacy RLS passed isolated local test |
 | 24 | Personal data protection | PARTIAL · retention and hosted export verification pending |
 | 25 | Abuse prevention | PARTIAL · broader moderation coverage pending |
-| 26 | Migration register verification | PASS · previously verified 95 historical/PR54 registrations |
+| 26 | Migration register verification | PASS · 96 registrations, previous 95 preserved |
 | 27 | GitHub and Supabase alignment | PARTIAL · historical equivalence limits remain |
 | 28 | No historical migration replay | PASS · new migration is forward-only |
 | 29 | Staging development and testing workflow | PASS · existing Preview evidence |
@@ -40,21 +40,21 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 32 | Regression tests | PASS · existing accepted evidence, new local build and auth tests |
 | 33 | Desktop functional acceptance | PENDING · Frank |
 | 34 | Mobile functional acceptance | PENDING · Frank |
-| 35 | Final GO / NO-GO | NO-GO · hosted privacy migration and acceptance pending |
+| 35 | Final GO / NO-GO | NO-GO · hosted privacy and owner acceptance pending |
 | 36 | Merge after GO 4 | DEFERRED |
 | 37 | Vercel Production verification | DEFERRED · separate release only |
-| 38 | Migration register update | PASS · prior twelve Staging registrations; new file pending authorization |
+| 38 | Migration register update | PASS · all thirteen PR54 Staging migrations registered |
 
 ## Six Phase 3 components
 
 | Component | Current state |
 |---|---|
-| 3.1 Account Management | Existing deletion works; seven-card settings source implemented; new public request and legal acknowledgement require hosted schema verification. |
-| 3.2 Privacy | Eight request workflows, support, deadlines and export source implemented; final legal text, retention decisions and hosted tests remain. |
+| 3.1 Account Management | Existing deletion works; seven-card settings source implemented; new public request and legal acknowledgement require hosted functional verification. |
+| 3.2 Privacy | Eight request workflows, support, deadlines and export schema installed; final legal text, retention decisions and hosted tests remain. |
 | 3.3 User Safety | Existing accepted blocking, reporting and moderation evidence reused. |
-| 3.4 Moderation & Super Admin | Existing moderation accepted; new privacy dashboard and admin audit pass local checks but await hosted migration and role tests. |
+| 3.4 Moderation & Super Admin | Existing moderation accepted; new privacy dashboard and admin audit pass local checks but await hosted role tests. |
 | 3.5 Technical Security | Existing session and media evidence reused; privacy RLS, single-use verification and download tests pass isolated local PostgreSQL. Hosted privacy and export checks remain. |
-| 3.6 Testing & Release | Typecheck, lint, local SQL and production compilation pass. Desktop/mobile owner acceptance, new migration approval, hosted tests, GO and merge remain open. |
+| 3.6 Testing & Release | Typecheck, lint, local SQL and production compilation pass. Desktop/mobile owner acceptance, hosted tests, GO and merge remain open. |
 
 ## Acceptance boundary
 

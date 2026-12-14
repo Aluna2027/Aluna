@@ -6,6 +6,12 @@ import { accountDeletionDestination, safeAuthDestination } from '@/lib/auth-next
 import { isOnboardingComplete, readOnboardingProfile } from '@/lib/onboarding';
 
 export async function refreshSession(request: NextRequest) {
+  if (request.nextUrl.pathname === '/auth/confirm') {
+    const response = NextResponse.next({ request });
+    response.headers.set('Referrer-Policy', 'no-referrer');
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
   if (['/', '/legal', '/legal/privacy-policy', '/legal/terms-of-service', '/legal/community-guidelines', '/legal/privacy-rights', '/delete-account', '/privacy/request', '/privacy/status'].includes(request.nextUrl.pathname) || request.nextUrl.pathname.startsWith('/privacy/verify/') || request.nextUrl.pathname.startsWith('/privacy/status/')) return NextResponse.next({ request });
   let response = NextResponse.next({ request });
   const { url, key } = supabaseConfig();
