@@ -18,7 +18,8 @@ export default async function ExportDownload({ params, searchParams }: {
     <form method="post" action={`/api/privacy/export/${id}`} className="space-y-4">
       <input type="hidden" name="token" value={token}/>
       <label className="block">Current password<input type="password" name="password" required maxLength={128} autoComplete="current-password" className="mt-2 w-full rounded-xl border border-line bg-input p-3"/></label>
-      <button className="rounded-xl bg-gold px-4 py-2 font-semibold text-navy">Verify and download JSON</button>
+      <label className="block">Format<select name="format" className="mt-2 w-full rounded-xl border border-line bg-input p-3"><option value="json">JSON</option><option value="csv">CSV</option></select></label>
+      <button className="rounded-xl bg-gold px-4 py-2 font-semibold text-navy">Verify and download</button>
     </form>
   </main>;
 }

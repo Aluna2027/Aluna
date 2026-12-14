@@ -60,3 +60,21 @@ export function validDeadlineExtension(submittedAt: string, currentMonths: numbe
     requestedMonths > currentMonths && reason.trim().length >= 10 && reason.length <= 500 &&
     now.getTime() < responseDeadline(submittedAt).getTime();
 }
+
+export function privacyCsv(payload: Record<string, unknown>) {
+  const cell = (value: unknown) => {
+    let text = typeof value === 'string' ? value : JSON.stringify(value ?? null);
+    if (/^[=+\-@]/.test(text)) text = `'${text}`;
+    return `"${text.replaceAll('"', '""')}"`;
+  };
+  const lines = ['section,index,key,value'];
+  for (const [section, value] of Object.entries(payload)) {
+    const records = Array.isArray(value) ? value : [value];
+    records.forEach((record, index) => {
+      const fields = record && typeof record === 'object' && !Array.isArray(record)
+        ? Object.entries(record) : [['value', record]];
+      fields.forEach(([key, field]) => lines.push([section, index, key, field].map(cell).join(',')));
+    });
+  }
+  return lines.join('\r\n') + '\r\n';
+}

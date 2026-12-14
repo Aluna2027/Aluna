@@ -58,6 +58,6 @@ New migration SHA-256: `86599d05acd25f653570bce7cca6e71e660a9634fa422be358767853
 
 ## Acceptance boundary
 
-The new on-demand JSON export includes curated data owned or authored by the requesting account. Shared messages, restricted organization/community data, financial provider details and uploaded object bytes require individual legal review. The one-time download requires a fresh password and MFA assurance where configured, expires after 15 minutes, and stores no temporary export file. The signed-out response and manual verification path requires operator review; no identity document is mandatory. The request limiter is per submitted email, not a distributed IP limit. None of these untested hosted paths is claimed PASS.
+The new on-demand JSON or CSV export includes curated data owned or authored by the requesting account. Shared messages, restricted organization/community data, financial provider details and uploaded object bytes require individual legal review. The one-time download requires a fresh password and MFA assurance where configured, expires after 15 minutes, and stores no temporary export file. The signed-out response and manual verification path requires operator review; no identity document is mandatory. The request limiter is per submitted email, not a distributed IP limit. None of these untested hosted paths is claimed PASS.
 
 The previously identified age, fee and refund policy discrepancies were not changed in this goal. Final legal documents and those policy decisions remain with Frank and counsel.

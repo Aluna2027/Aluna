@@ -4,6 +4,7 @@ import { passwordVerificationClient } from '@/lib/account-deletion';
 import { adminDb, tokenHash } from '@/lib/org-access';
 import { privacyIdPattern, privacyTokenPattern } from '@/lib/privacy-requests-server';
 import { buildPrivacyExport } from '@/lib/privacy-export';
+import { privacyCsv } from '@/lib/privacy';
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -12,7 +13,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const form = await request.formData();
   const token = String(form.get('token') ?? '');
   const password = String(form.get('password') ?? '');
-  if (!privacyTokenPattern.test(token) || !password || password.length > 128) return deny();
+  const format = String(form.get('format') ?? 'json');
+  if (!privacyTokenPattern.test(token) || !password || password.length > 128 || !['json','csv'].includes(format)) return deny();
   const client = await createClient();
   const { data: { user } } = await client.auth.getUser();
   if (!user?.email) return deny();
@@ -33,13 +35,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     let payload: Record<string, unknown>;
     try { payload = await buildPrivacyExport(user, entry.request_type as 'access' | 'portability', entry.export_scope); }
     catch { return new NextResponse('Export needs supervised review. Contact privacy@aluna.org.', { status: 503, headers: { 'Cache-Control': 'no-store' } }); }
+    const content = format === 'csv' ? privacyCsv(payload) : JSON.stringify(payload);
     const { data: consumed, error: consumeError } = await db.rpc('aluna_consume_privacy_download', {
       p_request: id, p_hash: tokenHash(token), p_user: user.id,
     });
     if (consumeError || consumed !== true) return deny();
-    return new NextResponse(JSON.stringify(payload), { status: 200, headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Content-Disposition': `attachment; filename="aluna-${entry.request_type}-${id}.json"`,
+    return new NextResponse(content, { status: 200, headers: {
+      'Content-Type': format === 'csv' ? 'text/csv; charset=utf-8' : 'application/json; charset=utf-8',
+      'Content-Disposition': `attachment; filename="aluna-${entry.request_type}-${id}.${format}"`,
       'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
     } });
   } finally { await verifier.auth.signOut({ scope: 'local' }); }
