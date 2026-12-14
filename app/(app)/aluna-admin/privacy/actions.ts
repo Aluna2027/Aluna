@@ -20,6 +20,47 @@ export async function updatePrivacyRequest(form: FormData) {
   const back = `/aluna-admin/privacy/${id}`;
   const { data: current, error } = await db.from('aluna_privacy_requests').select('*').eq('id', id).single();
   if (error || !current) redirect('/aluna-admin/privacy?error=missing');
+  if (mode === 'response' || mode === 'retry_response') {
+    let responseId: string;
+    let responseBody: string;
+    if (mode === 'response') {
+      responseBody = String(form.get('public_response') ?? '').trim();
+      if (!verified.has(current.verification_status) || !current.requester_email ||
+          responseBody.length < 1 || responseBody.length > 8000) redirect(back + '?error=response');
+      const { data, error: recordError } = await db.rpc('aluna_record_privacy_response', {
+        p_request: id, p_administrator: user.id, p_body: responseBody,
+      });
+      if (recordError || !data) redirect(back + '?error=save');
+      responseId = data as string;
+    } else {
+      responseId = String(form.get('response_id') ?? '');
+      if (!privacyIdPattern.test(responseId)) redirect(back + '?error=response');
+      const { data, error: lookupError } = await db.from('aluna_privacy_responses')
+        .select('body,delivery_status').eq('id', responseId).eq('request_id', id).single();
+      if (lookupError || !data) redirect(back + '?error=response');
+      if (data.delivery_status === 'delivered' || data.delivery_status === 'email') redirect(back + '?status=saved');
+      responseBody = data.body;
+    }
+    if (current.user_id) {
+      const { data: delivered, error: deliveryError } = await db.rpc('aluna_deliver_privacy_response', { p_response: responseId });
+      if (!deliveryError && delivered === true) redirect(back + '?status=saved');
+      await db.from('aluna_privacy_responses').update({ delivery_status: 'failed' }).eq('id', responseId);
+      await db.from('aluna_privacy_request_events').insert({ request_id: id, actor_id: user.id,
+        event_type: 'response_failed', summary: 'Private delivery failed; retry available' });
+      redirect(back + '?error=notification');
+    }
+    const body = `Response to verified Aluna privacy request ${id}:\n\n${responseBody}\n\nReply to privacy@aluna.org for help.`;
+    const delivered = await sendPrivacyEmail(current.requester_email, 'Update on your Aluna privacy request',
+      body, `pr54-privacy-response-${responseId}`);
+    await db.from('aluna_privacy_responses').update({
+      delivery_status: delivered ? 'email' : 'failed', delivered_at: delivered ? new Date().toISOString() : null,
+    }).eq('id', responseId);
+    await db.from('aluna_privacy_request_events').insert({ request_id: id, actor_id: user.id,
+      event_type: delivered ? 'response_sent' : 'response_failed',
+      summary: delivered ? 'Email delivery accepted' : 'Delivery failed; retry available',
+    });
+    redirect(back + (delivered ? '?status=saved' : '?error=notification'));
+  }
   const patch: Record<string, unknown> = { last_actor_id: user.id };
   let event: string | null = null;
   let summary = '';
@@ -64,12 +105,6 @@ export async function updatePrivacyRequest(form: FormData) {
     patch.deadline_at = deadline;
     event = 'extension_notified';
     summary = `Deadline extended by ${months} month(s); reason communicated`;
-  } else if (mode === 'response') {
-    const response = String(form.get('public_response') ?? '').trim();
-    if (!verified.has(current.verification_status) || !current.requester_email || response.length < 1 || response.length > 8000)
-      redirect(back + '?error=response');
-    patch.public_response = response;
-    event = 'response_sent';
   } else if (mode === 'export') {
     if (!current.user_id || !['access','portability'].includes(current.request_type) ||
         !verified.has(current.verification_status)) redirect(back + '?error=export');
@@ -96,20 +131,8 @@ export async function updatePrivacyRequest(form: FormData) {
   } else redirect(back + '?error=action');
   const { error: updateError } = await db.from('aluna_privacy_requests').update(patch).eq('id', id);
   if (updateError) redirect(back + '?error=save');
-  if (event && mode !== 'response') await db.from('aluna_privacy_request_events').insert({
+  if (event) await db.from('aluna_privacy_request_events').insert({
     request_id: id, actor_id: user.id, event_type: event, summary,
   });
-  if (mode === 'response') {
-    const body = current.user_id
-      ? `There is a response to your Aluna privacy request ${id}. Sign in to Account Settings to read it, or reply to privacy@aluna.org if you cannot sign in. Sensitive personal data is not included in this email.`
-      : `Response to verified Aluna privacy request ${id}:\n\n${String(patch.public_response)}\n\nReply to privacy@aluna.org for help.`;
-    const delivered = await sendPrivacyEmail(current.requester_email, 'Update on your Aluna privacy request',
-      body);
-    if (!delivered) {
-      await db.from('aluna_privacy_request_events').insert({ request_id: id, actor_id: user.id, event_type: 'response_failed', summary: 'Email notification failed' });
-      redirect(back + '?error=notification');
-    }
-    await db.from('aluna_privacy_request_events').insert({ request_id: id, actor_id: user.id, event_type: 'response_sent' });
-  }
   redirect(back + '?status=saved');
 }

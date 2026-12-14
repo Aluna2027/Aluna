@@ -3,6 +3,8 @@ import { BookUser, BriefcaseBusiness, Building2, ChartNoAxesColumnIncreasing, Fi
 import { iconColors } from '@/lib/icon-colors';
 function cardIcon(title:string):{Icon:LucideIcon;color:string}|null{
  const label=title.toLowerCase();
+ if(label==='community moderation')return {Icon:ShieldCheck,color:iconColors.verification};
+ if(label==='privacy dashboard')return {Icon:FileCheck2,color:iconColors.profile};
  if(label.includes('340 applications'))return {Icon:FileCheck2,color:iconColors.profile};
  if(label.includes('audit'))return {Icon:History,color:iconColors.profile};
  if(label.includes('aluna-managed'))return {Icon:Building2,color:iconColors.organization};

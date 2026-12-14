@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { privacyRights, privacySupport, normalizeExportScope, responseDeadline, validDeadlineExtension, privacyCsv } from '../../lib/privacy.ts';
 
-assert.equal(privacyRights.length, 8);
+assert.equal(privacyRights.length, 7);
+assert.equal(privacyRights.some(([key]) => key === 'portability'), false);
 assert.equal(privacySupport.length, 4);
 assert.deepEqual(normalizeExportScope(['account','bogus','account','legal']), ['account','legal']);
 assert.equal(responseDeadline('2026-01-31T12:00:00Z').toISOString(), '2026-02-28T12:00:00.000Z');

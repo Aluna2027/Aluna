@@ -18,8 +18,9 @@ export async function submitPublicPrivacyRequest(form: FormData) {
   const name = String(form.get('name') ?? '');
   const details = String(form.get('details') ?? '');
   const id = await createPrivacyRequest({ type, email, name, details });
-  if (id) await sendPrivacyVerification(id, email.trim().toLowerCase());
-  redirect(genericConfirmation);
+  if (!id) redirect('/privacy/request?error=submit');
+  const delivered = await sendPrivacyVerification(id, email.trim().toLowerCase());
+  redirect(`/privacy/request?status=${delivered ? 'received' : 'delivery-pending'}&request=${encodeURIComponent(id)}`);
 }
 
 export async function submitMemberPrivacyRequest(form: FormData) {
@@ -31,11 +32,13 @@ export async function submitMemberPrivacyRequest(form: FormData) {
   const details = String(form.get('details') ?? '');
   const scope = form.getAll('scope').map(String);
   const parentId = String(form.get('parent_id') ?? '');
+  if (type === 'follow_up' && !privacyIdPattern.test(parentId))
+    redirect('/settings?privacy_error=parent#privacy-support');
   if (parentId && (!privacyIdPattern.test(parentId) || type !== 'follow_up'))
     redirect('/settings?privacy_error=parent');
   const id = await createPrivacyRequest({ type, email: user.email, userId: user.id,
     details, scope, parentId: parentId || undefined });
-  redirect(id ? '/settings?privacy_status=submitted#privacy-support' : '/settings?privacy_error=submit#privacy-support');
+  redirect(id ? `/settings?privacy_status=submitted&request=${encodeURIComponent(id)}#privacy-support` : '/settings?privacy_error=submit#privacy-support');
 }
 
 export async function verifyPrivacyEmail(form: FormData) {

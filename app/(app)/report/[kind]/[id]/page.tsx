@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { randomUUID } from 'node:crypto';
 import { notFound } from 'next/navigation';
 import { Card } from '@/components/ui';
 import { isReportKind, reportCategories, uuidPattern } from '@/lib/community-safety';
@@ -23,6 +24,7 @@ export default async function ReportPage({ params, searchParams }: {
         <p role="status">Your report has been received.</p>
       ) : (
         <form action={submitCommunityReport.bind(null, kind, id)} className="space-y-4">
+          <input type="hidden" name="submission" value={randomUUID()} />
           <p>Aluna’s moderation team can review your report. The reported member cannot see who submitted it.</p>
           {error && <p role="alert" className="text-amber-300">The report could not be submitted. Check your selection and try again later.</p>}
           <label className="block text-sm">Category

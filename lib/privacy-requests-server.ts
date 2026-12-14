@@ -34,11 +34,6 @@ export async function createPrivacyRequest(input: NewPrivacyRequest) {
   const email = normalizePrivacyEmail(input.email);
   if (!email) return null;
   const db = adminDb();
-  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const existing = db.from('aluna_privacy_requests').select('id', { count: 'exact', head: true })
-    .eq('requester_email', email).gte('submitted_at', since);
-  const { count, error: countError } = await existing;
-  if (countError || (count ?? 0) >= 3) return null;
   if (input.parentId) {
     if (!privacyIdPattern.test(input.parentId) || !input.userId) return null;
     const { data: parent, error } = await db.from('aluna_privacy_requests')

@@ -4,7 +4,6 @@ export const privacyRights = [
   ['erasure', 'Delete your personal data'],
   ['restriction', 'Restrict data processing'],
   ['objection', 'Object to data processing'],
-  ['portability', 'Export your personal data'],
   ['consent', 'Manage your consent'],
   ['human_review', 'Request human review'],
 ] as const;
@@ -28,11 +27,12 @@ export const privacyExportScopes = [
 export const privacyRequestTypes = new Set<string>([
   ...privacyRights.map(([type]) => type),
   ...privacySupport.map(([type]) => type),
+  'portability',
   'deletion',
 ]);
 
 export function privacyRequestLabel(type: string) {
-  return ([...privacyRights, ...privacySupport, ['deletion', 'Account deletion request']] as readonly (readonly string[])[])
+  return ([...privacyRights, ...privacySupport, ['portability', 'Request data export'], ['deletion', 'Account deletion request']] as readonly (readonly string[])[])
     .find(([key]) => key === type)?.[1] ?? type;
 }
 
