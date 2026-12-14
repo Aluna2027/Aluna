@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { signupConfirmationRedirect, pr54PreviewOrigin } from '../../lib/auth/signup-confirmation.ts';
+import { signupConfirmationRedirect, pr54PreviewOrigin, isSignupConfirmationToken } from '../../lib/auth/signup-confirmation.ts';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -21,4 +21,16 @@ test('opening a confirmation link does not consume it', () => {
   assert.match(action, /redirect\('\/auth\/confirm\?error=expired'\)/);
   assert.match(page, /resendSignupConfirmation/);
   assert.match(proxy, /Referrer-Policy', 'no-referrer'/);
+  assert.match(page, /isSignupConfirmationToken\(token\)/);
+  assert.match(action, /isSignupConfirmationToken\(tokenHash\)/);
+});
+
+test('confirmation tokens preserve Supabase PKCE and SHA-224 formats', () => {
+  const hash = 'a'.repeat(56);
+  assert.equal(isSignupConfirmationToken(`pkce_${hash}`), true);
+  assert.equal(isSignupConfirmationToken(hash), true);
+  assert.equal(isSignupConfirmationToken('b'.repeat(64)), true);
+  assert.equal(isSignupConfirmationToken(''), false);
+  assert.equal(isSignupConfirmationToken('x'.repeat(257)), false);
+  assert.equal(isSignupConfirmationToken('abc&next=https://example.test'), false);
 });

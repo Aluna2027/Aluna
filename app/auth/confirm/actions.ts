@@ -2,10 +2,11 @@
 
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { isSignupConfirmationToken } from '@/lib/auth/signup-confirmation';
 
 export async function confirmSignupEmail(form: FormData) {
   const tokenHash = String(form.get('token_hash') ?? '');
-  if (!/^[0-9a-f]{64}$/i.test(tokenHash)) redirect('/auth/confirm?error=expired');
+  if (!isSignupConfirmationToken(tokenHash)) redirect('/auth/confirm?error=expired');
   const client = await createClient();
   const { data, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type: 'email' });
   if (error || !data.user) redirect('/auth/confirm?error=expired');

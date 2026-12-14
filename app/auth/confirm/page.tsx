@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { confirmSignupEmail } from './actions';
 import { resendSignupConfirmation } from '@/app/(auth)/login/actions';
+import { isSignupConfirmationToken } from '@/lib/auth/signup-confirmation';
 
 export const metadata: Metadata = { referrer: 'no-referrer' };
 
@@ -9,7 +10,7 @@ export default async function ConfirmSignup({ searchParams }: {
   searchParams: Promise<{ token_hash?: string; type?: string; error?: string }>;
 }) {
   const { token_hash: token, type, error } = await searchParams;
-  const valid = type === 'email' && !!token && /^[0-9a-f]{64}$/i.test(token);
+  const valid = type === 'email' && isSignupConfirmationToken(token);
   return <main className="grid min-h-screen place-items-center bg-navy p-5">
     <section className="glass w-full max-w-lg space-y-5 rounded-3xl p-8">
       <h1 className="text-3xl">Confirm your Aluna email</h1>

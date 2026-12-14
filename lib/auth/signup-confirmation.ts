@@ -15,3 +15,9 @@ export function signupConfirmationOrigin(env: NodeJS.ProcessEnv = process.env) {
 export function signupConfirmationRedirect(env: NodeJS.ProcessEnv = process.env) {
   return `${signupConfirmationOrigin(env)}/auth/confirm`;
 }
+
+// GoTrue can issue SHA-224 hashes with a PKCE prefix. Keep the token intact;
+// only reject missing, oversized or non-URL-safe input before Auth verifies it.
+export function isSignupConfirmationToken(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9_-]{1,256}$/.test(value);
+}
