@@ -2,7 +2,7 @@
 
 This addendum tracks the current 38-item owner baseline. The official count remains **23/38 PASS (60.5%)**. Source completion and local tests do not make a hosted or owner-acceptance item PASS. The twelve previously applied PR54 migrations remain unchanged. `20261214090000_pr54_privacy_requests.sql` is a new forward-only migration and has **not** been applied to Staging; separate approval is required.
 
-New migration SHA-256: `86599d05acd25f653570bce7cca6e71e660a9634fa422be358767853421b3e0a`.
+New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e032269c9e3be3`.
 
 | # | Roadmap criterion | Status |
 |---:|---|---|

@@ -68,7 +68,7 @@ begin
       values(new.id,new.last_actor_id,
         case when new.verification_status is distinct from old.verification_status then 'status_changed'
              when new.assigned_admin is distinct from old.assigned_admin then 'assigned'
-             when new.public_response is distinct from old.public_response then 'response_sent'
+             when new.public_response is distinct from old.public_response then 'status_changed'
              else 'status_changed' end);
   end if;
   return new;

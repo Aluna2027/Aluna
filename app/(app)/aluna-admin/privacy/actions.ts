@@ -96,7 +96,7 @@ export async function updatePrivacyRequest(form: FormData) {
   } else redirect(back + '?error=action');
   const { error: updateError } = await db.from('aluna_privacy_requests').update(patch).eq('id', id);
   if (updateError) redirect(back + '?error=save');
-  if (event) await db.from('aluna_privacy_request_events').insert({
+  if (event && mode !== 'response') await db.from('aluna_privacy_request_events').insert({
     request_id: id, actor_id: user.id, event_type: event, summary,
   });
   if (mode === 'response') {
@@ -109,6 +109,7 @@ export async function updatePrivacyRequest(form: FormData) {
       await db.from('aluna_privacy_request_events').insert({ request_id: id, actor_id: user.id, event_type: 'response_failed', summary: 'Email notification failed' });
       redirect(back + '?error=notification');
     }
+    await db.from('aluna_privacy_request_events').insert({ request_id: id, actor_id: user.id, event_type: 'response_sent' });
   }
   redirect(back + '?status=saved');
 }
