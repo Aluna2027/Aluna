@@ -54,6 +54,49 @@ grant select on public.aluna_privacy_requests,public.aluna_community_reports,
 SQL
 docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261215220000_pr54_retention_administration.sql >/dev/null
 docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261215221000_pr54_disclosure_decisions.sql >/dev/null
+docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261215222000_pr54_retention_hold_race_guard.sql >/dev/null
 docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < tests/pr54/retention.local.sql
 docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < tests/pr54/disclosure.local.sql
 docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < tests/pr54/retention-deletion.local.sql
+# A direct delete that already holds the case row must finish before hold
+# creation. The hold RPC must then fail, leaving no orphan hold or audit.
+docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
+insert into public.aluna_privacy_requests(id,status,request_type,verification_status,requester_email)
+ values ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','completed','access','authenticated','race@example.test');
+SQL
+docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 >/dev/null <<'SQL' &
+begin;
+select id from public.aluna_privacy_requests
+ where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd' for update;
+select pg_sleep(2);
+delete from public.aluna_privacy_requests where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+commit;
+SQL
+deleter=$!
+sleep 1
+race_error=$(mktemp)
+if docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 >/dev/null 2>"$race_error" <<'SQL'
+select public.aluna_manage_retention_hold('create','11111111-1111-4111-8111-111111111111',
+ 'B14','dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+ 'Documented evidence preservation reason','Release after case review',now()+interval '1 month');
+SQL
+then
+  echo 'FAIL: concurrent deletion allowed orphan hold' >&2
+  exit 1
+fi
+if ! grep -q 'Record unavailable or already scrubbed' "$race_error"; then
+  echo 'FAIL: hold failed for an unexpected reason' >&2
+  cat "$race_error" >&2
+  exit 1
+fi
+rm -f "$race_error"
+wait "$deleter"
+docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+do $$ begin
+  if exists (select 1 from public.aluna_retention_holds where record_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')
+    or exists (select 1 from public.aluna_retention_audit where record_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')
+    or exists (select 1 from public.aluna_privacy_requests where id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')
+  then raise exception 'concurrent deletion parity failed'; end if;
+end $$;
+SQL
+echo 'PASS concurrent delete prevents orphan retention hold'
