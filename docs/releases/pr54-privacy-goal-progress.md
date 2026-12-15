@@ -1,6 +1,6 @@
-# PR54 privacy goal progress · 14 December 2026
+# PR54 privacy goal progress · 15 December 2026
 
-This addendum tracks the current 38-item owner baseline. The official count remains **23/38 PASS (60.5%)**. Source completion and local tests do not make a hosted or owner-acceptance item PASS. The twelve previously applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved, and the registered file checksum matched the approved SHA-256. The latest Staging ledger has 102 registrations; see the execution update below.
+This addendum tracks the official 38-item acceptance matrix. The current count is **29/38 PASS (76.3%)**. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Automated browser checks were blocked and are not counted as executed. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest Staging ledger has 102 registrations; see the reconciliation below.
 
 New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e032269c9e3be3`.
 
@@ -8,13 +8,13 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 |---:|---|---|
 | 1 | Permanent account deletion | PASS · existing self-service flow |
 | 2 | Deletion confirmation | PASS · password and typed confirmation |
-| 3 | Personal data after deletion | PARTIAL · disposable hosted deletion and unlinked audit pass; retention decisions pending |
+| 3 | Personal data after deletion | PARTIAL · linked disposable hosted deletion, scrubbing and unlinked audit pass; legal retention decisions pending |
 | 4 | Financial and verification retention | PASS · existing synthetic evidence |
 | 5 | Privacy Policy | PARTIAL · temporary Staging draft; final legal text pending |
 | 6 | Terms of Service | PARTIAL · temporary Staging draft; final legal text pending |
 | 7 | Community Guidelines | PARTIAL · temporary Staging draft; final legal text pending |
 | 8 | GDPR compliance | PENDING · owner/legal review and hosted workflows pending |
-| 9 | Processing transparency | PARTIAL · all thirteen hosted request types recorded; final legal and UI acceptance pending |
+| 9 | Processing transparency | PASS · thirteen types, dossiers, deadlines, communications, audit, owner UI acceptance and full-name fix |
 | 10 | Block users | PASS |
 | 11 | Unblock users | PASS |
 | 12 | Report users | PASS |
@@ -29,18 +29,18 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 21 | Moderation decision audit | PASS |
 | 22 | Authorization checks | PASS · existing hosted suspension and access evidence |
 | 23 | Supabase RLS checks | PASS · existing evidence; new privacy RLS passed isolated local test |
-| 24 | Personal data protection | PARTIAL · hosted one-time export and object retrieval passed; retention decisions pending |
-| 25 | Abuse prevention | PARTIAL · intentional reports and exact-retry protection passed; distributed public-request protection pending |
+| 24 | Personal data protection | PARTIAL · hosted isolation, export, media and deletion checks pass; legal retention and third-party scope decisions pending |
+| 25 | Abuse prevention | PASS · intentional reporting, deduplication, delivery retries, honeypot, validation and denials; distributed automation remains a documented Production risk |
 | 26 | Migration register verification | PASS · 102 registrations, previous 101 preserved |
-| 27 | GitHub and Supabase alignment | PARTIAL · historical equivalence limits remain |
+| 27 | GitHub and Supabase alignment | PASS · all nineteen PR54 registrations byte-match GitHub in the accepted Issue44 scope; older historical equivalence remains limited |
 | 28 | No historical migration replay | PASS · new migration is forward-only |
 | 29 | Staging development and testing workflow | PASS · existing Preview evidence |
 | 30 | Automated tests | PASS · existing suite and targeted new local tests |
-| 31 | Security tests | PARTIAL · hosted privacy, delivery and notes denials passed; remaining signup and UI security checks pending |
+| 31 | Security tests | PASS · hosted RLS, roles, cross-user denials, suspension, official delivery, export and deletion checks; owner confirmed real email and login |
 | 32 | Regression tests | PASS · existing accepted evidence, new local build and auth tests |
-| 33 | Desktop functional acceptance | PENDING · Frank |
-| 34 | Mobile functional acceptance | PENDING · Frank |
-| 35 | Final GO / NO-GO | NO-GO · hosted privacy and owner acceptance pending |
+| 33 | Desktop functional acceptance | PASS · owner confirmed |
+| 34 | Mobile functional acceptance | PASS · owner confirmed |
+| 35 | Final GO / NO-GO | NO-GO · final legal and separately authorized release decisions pending |
 | 36 | Merge after GO 4 | DEFERRED |
 | 37 | Vercel Production verification | DEFERRED · separate release only |
 | 38 | Migration register update | PASS · all nineteen PR54 Staging migrations registered |
@@ -49,12 +49,12 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 
 | Component | Current state |
 |---|---|
-| 3.1 Account Management | Existing seven-card settings evidence reused; disposable hosted deletion and privacy-preserving audit pass. Owner UI acceptance remains. |
-| 3.2 Privacy | All thirteen dashboard types have hosted requests and events. Hosted privacy response, extension, notification and one-time export checks pass; final legal text and remaining UI acceptance remain. |
+| 3.1 Account Management | Seven-card settings and owner desktop/mobile acceptance confirmed; linked disposable deletion, scrubbing and minimal audit pass. Retention decisions remain with legal review. |
+| 3.2 Privacy | Thirteen request types, dossiers, responses, deadline extensions, notifications and one-time export checks pass. Owner UI acceptance confirmed; final legal wording and retention scope remain open. |
 | 3.3 User Safety | Existing accepted blocking, reporting and moderation evidence reused. |
-| 3.4 Moderation & Super Admin | Hosted six-category reports, response delivery, extension, assignment, private notes and dashboard status queries pass. New dossier presentation still awaits browser acceptance. |
-| 3.5 Technical Security | Hosted role denials, scoped official delivery, private notes, single-use export and private media checks pass. Full signup and remaining UI checks remain. |
-| 3.6 Testing & Release | Typecheck, lint, local SQL and build evidence reused; Amsterdam time tests pass. Desktop/mobile owner acceptance, browser checks, GO and merge remain open. |
+| 3.4 Moderation & Super Admin | Hosted six-category reports, response delivery, extension, assignment, private notes and status queries pass. Owner desktop/mobile acceptance confirmed. |
+| 3.5 Technical Security | Hosted RLS and role denials, scoped official delivery, single-use export, private media and linked deletion pass. Owner confirmed real email confirmation and login. |
+| 3.6 Testing & Release | Typecheck, targeted lint and unit tests pass; direct Next production build passes. Owner desktop/mobile acceptance confirmed. Final legal GO and separate Production release remain open. |
 
 ## Acceptance boundary
 
@@ -62,17 +62,17 @@ The new on-demand JSON or CSV export includes curated data owned or authored by 
 
 The previously identified age, fee and refund policy discrepancies were not changed in this goal. Final legal documents and those policy decisions remain with Frank and counsel.
 
-## Hosted acceptance update
+## Earlier hosted acceptance checkpoint
 
 The protected PR54 Preview reached the application with a short-lived, project-scoped development OIDC token. The stable alias resolved to deployment `dpl_7sPeEFsh7TsWEqVmbaG2UBqzrpwr` at commit `cf54adbeebac29ba5adcc26736971386a21cdaca`. Desktop and 390 px mobile browser sessions displayed all seven Account Settings cards and all eight privacy-right forms. The synthetic super_admin reached the Privacy Dashboard after accepting the Staging legal drafts; the synthetic member was redirected away from it. Direct Staging Auth confirmed the three synthetic account identities and effective super_admin role. A temporary member_a request was visible only to member_a; internal notes and verification-token tables denied all three synthetic users. The test request and audit event were removed. Privacy acknowledgement persisted. A synthetic download token was service-role-only, single-use, and rejected after expiry; its request and audit event were removed. Authenticated private media returned HTTP 200 with object bytes, while a fresh unauthenticated browser was redirected to login.
 
-An earlier hosted export attempt returned 503 because source code selected a nonexistent `profiles.country` field. The deployed fix uses actual profile columns. The later one-time JSON export returned HTTP 200 with account, content and legal scopes, one eligible owner-upload link, and HTTP 200 object bytes at that link; reuse returned HTTP 403. The fixture was removed. A public honeypot submission returned HTTP 303 and created zero rows. The removed three-per-hour submission limit is not claimed as active abuse protection. Read-only Staging Auth configuration now confirms the protected Preview Site URL, a narrow allowlist containing the Preview and localhost development confirmation paths, token-hash confirmation template, email verification enabled and SMTP configured. The explicit confirmation page and resend flow are deployed. Receipt and use of a real confirmation email remain unverified because the connected inbox tool is unavailable. No Production Auth setting was accessed.
+An earlier hosted export attempt returned 503 because source code selected a nonexistent `profiles.country` field. The deployed fix uses actual profile columns. The later one-time JSON export returned HTTP 200 with account, content and legal scopes, one eligible owner-upload link, and HTTP 200 object bytes at that link; reuse returned HTTP 403. The fixture was removed. A public honeypot submission returned HTTP 303 and created zero rows. The removed three-per-hour submission limit is not claimed as active abuse protection. Read-only Staging Auth configuration confirmed the protected Preview Site URL, a narrow allowlist containing the Preview and localhost development confirmation paths, token-hash confirmation template, email verification enabled and SMTP configured. The explicit confirmation page and resend flow were deployed. Real email receipt and confirmation were not independently observed at this checkpoint; the owner subsequently confirmed them. No Production Auth setting was accessed.
 
 ## Staging execution and acceptance update · 15 December 2026
 
 The owner-approved official message delivery migration `20261215095000_pr54_official_message_delivery.sql` was applied and registered atomically on authorized Staging. Ledger **101 → 102**; its registered SQL has the approved SHA-256 `86116e75fdf108d1da7f8f804797e64960f0f8f381f9b4933c9dfc7ad2fad27a`. The five preceding PR54 entries matched their source files and the 96 historical registrations retained fingerprint `3c71f5d885df2a9e084956e2b2ee6f67`. The four replaced installed function bodies exactly match the approved file. No historical replay or further ledger correction occurred. Detailed synthetic delivery, notification, retry, extension, multipart and authorization results are in `pr54-dossier-migration-package.md`.
 
-The 38-item statuses above remain the official matrix. The new evidence strengthens components 3.2 Privacy, 3.4 Moderation & Super Admin and 3.5 Technical Security, but does not close an entire pending roadmap criterion. The count remains **23/38 PASS (60.5%)**. Frank's desktop and mobile acceptance, final legal documents and the remaining unverified hosted workflows remain open; Production was not accessed.
+At this checkpoint the count was **23/38 PASS (60.5%)**. Later technical checks and owner confirmations are reflected in the current matrix above. Production was not accessed.
 
 ## Remaining hosted acceptance · 15 December 2026
 
@@ -83,7 +83,28 @@ The Staging ledger remains 102; no migration or ledger mutation was performed in
 - **Dossiers and authorization:** the synthetic Super Admin is active and eligible. Assignment and internal notes persisted on synthetic privacy and moderation records. A member could neither read nor overwrite those notes. Combined privacy filters for user ID, email, type, status, verification and assignee returned the expected synthetic request. Moderation status/category filtering and distinct ordered pagination pages passed. The administrator fixture has first name, last name and display name; the dossier source uses the full name when available. Response history and independent message/notification markers were verified in stored records, while their rendered appearance remains unverified.
 - **Deletion audit:** one new disposable Staging Auth account was created, authenticated with a fresh session and deleted via the existing deletion RPC. An unlinked completion audit with empty requester email, no name, no user ID and no request details appeared; the deleted account could not sign in. The ten-minute verification window contained one deleted account and one unlinked audit. Existing member_a and super_admin fixtures were not deleted.
 - **Security and export:** prior hosted one-time JSON export, owner-object retrieval, reuse denial, private-media and legal-acceptance evidence remains valid. This pass additionally confirmed private notes and moderation review denial. Amsterdam winter/summer and status-proof unit tests passed.
-- **Signup configuration:** read-only Staging Auth settings show the protected Preview Site URL, narrow Preview/localhost confirmation redirect allowlist, token-hash email template, email verification enabled and SMTP configured. No Auth or Resend setting changed. The connected Zoho inbox operation returned `Tool not found`, so real email receipt, resend and full signup confirmation remain unverified.
+- **Signup configuration:** read-only Staging Auth settings show the protected Preview Site URL, narrow Preview/localhost confirmation redirect allowlist, token-hash email template, email verification enabled and SMTP configured. No Auth or Resend setting changed. The connected Zoho inbox operation returned `Tool not found`; real receipt and confirmation were not independently observed then. The owner later confirmed receipt, confirmation and login. Resend remains unverified.
 - **Browser boundary:** the cloud browser reached the official Vercel SSO login without sending Preview credentials to it. A shell Playwright attempt with a short-lived OIDC token encountered a local proxy CA trust error; automatic approval review rejected the proposed shell browser continuation as bypassing the required cloud-browser controls. The secure cloud-browser sign-in request then failed to load its feature gates; automatic approval review rejected a retry without a new user-requested recovery instruction. No TLS check was disabled, no credentials were entered, and no further browser workaround was attempted. New hosted desktop/mobile dossier and signup UI checks remain blocked pending an approved secure browser sign-in recovery or Frank's independent acceptance.
 
-The official matrix above stays **23/38 PASS (60.5%)**. Technical query, API and local-test evidence does not substitute for the unperformed rendered UI, real-email, owner, legal or Production release checks. Production was not accessed.
+At that checkpoint the count stayed **23/38 PASS (60.5%)**. Subsequent owner confirmation and the final technical checks are reflected in the current matrix above. Production was not accessed.
+
+## Final technical acceptance · 15 December 2026
+
+The owner confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Those are owner observations, separate from the automated browser checks blocked in the prior checkpoint. Confirmation-email resend has no completed acceptance evidence and is not claimed PASS.
+
+### Six-criterion decision
+
+| Criterion | Result | Technical evidence and remaining boundary |
+|---|---|---|
+| 3 · Personal data after deletion | PARTIAL | Hosted disposable deletion passed twice. A linked disposable fixture also proved privacy request identifier/details/notes/response scrubbing, moderation reporter/explanation/notes scrubbing, removal of both official responses and their messages/notifications, a new unlinked minimal audit and sign-in denial. Existing synthetic finance/proof retention evidence is preserved. The policy governing retained financial, verification and historical records still requires legal approval. |
+| 9 · Processing transparency | PASS | All 13 request types have hosted deadlines and events; linked follow-ups have parents. Hosted Completed/Overdue queries, assignments, response and extension delivery, independent message/notification markers and audit events passed. Amsterdam winter/summer tests passed. The privacy dossier and assignment list now prefer the administrator's first and last names; a Staging synthetic fixture demonstrated that display name alone was insufficient. Owner desktop/mobile acceptance is confirmed. Final document wording is tracked in criteria 5–8. |
+| 24 · Personal data protection | PARTIAL | Hosted owner-only message and notification reads, member denial of internal notes, private media access, one-time export download/object retrieval, reuse and expiry denial, service-only export token access, fresh-password/MFA checks in the route, and linked deletion scrubbing pass. The legal scope for retention and third-party data disclosure still requires approval. |
+| 25 · Abuse prevention | PASS for protected PR54 Staging | Hosted six-category intentional report submission, distinct intentional repeats, exact-retry deduplication, one-message/one-notification delivery and idempotent retries pass. Public honeypot, server-side validation, authenticated role restrictions, blocking and unauthorized RPC denial are evidenced. The removed three-per-hour privacy request quota and removed moderation quotas were not restored. Distributed automated submissions could still consume public-form email and database capacity after Production exposure; this is a documented Production release risk for the owner to assess with the existing Vercel protection controls. No new infrastructure was added. |
+| 27 · GitHub and Supabase alignment | PASS within the accepted Issue44 scope | Read-only Staging reconciliation found exactly 102 ledger rows and all 19 PR54 registrations byte-identical to current GitHub SQL. The six most recent SHA-256 values match the approved manifest. The original 96-row fingerprint remains `3c71f5d885df2a9e084956e2b2ee6f67`. The owner-approved one-row migration-2 registration correction is documented in `pr54-dossier-migration-package.md`; no migration was replayed. Full equivalence of older historical migrations remains unproven and is not claimed. |
+| 31 · Security tests | PASS for PR54 scope | Hosted RLS and role checks, same-token suspension, cross-user message/notification denial, private notes, official-sender impersonation denial, scoped service-only delivery, export and deletion checks pass. Owner-confirmed real email confirmation and login complement the local token-format and explicit-confirmation tests. Blocked automated browser checks and unverified resend are not represented as executed security tests. |
+
+The linked deletion fixture retained only anonymized request/report records and the minimal unlinked audit after its disposable account was deleted. Its synthetic privacy request was `c015961c-557b-4c28-9a84-e121e12146e2` and its synthetic report was `b59e675c-36cd-4e0b-9262-f09ee3cbcdaf`.
+
+The administrator-name correction passed TypeScript, targeted ESLint, privacy/confirmation/Amsterdam unit tests and a direct optimized Next build. The standard build wrapper could not fetch existing remote landing images because `images.unsplash.com` DNS failed; this did not affect the direct Next build. The protected stable Preview alias points to READY deployment `dpl_AH5aqm6oSybw4Qfdk9Y7jZvXmBfc` of commit `357a4e29a67c99a60050b773ee8e7e2866b92896` in the expected project. No SQL or hosted configuration changed for this correction.
+
+Final legal work remains on the Privacy Policy, Terms, Community Guidelines, GDPR review, age policy, fundraising fees, VAT, refunds and retention/disclosure decisions. Production release, merge and Production verification remain separately approval-gated. The official total is **29/38 PASS (76.3%)**; criterion 35 stays NO-GO until the legal and release decisions. No Production project was accessed.
