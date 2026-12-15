@@ -1,4 +1,4 @@
-# PR54 dossier migration package — pending Staging approval
+# PR54 dossier migration package and Staging execution record
 
 Target: Supabase Staging `djqeobultuhpknunqgyc` only. Production is excluded. Read-only Staging migration listing showed 96 registrations ending in `20261214090000_pr54_privacy_requests`. None of the five versions below was registered. The first three files were previously committed but unapplied; the first two have been refined before approval. The fourth and fifth are new forward-only migrations. No historical or applied SQL was edited.
 
@@ -27,3 +27,18 @@ Official response delivery remains **BLOCKED**. The existing private-message tri
 `20261215095000_pr54_official_message_delivery.sql` (SHA-256 `86116e75fdf108d1da7f8f804797e64960f0f8f381f9b4933c9dfc7ad2fad27a`) is **pending separate owner authorization**. The Staging ledger is 101; applying this file would make it 102. No previously applied SQL is changed or replayed.
 
 Read-only hosted comparison confirmed that `guard_private_message()` and `notify_social_event()` function bodies exactly match their tracked historical GitHub sources (SHA-256 of bodies `b4f0a6dc71a5eba6910311696b8474e9a07cbd64ca744ccb72a3ed6690226859` and `d256fced4472b165e00c53417ce1185be6990fde6d18c0dd1d854329e505057b`). Their triggers are enabled. The former rejects official organization senders without a user session; the latter would generate a second notification alongside PR54's explicit, independently tracked one. The new migration changes only these two functions and the two PR54 official delivery functions. Ordinary member-message guards remain active. Official bypass requires both a service-role JWT and a transaction-local delivery flag set inside the authorized delivery function. A local negative test initially caught a SQL null-boolean case; this was corrected before the final checksum above. The disposable SQL suite now passes official delivery, impersonation denial, and exactly one notification per response.
+
+## Owner-approved Staging execution and hosted acceptance · 15 December 2026
+
+The owner separately approved commit `556b2cdeda0fc6872f756004f652591a2ca64f4f` and only migration `20261215095000_pr54_official_message_delivery.sql` (SHA-256 `86116e75fdf108d1da7f8f804797e64960f0f8f381f9b4933c9dfc7ad2fad27a`) for Staging `djqeobultuhpknunqgyc`. Before execution, the ledger held 101 rows; all five preceding PR54 registrations matched their complete source text; the 96 historical entries retained fingerprint `3c71f5d885df2a9e084956e2b2ee6f67`; the four replaced installed function bodies matched their preceding migration source; all three relevant message triggers were enabled; and no competing active query was observed. The disposable local migration and security suite passed again.
+
+The approved file ran with a transaction advisory lock, lock and statement timeouts, and exact SQL registration in the same transaction. The transaction checked the stored text, count and historical fingerprint before commit. Post-commit readback confirmed **101 → 102 registrations**, the exact registered SHA-256, five preceding registrations unchanged and the same 96-entry historical fingerprint. No earlier migration was replayed or corrected.
+
+Hosted synthetic acceptance then passed:
+
+- The saved pending moderation response `856830a6-a334-4c2c-be55-c85ea2f235f7` delivered through the service-role RPC. It has one private message and one notification. A retry returned success without another delivery. The member_a recipient can read both.
+- A new authenticated synthetic member_a privacy request `6c4fa179-2021-42ce-ad0c-9bd4353415d4` received official response `1961956e-b4c8-4d96-9a0a-f7920f2039d2`. It has one private message and one notification. A retry was idempotent and member_a can read both.
+- A one-day extension on synthetic report `de8cd82c-e501-471c-bddf-c084d2aa370e` was recorded, delivered, and finalized. The deadline advanced exactly 24 hours after notification; response and extension each have one notification. Repeated delivery and finalization were idempotent.
+- Anonymous reads returned no official message or notification rows. Member_b's data request was denied by the existing legal gate (HTTP 403). Member_a was denied the service-only privacy delivery RPC (HTTP 403).
+
+The protected stable Preview alias resolved to READY deployment `dpl_EKWfMAB5vWUwnpBHjBSZkgcT86Vz` from the approved commit and the expected Vercel project. These checks do not constitute desktop/mobile owner acceptance or full hosted acceptance of every privacy and moderation workflow. The official 38-item baseline remains **23/38 PASS (60.5%)** until the remaining criteria are individually verified.
