@@ -5,6 +5,7 @@ function cardIcon(title:string):{Icon:LucideIcon;color:string}|null{
  const label=title.toLowerCase();
  if(label==='community moderation')return {Icon:ShieldCheck,color:iconColors.verification};
  if(label==='privacy dashboard')return {Icon:FileCheck2,color:iconColors.profile};
+ if(label==='data retention & protection'||label==='retention policies'||label==='retention review'||label==='legal holds'||label==='expired records'||label==='active legal holds'||label==='pending anonymization'||label==='anonymization & deletion')return {Icon:Database,color:iconColors.profile};
  if(label.includes('340 applications'))return {Icon:FileCheck2,color:iconColors.profile};
  if(label.includes('audit'))return {Icon:History,color:iconColors.profile};
  if(label.includes('aluna-managed'))return {Icon:Building2,color:iconColors.organization};

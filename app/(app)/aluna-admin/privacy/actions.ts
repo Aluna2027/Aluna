@@ -175,3 +175,25 @@ export async function updatePrivacyRequest(form: FormData) {
   });
   redirect(back + '?status=saved');
 }
+
+export async function recordDisclosureDecision(form: FormData) {
+  const { user, db } = await requireAlunaSuperAdmin();
+  const id = String(form.get('id') ?? '');
+  if (!privacyIdPattern.test(id)) redirect('/aluna-admin/privacy?error=invalid');
+  const back = `/aluna-admin/privacy/${id}`;
+  const scope = String(form.get('data_scope') ?? '').trim();
+  const redaction = String(form.get('redaction_decision') ?? '').trim();
+  const basis = String(form.get('legal_basis_assessment') ?? '').trim();
+  const outcome = String(form.get('outcome') ?? '');
+  const channel = String(form.get('delivery_channel') ?? '');
+  const response = String(form.get('response_id') ?? '');
+  if ([scope,redaction,basis].some(value => value.length < 10 || value.length > 1000) ||
+      !['reviewed','offered','withheld'].includes(outcome) ||
+      !['none','private_message','verified_status','one_time_export'].includes(channel) ||
+      (response && !privacyIdPattern.test(response))) redirect(back + '?error=disclosure');
+  const { data, error } = await db.rpc('aluna_record_privacy_disclosure', {
+    p_request:id,p_admin:user.id,p_scope:scope,p_redaction:redaction,p_basis:basis,
+    p_outcome:outcome,p_channel:channel,p_response:response || null,
+  });
+  redirect(back + (error || !data ? '?error=disclosure' : '?status=disclosure'));
+}

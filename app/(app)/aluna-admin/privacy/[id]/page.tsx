@@ -6,7 +6,7 @@ import { requireAlunaSuperAdmin } from '@/lib/aluna-admin';
 import { privacyIdPattern } from '@/lib/privacy-requests-server';
 import { privacyRequestLabel, responseDeadline } from '@/lib/privacy';
 import { administratorFullName } from '@/lib/administrator-name';
-import { updatePrivacyRequest } from '../actions';
+import { recordDisclosureDecision, updatePrivacyRequest } from '../actions';
 
 const input = 'mt-1 w-full rounded-xl border border-line bg-input p-3';
 const button = 'rounded-xl border border-gold px-4 py-2 text-gold';
@@ -40,15 +40,17 @@ export default async function PrivacyDetail({ params, searchParams }: {
       if (data.length < 1000) return responses;
     }
   }
-  const [{ data: request, error }, events, responses, feedback] = await Promise.all([
+  const [{ data: request, error }, events, responses, feedback, disclosureResult] = await Promise.all([
     db.from('aluna_privacy_requests').select('*').eq('id', id).single(),
     allEvents(),
     allResponses(),
     searchParams,
+    db.from('aluna_privacy_disclosure_decisions').select('id,administrator_id,data_scope,redaction_decision,legal_basis_assessment,outcome,delivery_channel,response_id,recorded_at').eq('request_id',id).order('recorded_at',{ascending:false}).limit(100),
   ]);
   if (error || !request) notFound();
   const { data: adminRows } = await db.from('aluna_super_admins').select('profile_id');
-  const adminIds = (adminRows ?? []).map(row => row.profile_id);
+  const adminIds = [...new Set([...(adminRows ?? []).map(row => row.profile_id),
+    ...(disclosureResult.data ?? []).map(row => row.administrator_id).filter((value):value is string => !!value)])];
   const { data: admins } = adminIds.length ? await db.from('profiles').select('id,first_name,last_name,display_name').in('id', adminIds) : { data: [] as {id:string;first_name:string|null;last_name:string|null;display_name:string|null}[] };
   const adminName = (id: string | null) => {
     if (!id) return 'System or unavailable administrator';
@@ -83,6 +85,10 @@ export default async function PrivacyDetail({ params, searchParams }: {
       <Card title="Response"><form action={updatePrivacyRequest} className="space-y-3"><input type="hidden" name="id" value={id}/><input type="hidden" name="mode" value="response"/><textarea name="public_response" defaultValue="" required maxLength={8000} rows={5} className={input}/><p className="text-xs">Visible to the authenticated requester; email contains a notification only. Verify identity before sensitive disclosures.</p><button className={button}>Response and notify</button></form></Card>
       {(request.request_type === 'access' || request.request_type === 'portability') && <Card title="On-demand export"><p className="mb-3 text-sm">Prepare a one-time link for a verified, authenticated account. The download requires fresh password verification and expires after 15 minutes. No export file is stored.</p><p className="mb-3 text-sm">This file is a first pass. For access requests, separately review received messages, moderation material, inferred assessments and linked financial or project records. For portability, check Article 20 eligibility and lawful basis. Redact protected third-party and confidential details rather than excluding a whole mixed record. Record the decision and any secure supplementary disclosure in the response history; offer a verified alternative if the requester has no active account. Identity clarification does not pause the deadline automatically.</p><p className="text-sm">Last link: {request.download_expires_at || 'none'} · Downloaded: {request.download_consumed_at || 'no'}</p><form action={updatePrivacyRequest}><input type="hidden" name="id" value={id}/><input type="hidden" name="mode" value="export"/><button className={button}>Issue secure download</button></form></Card>}
     </div>
+    {(request.request_type === 'access' || request.request_type === 'portability') && <Card title="Supplementary disclosure review"><p className="mb-3 text-sm">Document the data scope, Article 15 or Article 20 assessment, and specific redactions. Use categories and record references; do not copy source personal data into this audit. Record an offered delivery only after the referenced existing channel is actually available. A withheld decision still needs a reasoned response to the requester.</p>
+      {disclosureResult.error ? <p role="alert">Disclosure history awaits its separately approved Staging migration.</p> : <form action={recordDisclosureDecision} className="grid gap-3 md:grid-cols-2"><input type="hidden" name="id" value={id}/><label>Data Scope<textarea name="data_scope" required minLength={10} maxLength={1000} className={input}/></label><label>Data Redaction<textarea name="redaction_decision" required minLength={10} maxLength={1000} className={input}/></label><label className="md:col-span-2">Article 15 or Article 20 basis and eligibility<textarea name="legal_basis_assessment" required minLength={10} maxLength={1000} className={input}/></label><label>Decision<select name="outcome" className={input}><option value="reviewed">Reviewed; delivery pending</option><option value="offered">Offered through verified channel</option><option value="withheld">Withheld with individual reason</option></select></label><label>Secure Delivery<select name="delivery_channel" className={input}><option value="none">None yet</option><option value="private_message">Delivered official private response</option><option value="verified_status">Verified status page, text only</option><option value="one_time_export">Consumed one-time export</option></select></label><label className="md:col-span-2">Delivered response ID, if private message<select name="response_id" className={input}><option value="">None</option>{responses?.filter(response => response.kind==='response' && response.delivery_status==='delivered').map(response => <option key={response.id} value={response.id}>{response.id} · {amsterdamTime(response.created_at)}</option>)}</select></label><button className={`${button} md:col-span-2`}>Record disclosure decision</button></form>}
+      <h3 className="mt-5 font-semibold">Disclosure History</h3><ol className="space-y-2">{(disclosureResult.data ?? []).map(row => <li key={row.id} className="border-b border-line py-2 text-sm"><p>{amsterdamTime(row.recorded_at)} · {adminName(row.administrator_id)} · {row.outcome} · {row.delivery_channel}</p><p>Scope: {row.data_scope}</p><p>Redaction: {row.redaction_decision}</p><p>Basis: {row.legal_basis_assessment}</p></li>)}</ol>
+    </Card>}
     <Card title="Response history">{responses === null && <p role="alert">Response history is unavailable until the approved Staging migration is applied.</p>}<ol className="space-y-3">{responses?.filter(response => response.kind === 'response').map(response => <li key={response.id} className="border-b border-line py-3 text-sm">
       <p>{amsterdamTime(response.created_at)} · {adminName(response.administrator_id)} · {response.delivery_status}{response.delivered_at ? ` · Delivered ${amsterdamTime(response.delivered_at)}` : ''}</p>
       <p className="mt-2 whitespace-pre-wrap break-words">{response.body}</p><p>{response.message_id ? '✓ Private message delivered' : 'Private message pending or unavailable'} · {response.notification_id ? '✓ Notification created' : 'Notification pending or unavailable'}</p>
