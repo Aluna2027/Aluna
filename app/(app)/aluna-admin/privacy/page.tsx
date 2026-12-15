@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Card } from '@/components/ui';
 import { requireAlunaSuperAdmin } from '@/lib/aluna-admin';
 import { privacyDashboardSections, privacyDashboardTypes } from '@/lib/privacy-dashboard';
+import { administratorFullName } from '@/lib/administrator-name';
 import { privacyIdPattern, normalizePrivacyEmail } from '@/lib/privacy-requests-server';
 
 const pageSize = 25;
@@ -47,8 +48,8 @@ export default async function PrivacyDashboard({ searchParams }: {
   const { data: adminRows } = await db.from('aluna_super_admins').select('profile_id');
   const adminIds = (adminRows ?? []).map(row => row.profile_id);
   const { data: adminProfiles } = adminIds.length
-    ? await db.from('profiles').select('id,display_name').in('id', adminIds)
-    : { data: [] as { id: string; display_name: string | null }[] };
+    ? await db.from('profiles').select('id,first_name,last_name,display_name').in('id', adminIds)
+    : { data: [] as { id: string; first_name: string | null; last_name: string | null; display_name: string | null }[] };
 
   let query = db.from('aluna_privacy_requests')
     .select('id,user_id,request_type,requester_email,status,verification_status,submitted_at,deadline_at,assigned_admin', { count: 'exact' });
@@ -82,7 +83,7 @@ export default async function PrivacyDashboard({ searchParams }: {
       <label>Request type<select name="type" defaultValue={selectedType ?? ''} className={input}><option value="">All request types</option>{allowedTypes.map(([key,title]) => <option key={key} value={key}>{title}</option>)}</select></label>
       <label>Processing status<select name="status" defaultValue={selectedStatus ?? ''} className={input}><option value="">All statuses</option>{statusCards.map(([title,key]) => <option key={key} value={key}>{title}</option>)}</select></label>
       <label>Identity verification<select name="verification" defaultValue={filters.verification ?? ''} className={input}><option value="">All verification states</option>{['pending','authenticated','email_verified','manual_pending','manual_verified','failed'].map(value => <option key={value} value={value}>{value.replaceAll('_',' ')}</option>)}</select></label>
-      <label>Assigned administrator<select name="assigned" defaultValue={filters.assigned ?? ''} className={input}><option value="">All administrators</option><option value="me">Assigned to me</option><option value="unassigned">Unassigned</option>{(adminProfiles ?? []).map(admin => <option key={admin.id} value={admin.id}>{admin.display_name || admin.id}</option>)}</select></label>
+      <label>Assigned administrator<select name="assigned" defaultValue={filters.assigned ?? ''} className={input}><option value="">All administrators</option><option value="me">Assigned to me</option><option value="unassigned">Unassigned</option>{(adminProfiles ?? []).map(admin => <option key={admin.id} value={admin.id}>{administratorFullName(admin)}</option>)}</select></label>
       <label>From date<input type="date" name="from" defaultValue={filters.from} className={input}/></label>
       <label>To date<input type="date" name="to" defaultValue={filters.to} className={input}/></label>
       <button className="rounded-xl bg-gold px-4 py-2 font-semibold text-navy">Apply filters</button><Link href="/aluna-admin/privacy" className="rounded-xl border border-line px-4 py-2 text-center">Reset filters</Link>

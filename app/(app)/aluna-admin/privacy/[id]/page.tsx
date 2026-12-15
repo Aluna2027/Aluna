@@ -5,6 +5,7 @@ import { Card } from '@/components/ui';
 import { requireAlunaSuperAdmin } from '@/lib/aluna-admin';
 import { privacyIdPattern } from '@/lib/privacy-requests-server';
 import { privacyRequestLabel, responseDeadline } from '@/lib/privacy';
+import { administratorFullName } from '@/lib/administrator-name';
 import { updatePrivacyRequest } from '../actions';
 
 const input = 'mt-1 w-full rounded-xl border border-line bg-input p-3';
@@ -48,8 +49,12 @@ export default async function PrivacyDetail({ params, searchParams }: {
   if (error || !request) notFound();
   const { data: adminRows } = await db.from('aluna_super_admins').select('profile_id');
   const adminIds = (adminRows ?? []).map(row => row.profile_id);
-  const { data: admins } = adminIds.length ? await db.from('profiles').select('id,display_name').in('id', adminIds) : { data: [] as {id:string;display_name:string|null}[] };
-  const adminName = (id: string | null) => !id ? 'System or unavailable administrator' : admins?.find(a => a.id === id)?.display_name || 'Unavailable administrator';
+  const { data: admins } = adminIds.length ? await db.from('profiles').select('id,first_name,last_name,display_name').in('id', adminIds) : { data: [] as {id:string;first_name:string|null;last_name:string|null;display_name:string|null}[] };
+  const adminName = (id: string | null) => {
+    if (!id) return 'System or unavailable administrator';
+    const admin = admins?.find(a => a.id === id);
+    return admin ? administratorFullName(admin) : 'Unavailable administrator';
+  };
   return <div className="space-y-6">
     <Link href="/aluna-admin/privacy" className="text-gold">← Privacy Dashboard</Link>
     <header><p className="deck-label">ALUNA · RESTRICTED</p><h1 className="mt-2 text-4xl">{privacyRequestLabel(request.request_type)}</h1><p className="break-all text-sm text-muted">{id}</p></header>
@@ -70,7 +75,7 @@ export default async function PrivacyDetail({ params, searchParams }: {
       <div className="sm:col-span-2"><dt>Latest response</dt><dd className="whitespace-pre-wrap break-words">{request.public_response || 'No response yet.'}</dd></div>
     </dl></Card>
     <div className="grid gap-5 md:grid-cols-2">
-      <Card title="Assignment"><form action={updatePrivacyRequest} className="space-y-3"><input type="hidden" name="id" value={id}/><input type="hidden" name="mode" value="assign"/><select name="assigned_admin" defaultValue={request.assigned_admin || ''} className={input}><option value="">Unassigned</option>{(admins ?? []).map(admin => <option value={admin.id} key={admin.id}>{admin.id === user.id ? `Assign to me — ${admin.display_name || 'Administrator'}` : admin.display_name || 'Unavailable name'}</option>)}</select><button className={button}>Save assignment</button></form></Card>
+      <Card title="Assignment"><form action={updatePrivacyRequest} className="space-y-3"><input type="hidden" name="id" value={id}/><input type="hidden" name="mode" value="assign"/><select name="assigned_admin" defaultValue={request.assigned_admin || ''} className={input}><option value="">Unassigned</option>{(admins ?? []).map(admin => <option value={admin.id} key={admin.id}>{admin.id === user.id ? `Assign to me — ${administratorFullName(admin)}` : administratorFullName(admin)}</option>)}</select><button className={button}>Save assignment</button></form></Card>
       <Card title="Identity verification"><form action={updatePrivacyRequest} className="space-y-3"><input type="hidden" name="id" value={id}/><input type="hidden" name="mode" value="verification"/><select name="verification_status" defaultValue={request.verification_status} className={input}>{['pending','authenticated','email_verified','manual_pending','manual_verified','failed'].map(value => <option value={value} key={value}>{value.replaceAll('_',' ')}</option>)}</select><label className="block">Verification rationale<input name="verification_reason" required maxLength={500} className={input}/></label><p className="text-xs">Request only proportionate information. Do not enter identity documents or secrets.</p><button className={button}>Record verification</button></form></Card>
       <Card title="Processing status"><form action={updatePrivacyRequest} className="space-y-3"><input type="hidden" name="id" value={id}/><input type="hidden" name="mode" value="status"/><select name="status" defaultValue={request.status} className={input}>{['new','under_review','awaiting_verification','prepared','completed','denied'].map(value => <option value={value} key={value}>{value.replaceAll('_',' ')}</option>)}</select><button className={button}>Update status</button></form></Card>
       <Card title="Deadline extension"><p>Initial deadline: {amsterdamTime(responseDeadline(request.submitted_at))}. Current deadline: {amsterdamTime(request.deadline_at)}. Up to two additional calendar months, notified within the initial period.</p><p>Saved reason: {request.extension_reason || 'None'}</p><ol>{responses?.filter(response => response.kind === 'extension').map(response => <li key={response.id} className="border-b border-line py-2">{amsterdamTime(response.created_at)} · {response.extension_reason} · {response.extension_deadline ? amsterdamTime(response.extension_deadline) : 'No deadline'} · {response.delivery_status}{response.delivery_status === 'failed' && <form action={updatePrivacyRequest}><input type="hidden" name="id" value={id}/><input type="hidden" name="mode" value="retry_extension"/><input type="hidden" name="extension_id" value={response.id}/><button className={button}>Retry delivery</button></form>}</li>)}</ol><form action={updatePrivacyRequest} className="space-y-3"><input type="hidden" name="id" value={id}/><input type="hidden" name="mode" value="extension"/><select name="extension_months" defaultValue="1" className={input}><option value="1">One additional month</option><option value="2">Two additional months</option></select><label className="block">Reason communicated to requester<textarea name="extension_reason" required minLength={10} maxLength={500} className={input}/></label><button className={button}>Save, notify and extend</button></form></Card>
