@@ -1,6 +1,6 @@
 # PR54 privacy goal progress · 15 December 2026
 
-This addendum tracks the official 38-item acceptance matrix. The current count is **29/38 PASS (76.3%)**. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Automated browser checks were blocked and are not counted as executed. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest Staging ledger has 102 registrations; see the reconciliation below.
+This addendum tracks the official 38-item acceptance matrix. The current count is **29/38 PASS (76.3%)**. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Automated browser checks were blocked and are not counted as executed. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **104 registrations** after the two owner-approved retention and disclosure migrations; see the latest reconciliation below.
 
 New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e032269c9e3be3`.
 
@@ -31,8 +31,8 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 23 | Supabase RLS checks | PASS · existing evidence; new privacy RLS passed isolated local test |
 | 24 | Personal data protection | PARTIAL · owner approved P01–P20; hosted isolation/export checks passed, but field-level Article 15/20 review, redaction decisions and inactive-account secure delivery remain incomplete |
 | 25 | Abuse prevention | PASS · intentional reporting, deduplication, delivery retries, honeypot, validation and denials; distributed automation remains a documented Production risk |
-| 26 | Migration register verification | PASS · 102 registrations, previous 101 preserved |
-| 27 | GitHub and Supabase alignment | PASS · all nineteen PR54 registrations byte-match GitHub in the accepted Issue44 scope; older historical equivalence remains limited |
+| 26 | Migration register verification | PASS · 104 registrations, previous 102 preserved |
+| 27 | GitHub and Supabase alignment | PASS · all 21 PR54 registrations byte-match GitHub in the accepted Issue44 scope; older historical equivalence remains limited |
 | 28 | No historical migration replay | PASS · new migration is forward-only |
 | 29 | Staging development and testing workflow | PASS · existing Preview evidence |
 | 30 | Automated tests | PASS · existing suite and targeted new local tests |
@@ -43,7 +43,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 35 | Final GO / NO-GO | NO-GO · final legal and separately authorized release decisions pending |
 | 36 | Merge after GO 4 | DEFERRED |
 | 37 | Vercel Production verification | DEFERRED · separate release only |
-| 38 | Migration register update | PASS · all nineteen PR54 Staging migrations registered |
+| 38 | Migration register update | PASS · all 21 PR54 Staging migrations registered |
 
 ## Six Phase 3 components
 
@@ -120,3 +120,11 @@ Criteria 3 and 24 remain **PARTIAL**. Account deletion is verified for disposabl
 The existing Super Admin navigation now includes a Data Retention & Protection page. It reads versioned B01–B24 metadata, completed-case expiration candidates, case-specific holds, the existing account-media cleanup queue and minimal hold audit directly from the central database. Filters and pagination operate on server queries. The Privacy Dashboard also has supplementary scope/redaction/basis and delivery-decision history. Two new forward-only migrations are prepared locally; neither has Staging execution approval. The page identifies the missing migration before exposing hold actions.
 
 Disposable PostgreSQL tests passed policy count, exact case-expiry calculation, ordinary-user denial, Super Admin hold creation/reassessment/release, deletion guard, selective evidence preservation during account closure, deferred scrub on hold release, and disclosure metadata/response binding. TypeScript, lint and build results accompany the migration approval package. The 102 hosted registrations remain unchanged. Other retention categories, provider lifecycles, financial classification, indirect anonymization, inactive-account file delivery and actual hosted behavior remain open. Criteria 3 and 24 stay **PARTIAL**; the official matrix remains **29/38 PASS (76.3%)**.
+
+## Hosted retention and disclosure execution · latest checkpoint
+
+On authorized Staging `djqeobultuhpknunqgyc`, approved source commit `3e4efd3d1072a0426dee9b3985dff014cb5b8500` was checked before execution. The two exact, unchanged files were applied and atomically registered in order: `20261215220000_pr54_retention_administration.sql` (`db7f249bae1475cf38b2cf3c426b1552bb9d479239826d8ede53e6b0e8202c9b`), then `20261215221000_pr54_disclosure_decisions.sql` (`ee736e3d2585bce7288a0376eee23bf523d56f2c6e84d4f5c218ea8e7f5d32c4`). Ledger **102 → 103 → 104**. The first 102 registrations retained fingerprint `81377b0139c456b3db42f1cecfc692ca`; all 21 PR54 registrations match source bytes. The second execution waited for a transient competing query to finish and passed renewed preflight. There was no historical replay or ledger correction.
+
+Hosted disposable synthetic transactions, rolled back after assertion, passed B14/B15 completed-case expiry review, service-only policy reads and ordinary-role denial, Super Admin hold creation/review/release, direct deletion denial while held, account closure with held evidence and unheld scrub, deferred scrub on release, minimal audit, disclosure decision bound to an existing delivered response, impersonation denial, cross-request response denial and existing private message/notification delivery. Post-rollback checks found no new synthetic fixture or case rows. No real user was used. This is sequential hosted evidence, not a hosted concurrency PASS.
+
+A race remains in the installed hold RPC: it checks case existence without a row lock before inserting the hold. A concurrent direct DELETE could leave an orphan hold. The smallest forward-only correction is `20261215222000_pr54_retention_hold_race_guard.sql`; local PostgreSQL tests, including competing transactions, pass. **It has not been applied to Staging and requires separate exact owner GO.** Do not treat the hosted hold guarantee as complete until that correction and hosted retest. Criteria 3 and 24 remain PARTIAL; official progress remains **29/38 PASS (76.3%)**. No cleanup, scheduled deletion, Production access or merge occurred.
