@@ -29,7 +29,7 @@ create function public.can_view_post(uuid) returns boolean language sql as $$sel
 create function public.can_act_as(uuid) returns boolean language sql as $$select false$$;
 create function public.aluna_can_see_actor(uuid) returns boolean language sql as $$select true$$;
 create function public.aluna_content_hidden(text,uuid) returns boolean language sql as $$select false$$;
-create table public.aluna_community_reports(id uuid primary key default gen_random_uuid(),reporter_id uuid,target_kind text,target_id uuid,target_profile_id uuid,category text,explanation text,evidence_text text,status text default 'pending');
+create table public.aluna_community_reports(id uuid primary key default gen_random_uuid(),reporter_id uuid,target_kind text,target_id uuid,target_profile_id uuid,category text,explanation text,evidence_text text,status text default 'pending',created_at timestamptz not null default now());
 create unique index aluna_report_once_per_active_case on public.aluna_community_reports(reporter_id,target_kind,target_id) where status in('pending','under_review');
 SQL
 docker exec -i "$container" psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261214090000_pr54_privacy_requests.sql >/dev/null
@@ -46,10 +46,43 @@ do $$ declare req uuid; resp uuid; begin
  if not public.aluna_deliver_privacy_response(resp) then raise exception 'delivery failed'; end if;
  if not public.aluna_deliver_privacy_response(resp) then raise exception 'repeat delivery failed'; end if;
  if (select count(*) from public.direct_messages)<>1 or (select count(*) from public.notifications)<>1 then raise exception 'duplicate delivery'; end if;
+ resp:=public.aluna_record_privacy_response(req,'11111111-1111-4111-8111-111111111111',repeat('X',7800));
+ if not public.aluna_deliver_privacy_response(resp) then raise exception 'long delivery failed'; end if;
+ if (select count(*) from public.direct_messages)<>3 then raise exception 'long response not fully split'; end if;
+end $$;
+insert into auth.users(id,email) values ('22222222-2222-4222-8222-222222222222','reporter@example.test');
+insert into public.actors(profile_id) values ('22222222-2222-4222-8222-222222222222');
+insert into public.profiles(id) values ('11111111-1111-4111-8111-111111111111');
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+do $$ declare a uuid; b uuid; c uuid; begin
+ a:=public.aluna_submit_community_report('user','11111111-1111-4111-8111-111111111111','spam','First','33333333-3333-4333-8333-333333333333');
+ b:=public.aluna_submit_community_report('user','11111111-1111-4111-8111-111111111111','spam','First','33333333-3333-4333-8333-333333333333');
+ c:=public.aluna_submit_community_report('user','11111111-1111-4111-8111-111111111111','spam','Second','44444444-4444-4444-8444-444444444444');
+ if a<>b or a=c then raise exception 'report retry/idempotency failed'; end if;
+end $$;
+insert into public.aluna_community_reports(reporter_id,target_kind,target_id,category)
+ values('22222222-2222-4222-8222-222222222222','user','11111111-1111-4111-8111-111111111111','spam');
+do $$ declare r uuid; x uuid; begin
+ select id into r from public.aluna_community_reports limit 1;
+ x:=public.aluna_record_moderation_response(r,'11111111-1111-4111-8111-111111111111','Moderation response');
+ if not public.aluna_deliver_moderation_response(x) or not public.aluna_deliver_moderation_response(x) then raise exception 'moderation delivery failed'; end if;
+ if (select count(*) from public.direct_messages where body='Moderation response')<>1 then raise exception 'duplicate moderation message'; end if;
+end $$;
+update public.aluna_moderation_policy set treatment_days=7 where singleton;
+do $$ declare r uuid; x uuid; begin
+ select id into r from public.aluna_community_reports limit 1;
+ x:=public.aluna_record_moderation_extension(r,'11111111-1111-4111-8111-111111111111',2,'Requires additional evidence review');
+ if not public.aluna_deliver_moderation_response(x) or not public.aluna_finalize_moderation_extension(x) then raise exception 'moderation extension failed'; end if;
+ if not public.aluna_finalize_moderation_extension(x) then raise exception 'moderation extension retry failed'; end if;
+ if (select count(*) from public.aluna_moderation_extensions where report_id=r and notified_at is not null)<>1 then raise exception 'extension duplicate'; end if;
+end $$;
+update public.aluna_community_reports set reporter_id=null where reporter_id='22222222-2222-4222-8222-222222222222';
+do $$ begin
+ if exists(select 1 from public.aluna_moderation_responses) or exists(select 1 from public.aluna_moderation_extensions) or exists(select 1 from public.direct_messages where body='Moderation response') then raise exception 'moderation correspondence retained after account scrub'; end if;
 end $$;
 update auth.users set deleted_at=now() where id='11111111-1111-4111-8111-111111111111';
 do $$ begin
- if exists(select 1 from public.aluna_privacy_responses) then raise exception 'responses retained after deletion'; end if;
+ if exists(select 1 from public.aluna_privacy_responses) or exists(select 1 from public.direct_messages where body='First response') then raise exception 'responses retained after deletion'; end if;
  if not exists(select 1 from public.aluna_privacy_requests where request_type='deletion' and user_id is null and requester_email='') then raise exception 'minimal audit missing'; end if;
 end $$;
 rollback;

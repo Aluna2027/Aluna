@@ -17,8 +17,9 @@ export async function submitCommunityReport(kind: string, id: string, form: Form
   const { data: { user } } = await client.auth.getUser();
   if (!user) redirect('/login');
 
-  const { error } = await client.rpc('aluna_submit_community_report', {
+  const { data: reportId, error } = await client.rpc('aluna_submit_community_report', {
     p_kind: kind, p_target: id, p_category: category, p_explanation: explanation, p_submission: submission,
   });
-  redirect(path + (error ? '?error=submit' : '?submitted=1'));
+  if (error) redirect(path + '?error=submit');
+  redirect(path + `?submitted=${reportId}`);
 }

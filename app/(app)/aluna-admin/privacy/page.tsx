@@ -1,3 +1,4 @@
+import { amsterdamTime, amsterdamDayStart, amsterdamNextDayStart } from '@/lib/amsterdam-time';
 import Link from 'next/link';
 import { Card } from '@/components/ui';
 import { requireAlunaSuperAdmin } from '@/lib/aluna-admin';
@@ -64,8 +65,8 @@ export default async function PrivacyDashboard({ searchParams }: {
   if (filters.assigned === 'me') query = query.eq('assigned_admin', user.id);
   else if (filters.assigned === 'unassigned') query = query.is('assigned_admin', null);
   else if (adminIds.includes(filters.assigned ?? '')) query = query.eq('assigned_admin', filters.assigned!);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(filters.from ?? '')) query = query.gte('submitted_at', filters.from!);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(filters.to ?? '')) query = query.lte('submitted_at', `${filters.to}T23:59:59Z`);
+  if (amsterdamDayStart(filters.from ?? '')) query = query.gte('submitted_at', amsterdamDayStart(filters.from!)!);
+  if (amsterdamNextDayStart(filters.to ?? '')) query = query.lt('submitted_at', amsterdamNextDayStart(filters.to!)!);
   const { data: rows, count, error } = await query.order('submitted_at', { ascending: false }).order('id').range((page - 1) * pageSize, page * pageSize - 1);
   const params = new URLSearchParams(Object.entries(filters).filter(([key, value]) => key !== 'page' && value).map(([key, value]) => [key, value!]));
   const pageHref = (next: number) => `/aluna-admin/privacy?${new URLSearchParams([...params.entries(), ['page', String(next)]])}`;
@@ -89,7 +90,7 @@ export default async function PrivacyDashboard({ searchParams }: {
     {error && <p role="alert" className="text-red-300">Could not load privacy requests.</p>}
     <div className="grid gap-4 md:grid-cols-2">{categories.map(([category, title, types]) => <Card key={category} title={title}>
       <div className="space-y-2">{types.map(([type, label]) => <details key={type} className="rounded-lg border border-line p-3"><summary className="cursor-pointer text-gold">{label} · {typeCounts.get(type) ?? '—'}</summary>
-        <div className="mt-2 space-y-2">{rows?.filter(row => row.request_type === type).map(row => <Link key={row.id} href={`/aluna-admin/privacy/${row.id}`} className="block rounded-lg border border-line p-2 hover:border-gold">{row.id.slice(0,8)} · {row.status} · Due {row.deadline_at.slice(0,10)}</Link>)}
+        <div className="mt-2 space-y-2">{rows?.filter(row => row.request_type === type).map(row => <Link key={row.id} href={`/aluna-admin/privacy/${row.id}`} className="block rounded-lg border border-line p-2 hover:border-gold">{row.id.slice(0,8)} · {row.status} · Due {amsterdamTime(row.deadline_at)}</Link>)}
         {!rows?.some(row => row.request_type === type) && <p className="text-sm text-muted">No requests on this page.</p>}
         <Link href={`/aluna-admin/privacy?type=${type}`} className="text-sm text-gold">View all {label.toLowerCase()} requests →</Link></div></details>)}</div>
     </Card>)}</div>

@@ -7,12 +7,13 @@ create unique index aluna_report_submission_once on public.aluna_community_repor
 
 create or replace function public.aluna_submit_community_report(
   p_kind text, p_target uuid, p_category text, p_explanation text, p_submission uuid
-) returns void language plpgsql security definer set search_path = '' as $$
+) returns uuid language plpgsql security definer set search_path = '' as $$
 declare
   reporter uuid := auth.uid();
   target_actor uuid;
   target_profile uuid;
   evidence text;
+  v_report uuid;
 begin
   if reporter is null or not public.aluna_is_active_account() then
     raise exception 'Active account required' using errcode = '42501';
@@ -24,7 +25,8 @@ begin
   end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('community-report:' || reporter::text, 0));
 
-  if exists(select 1 from public.aluna_community_reports where reporter_id=reporter and client_submission_id=p_submission) then return; end if;
+  select id into v_report from public.aluna_community_reports where reporter_id=reporter and client_submission_id=p_submission;
+  if v_report is not null then return v_report; end if;
 
   if p_kind = 'user' then
     select p.id into target_profile from public.profiles p
@@ -49,7 +51,8 @@ begin
     select profile_id into target_profile from public.actors where id = target_actor;
   end if;
   insert into public.aluna_community_reports(reporter_id, target_kind, target_id, target_profile_id, category, explanation, evidence_text, client_submission_id)
-  values (reporter, p_kind, p_target, target_profile, p_category, nullif(btrim(p_explanation), ''), evidence, p_submission);
+  values (reporter, p_kind, p_target, target_profile, p_category, nullif(btrim(p_explanation), ''), evidence, p_submission) returning id into v_report;
+  return v_report;
 end;
 $$;
 revoke all on function public.aluna_submit_community_report(text,uuid,text,text,uuid) from public,anon,authenticated;

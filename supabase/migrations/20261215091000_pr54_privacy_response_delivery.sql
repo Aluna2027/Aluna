@@ -5,11 +5,18 @@ create table public.aluna_privacy_responses (
   request_id uuid not null references public.aluna_privacy_requests(id) on delete cascade,
   administrator_id uuid references auth.users(id) on delete set null,
   body text not null check (length(body) between 1 and 8000),
+  kind text not null default 'response' check(kind in ('response','extension')),
+  extension_months smallint check(extension_months between 1 and 2),
+  extension_reason text check(length(extension_reason)<=500),
+  extension_deadline timestamptz,
   created_at timestamptz not null default now(),
   message_id uuid unique references public.direct_messages(id) on delete set null,
   notification_id uuid unique references public.notifications(id) on delete set null,
+  message_delivered_at timestamptz,
+  notification_created_at timestamptz,
   delivered_at timestamptz,
-  delivery_status text not null default 'pending' check (delivery_status in ('pending','delivered','email','failed'))
+  delivery_status text not null default 'pending' check (delivery_status in ('pending','delivered','email','failed')),
+  check ((kind='extension') = (extension_months is not null and extension_deadline is not null and extension_reason is not null))
 );
 create index aluna_privacy_responses_request_time on public.aluna_privacy_responses(request_id,created_at,id);
 alter table public.aluna_privacy_responses enable row level security;
@@ -61,6 +68,8 @@ declare
   v_conversation uuid;
   v_message uuid;
   v_notification uuid;
+  v_part integer;
+  v_parts integer;
 begin
   select * into v_response from public.aluna_privacy_responses where id=p_response for update;
   if not found then return false; end if;
@@ -77,13 +86,28 @@ begin
     on conflict(actor_a,actor_b) do nothing;
   select id into v_conversation from public.conversations
     where actor_a=least(v_sender,v_recipient) and actor_b=greatest(v_sender,v_recipient);
-  insert into public.direct_messages(conversation_id,sender_actor_id,body)
-    values(v_conversation,v_sender,'You have received a response to your privacy request. Open Account Settings to read it.')
-    returning id into v_message;
-  insert into public.notifications(recipient_actor_id,sender_actor_id,kind,target_id)
-    values(v_recipient,v_sender,'message',v_conversation) returning id into v_notification;
-  update public.aluna_privacy_responses set message_id=v_message,notification_id=v_notification,
-    delivery_status='delivered',delivered_at=now() where id=p_response;
+  if v_response.message_id is null then
+    v_parts := ceil(length(v_response.body)::numeric / 3900)::integer;
+    for v_part in 1..v_parts loop
+      insert into public.direct_messages(conversation_id,sender_actor_id,body)
+        values(v_conversation,v_sender,
+          case when v_parts = 1 then v_response.body
+               else format('Privacy response %s — part %s/%s\n\n%s',
+                 p_response,v_part,v_parts,substring(v_response.body from (v_part-1)*3900+1 for 3900)) end)
+        returning id into v_message;
+      if v_part = 1 then
+        update public.aluna_privacy_responses set message_id=v_message,message_delivered_at=now()
+          where id=p_response;
+      end if;
+    end loop;
+  end if;
+  if v_response.notification_id is null then
+    insert into public.notifications(recipient_actor_id,sender_actor_id,kind,target_id)
+      values(v_recipient,v_sender,'message',v_conversation) returning id into v_notification;
+    update public.aluna_privacy_responses set notification_id=v_notification,
+      notification_created_at=now(),delivery_status='delivered',delivered_at=now()
+      where id=p_response;
+  end if;
   insert into public.aluna_privacy_request_events(request_id,actor_id,event_type,summary)
     values(v_response.request_id,v_response.administrator_id,'response_sent','Private message and notification delivered');
   return true;
@@ -95,8 +119,17 @@ grant execute on function public.aluna_deliver_privacy_response(uuid) to service
 -- Remove sensitive response history before the existing account scrub trigger runs.
 create function public.aluna_scrub_deleted_privacy_responses()
 returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_recipient uuid; v_sender uuid;
 begin
   if new.deleted_at is not null and old.deleted_at is null then
+    select id into v_recipient from public.actors where profile_id=old.id;
+    select a.id into v_sender from public.aluna_privacy_sender s join public.actors a on a.organization_id=s.organization_id where s.singleton;
+    if v_recipient is not null and v_sender is not null then
+      delete from public.notifications where recipient_actor_id=v_recipient and sender_actor_id=v_sender;
+      delete from public.direct_messages m using public.conversations c
+        where m.conversation_id=c.id and m.sender_actor_id=v_sender
+          and c.actor_a=least(v_sender,v_recipient) and c.actor_b=greatest(v_sender,v_recipient);
+    end if;
     delete from public.aluna_privacy_responses x using public.aluna_privacy_requests r
       where x.request_id=r.id and (r.user_id=old.id or lower(r.requester_email)=lower(old.email));
   end if;

@@ -49,7 +49,7 @@ export async function updatePrivacyRequest(form: FormData) {
         event_type: 'response_failed', summary: 'Private delivery failed; retry available' });
       redirect(back + '?error=notification');
     }
-    const body = `Response to verified Aluna privacy request ${id}:\n\n${responseBody}\n\nReply to privacy@aluna.org for help.`;
+    const body = `A response to your verified Aluna privacy request ${id} is available through the secure request-status page. For help, reply to privacy@aluna.org.`;
     const delivered = await sendPrivacyEmail(current.requester_email, 'Update on your Aluna privacy request',
       body, `pr54-privacy-response-${responseId}`);
     await db.from('aluna_privacy_responses').update({
@@ -66,7 +66,13 @@ export async function updatePrivacyRequest(form: FormData) {
   let summary = '';
   if (mode === 'assign') {
     const assigned = String(form.get('assigned_admin') ?? '');
-    if (assigned && assigned !== user.id) redirect(back + '?error=assignment');
+    if (assigned) {
+      const { data: eligible } = await db.from('aluna_super_admins').select('profile_id').eq('profile_id', assigned).maybeSingle();
+      const { data: active } = await db.from('profiles').select('id').eq('id', assigned).maybeSingle();
+      if (!eligible || !active) redirect(back + '?error=assignment');
+      const { data: account, error: accountError } = await db.auth.admin.getUserById(assigned);
+      if (accountError || !account.user || account.user.banned_until && new Date(account.user.banned_until).getTime() > Date.now()) redirect(back + '?error=assignment');
+    }
     patch.assigned_admin = assigned || null;
     event = 'assigned';
   } else if (mode === 'verification') {
@@ -90,21 +96,54 @@ export async function updatePrivacyRequest(form: FormData) {
     patch.internal_notes = notes;
     event = 'status_changed';
     summary = 'Internal notes updated';
-  } else if (mode === 'extension') {
-    const months = Number(form.get('extension_months'));
-    const reason = String(form.get('extension_reason') ?? '').trim();
-    if (!validDeadlineExtension(current.submitted_at, current.extension_months, months, reason, new Date()))
-      redirect(back + '?error=extension');
-    const deadline = responseDeadline(current.submitted_at, months).toISOString();
-    const notified = await sendPrivacyEmail(current.requester_email, 'Aluna privacy request deadline extension',
-      `Request ${id}: we need more time because ${reason}\n\nThe new response deadline is ${deadline.slice(0, 10)}. This notification is sent within the initial response period. Reply to privacy@aluna.org for help.`);
-    if (!notified) redirect(back + '?error=notification');
-    patch.extension_months = months;
-    patch.extension_reason = reason;
-    patch.extension_notified_at = new Date().toISOString();
-    patch.deadline_at = deadline;
-    event = 'extension_notified';
-    summary = `Deadline extended by ${months} month(s); reason communicated`;
+  } else if (mode === 'extension' || mode === 'retry_extension') {
+    let extensionId = String(form.get('extension_id') ?? '');
+    let months: number;
+    let reason: string;
+    let deadline: string;
+    if (mode === 'extension') {
+      months = Number(form.get('extension_months'));
+      reason = String(form.get('extension_reason') ?? '').trim();
+      if (!current.user_id && !current.requester_email || !validDeadlineExtension(current.submitted_at,current.extension_months,months,reason,new Date()))
+        redirect(back + '?error=extension');
+      deadline = responseDeadline(current.submitted_at,months).toISOString();
+      const { data: saved, error: saveError } = await db.from('aluna_privacy_responses').insert({
+        request_id:id,administrator_id:user.id,kind:'extension',extension_months:months,extension_reason:reason,
+        extension_deadline:deadline,body:`We need more time to process your privacy request. Reason: ${reason}. New deadline: ${deadline}.`,
+      }).select('id').single();
+      if (saveError || !saved) redirect(back + '?error=save');
+      extensionId = saved.id;
+    } else {
+      if (!privacyIdPattern.test(extensionId)) redirect(back + '?error=extension');
+      const { data: saved } = await db.from('aluna_privacy_responses').select('extension_months,extension_deadline,extension_reason,delivery_status')
+        .eq('id',extensionId).eq('request_id',id).eq('kind','extension').single();
+      if (!saved) redirect(back + '?error=extension');
+      if (saved.delivery_status === 'delivered' || saved.delivery_status === 'email') redirect(back + '?status=saved');
+      months = saved.extension_months;
+      deadline = saved.extension_deadline;
+      reason = saved.extension_reason;
+    }
+    let delivered = false;
+    if (current.user_id) {
+      const result = await db.rpc('aluna_deliver_privacy_response',{p_response:extensionId});
+      delivered = !result.error && result.data === true;
+    } else if (current.requester_email) {
+      delivered = await sendPrivacyEmail(current.requester_email,'Aluna privacy request deadline extension',
+        `A deadline update for request ${id} is available through the secure request-status page. Reason: ${reason}.`,
+        `pr54-privacy-extension-${extensionId}`);
+      if (delivered) await db.from('aluna_privacy_responses').update({delivery_status:'email',delivered_at:new Date().toISOString()}).eq('id',extensionId);
+    }
+    if (!delivered) {
+      await db.from('aluna_privacy_responses').update({delivery_status:'failed'}).eq('id',extensionId);
+      await db.from('aluna_privacy_request_events').insert({request_id:id,actor_id:user.id,event_type:'response_failed',summary:'Deadline communication failed; retry available'});
+      redirect(back + '?error=notification');
+    }
+    const { error: updateError } = await db.from('aluna_privacy_requests').update({
+      extension_months:months,extension_reason:reason,extension_notified_at:new Date().toISOString(),deadline_at:deadline,last_actor_id:user.id,
+    }).eq('id',id).eq('extension_months',current.extension_months).select('id').single();
+    if (updateError) redirect(back + '?error=save');
+    await db.from('aluna_privacy_request_events').insert({request_id:id,actor_id:user.id,event_type:'extension_notified',summary:`Deadline extended to ${deadline}`});
+    redirect(back + '?status=saved');
   } else if (mode === 'export') {
     if (!current.user_id || !['access','portability'].includes(current.request_type) ||
         !verified.has(current.verification_status)) redirect(back + '?error=export');

@@ -21,7 +21,7 @@ export default async function ReportPage({ params, searchParams }: {
   return <div className="mx-auto max-w-lg">
     <Card title={`Report ${kind === 'user' ? 'member' : kind}`}>
       {submitted ? (
-        <p role="status">Your report has been received.</p>
+        <p role="status">Your report has been received. Reference: {submitted === '1' ? 'Available in moderation' : submitted}</p>
       ) : (
         <form action={submitCommunityReport.bind(null, kind, id)} className="space-y-4">
           <input type="hidden" name="submission" value={randomUUID()} />
