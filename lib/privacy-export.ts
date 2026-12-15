@@ -1,6 +1,7 @@
 import 'server-only';
 import { adminDb } from '@/lib/org-access';
 import { normalizeExportScope, privacyExportScopes } from '@/lib/privacy';
+import { supplementaryDisclosureReview } from '@/lib/privacy-disclosure';
 
 type MediaRow = { id: string; body: string | null; media_path: string | null;
   media_type: string | null; visibility?: string; created_at: string; updated_at?: string };
@@ -21,7 +22,9 @@ export async function buildPrivacyExport(user: { id: string; email?: string; cre
   const result: Record<string, unknown> = {
     format_version: 1, request_kind: kind, generated_at: new Date().toISOString(),
     scope: selected,
-    limitations: ['Owner uploads are listed as authorized media download paths; object bytes are not bundled. Shared conversations and restricted organization or community records require individual legal review. Contact privacy@aluna.org.'],
+    self_service_scope: 'Curated first-pass export; this is not a final decision on all personal data relating to the requester.',
+    supplementary_review: supplementaryDisclosureReview(kind),
+    limitations: ['Owner uploads are listed as authorized media download paths; object bytes are not bundled. To request supplementary disclosure or an accessible alternative, contact privacy@aluna.org with the request ID.'],
   };
   const profile = selected.includes('account')
     ? await rows('profiles', 'id,display_name,first_name,last_name,date_of_birth,gender,bio,avatar_url,location_text,website,skills,interests,created_at,updated_at', 'id', user.id)

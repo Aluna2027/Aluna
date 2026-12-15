@@ -8,7 +8,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 |---:|---|---|
 | 1 | Permanent account deletion | PASS · existing self-service flow |
 | 2 | Deletion confirmation | PASS · password and typed confirmation |
-| 3 | Personal data after deletion | PARTIAL · linked disposable hosted deletion, scrubbing and unlinked audit pass; legal retention decisions pending |
+| 3 | Personal data after deletion | PARTIAL · owner approved B01–B24/D01–D10; linked deletion passed, but indirect identifiers, legal holds, timed expiry and provider/processor lifecycle remain unverified or unimplemented |
 | 4 | Financial and verification retention | PASS · existing synthetic evidence |
 | 5 | Privacy Policy | PARTIAL · temporary Staging draft; final legal text pending |
 | 6 | Terms of Service | PARTIAL · temporary Staging draft; final legal text pending |
@@ -29,7 +29,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 21 | Moderation decision audit | PASS |
 | 22 | Authorization checks | PASS · existing hosted suspension and access evidence |
 | 23 | Supabase RLS checks | PASS · existing evidence; new privacy RLS passed isolated local test |
-| 24 | Personal data protection | PARTIAL · hosted isolation, export, media and deletion checks pass; legal retention and third-party scope decisions pending |
+| 24 | Personal data protection | PARTIAL · owner approved P01–P20; hosted isolation/export checks passed, but field-level Article 15/20 review, redaction decisions and inactive-account secure delivery remain incomplete |
 | 25 | Abuse prevention | PASS · intentional reporting, deduplication, delivery retries, honeypot, validation and denials; distributed automation remains a documented Production risk |
 | 26 | Migration register verification | PASS · 102 registrations, previous 101 preserved |
 | 27 | GitHub and Supabase alignment | PASS · all nineteen PR54 registrations byte-match GitHub in the accepted Issue44 scope; older historical equivalence remains limited |
@@ -49,8 +49,8 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 
 | Component | Current state |
 |---|---|
-| 3.1 Account Management | Seven-card settings and owner desktop/mobile acceptance confirmed; linked disposable deletion, scrubbing and minimal audit pass. Retention decisions remain with legal review. |
-| 3.2 Privacy | Thirteen request types, dossiers, responses, deadline extensions, notifications and one-time export checks pass. Owner UI acceptance confirmed; final legal wording and retention scope remain open. |
+| 3.1 Account Management | Seven-card settings and owner desktop/mobile acceptance confirmed; linked disposable deletion, scrubbing and minimal audit pass. Owner retention policy is registered; lifecycle enforcement and legal classification remain. |
+| 3.2 Privacy | Thirteen request types, dossiers, responses, deadline extensions, notifications and one-time export checks pass. Owner UI acceptance confirmed; disclosure and retention implementation remains open. |
 | 3.3 User Safety | Existing accepted blocking, reporting and moderation evidence reused. |
 | 3.4 Moderation & Super Admin | Hosted six-category reports, response delivery, extension, assignment, private notes and status queries pass. Owner desktop/mobile acceptance confirmed. |
 | 3.5 Technical Security | Hosted RLS and role denials, scoped official delivery, single-use export, private media and linked deletion pass. Owner confirmed real email confirmation and login. |
@@ -107,4 +107,10 @@ The linked deletion fixture retained only anonymized request/report records and 
 
 The administrator-name correction passed TypeScript, targeted ESLint, privacy/confirmation/Amsterdam unit tests and a direct optimized Next build. The standard build wrapper could not fetch existing remote landing images because `images.unsplash.com` DNS failed; this did not affect the direct Next build. The protected stable Preview alias points to READY deployment `dpl_AH5aqm6oSybw4Qfdk9Y7jZvXmBfc` of commit `357a4e29a67c99a60050b773ee8e7e2866b92896` in the expected project. No SQL or hosted configuration changed for this correction.
 
-Final legal work remains on the Privacy Policy, Terms, Community Guidelines, GDPR review, age policy, fundraising fees, VAT, refunds and retention/disclosure decisions. Production release, merge and Production verification remain separately approval-gated. The official total is **29/38 PASS (76.3%)**; criterion 35 stays NO-GO until the legal and release decisions. No Production project was accessed.
+Final legal work remains on the Privacy Policy, Terms, Community Guidelines, GDPR review, age policy, fundraising fees, VAT, refunds and statutory classification of the approved retention/disclosure policy. Production release, merge and Production verification remain separately approval-gated. The official total is **29/38 PASS (76.3%)**; criterion 35 stays NO-GO until the legal and release decisions. No Production project was accessed.
+
+## Owner-approved retention and disclosure reconciliation · 15 December 2026
+
+Frank approved all 54 B/D/P decisions. The internal [retention and disclosure register](pr54-retention-disclosure-policy.md) records each decision, source, purpose, start event, limit, current mechanism, legal hold treatment and verification status. Policy approval did not change database behavior. The self-service export and administrator dossier now state that access under Article 15 can include received and inferred personal data beyond authored records and needs a redacted supplementary review; Article 20 portability has a narrower eligibility test. The on-demand security boundary remains unchanged. Targeted typecheck, lint and privacy unit tests pass.
+
+Criteria 3 and 24 remain **PARTIAL**. Account deletion is verified for disposable fixtures, but actor/proof/project narratives and metadata can still identify people; no hold-aware expiry mechanism, completed-case expiry, unconfirmed-account purge or verified provider backup/processor lifecycle exists. The self-service export is a curated first pass, and the secure inactive-account supplementary disclosure route is not yet demonstrated. No hosted migration, cleanup or Production action occurred. The official matrix remains **29/38 PASS (76.3%)**, not the conditional 31/38 target.

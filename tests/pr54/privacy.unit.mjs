@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { privacyRights, privacySupport, normalizeExportScope, responseDeadline, validDeadlineExtension, privacyCsv } from '../../lib/privacy.ts';
 import { administratorFullName } from '../../lib/administrator-name.ts';
+import { supplementaryDisclosureReview } from '../../lib/privacy-disclosure.ts';
 
 assert.equal(privacyRights.length, 7);
 assert.equal(privacyRights.some(([key]) => key === 'portability'), false);
@@ -15,4 +16,8 @@ assert.match(privacyCsv({ account: [{ bio: '=1+2', name: 'A,"B"' }] }), /"'=1\+2
 assert.match(privacyCsv({ account: [{ bio: '=1+2', name: 'A,"B"' }] }), /"A,""B"""/);
 assert.equal(administratorFullName({ first_name: 'Ada', last_name: 'Lovelace', display_name: 'Admin' }), 'Ada Lovelace');
 assert.equal(administratorFullName({ first_name: null, last_name: null, display_name: 'Admin' }), 'Admin');
+assert.match(supplementaryDisclosureReview('access').join(' '), /received messages/);
+assert.match(supplementaryDisclosureReview('access').join(' '), /internal assessments/);
+assert.match(supplementaryDisclosureReview('portability').join(' '), /lawful basis/);
+assert.equal(supplementaryDisclosureReview('portability').some(x => x.includes('received messages')), false);
 console.log('PASS: privacy types, export scope and calendar-month deadlines');
