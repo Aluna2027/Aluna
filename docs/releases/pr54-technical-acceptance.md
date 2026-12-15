@@ -1,5 +1,7 @@
 # PR #54 technical acceptance
 
+> Historical technical baseline. Statements below about unapplied migrations or open defects describe their dated checkpoints. Current Staging execution and acceptance status are maintained in `pr54-privacy-goal-progress.md` and `pr54-dossier-migration-package.md`.
+
 ## 9 December 2026 Staging recovery decision
 
 The owner removed additional Staging backup creation and isolated recovery rehearsals as standalone PR54 requirements. This decision applies only to PR54 Staging execution; Production recovery requirements are unchanged. GitHub preserves the reviewed source, SQL migrations and tests, but does not restore hosted database rows, Auth state or Storage bytes. Staging has a completed database backup and a verified procedure for reading, encrypting, decrypting and checksum-matching all three current Storage objects; no isolated database/Auth restore or durable independent Storage-byte backup was verified. The remaining risk is loss of hosted data or Storage bytes, plus a longer and unmeasured recovery time if the Staging migration or cutover fails. Do not mark the unperformed restore test PASS.

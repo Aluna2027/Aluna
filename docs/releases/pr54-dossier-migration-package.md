@@ -1,6 +1,6 @@
 # PR54 dossier migration package and Staging execution record
 
-Target: Supabase Staging `djqeobultuhpknunqgyc` only. Production is excluded. Read-only Staging migration listing showed 96 registrations ending in `20261214090000_pr54_privacy_requests`. None of the five versions below was registered. The first three files were previously committed but unapplied; the first two have been refined before approval. The fourth and fifth are new forward-only migrations. No historical or applied SQL was edited.
+Target: Supabase Staging `djqeobultuhpknunqgyc` only. Production is excluded. At the original preflight, read-only Staging migration listing showed 96 registrations ending in `20261214090000_pr54_privacy_requests`, before the five versions below were registered. The first three files were previously committed but unapplied; the first two were refined before approval. The fourth and fifth were new forward-only migrations. No historical or applied SQL was edited. Later execution checkpoints appear below.
 
 | Order | Version and file | SHA-256 | Purpose |
 |---|---|---|---|
