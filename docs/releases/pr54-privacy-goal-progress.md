@@ -1,6 +1,6 @@
 # PR54 privacy goal progress · 15 December 2026
 
-This addendum tracks the official 38-item acceptance matrix. The current count is **27/38 PASS (71.1%)**. Criteria 9 and 17 remain PARTIAL after the dashboard corrections, pending targeted acceptance on the protected Preview. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Earlier hosted browser checks were blocked and are excluded from hosted acceptance evidence. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **105 registrations** after the owner-approved retention, disclosure and hold-guard migrations; see the latest reconciliation below.
+This addendum tracks the official 38-item acceptance matrix. The current count is **29/38 PASS (76.3%)**. Criteria 9 and 17 are restored to PASS after accepted local technical regression evidence and Frank’s formal 46/46 desktop/mobile dashboard acceptance. Hosted automated browser access remained unavailable and is not claimed. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Earlier hosted browser checks were blocked and are excluded from hosted acceptance evidence. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **105 registrations** after the owner-approved retention, disclosure and hold-guard migrations; see the latest reconciliation below.
 
 New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e032269c9e3be3`.
 
@@ -14,7 +14,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 6 | Terms of Service | PARTIAL · temporary Staging draft; final legal text pending |
 | 7 | Community Guidelines | PARTIAL · temporary Staging draft; final legal text pending |
 | 8 | GDPR compliance | PENDING · owner/legal review and hosted workflows pending |
-| 9 | Processing transparency | PARTIAL · dossiers, deadlines, communications and audit pass; dashboard corrections are implemented and targeted Preview acceptance is pending |
+| 9 | Processing transparency | PASS · corrected filtered privacy counts, dossiers and navigation passed local regression and owner desktop/mobile acceptance |
 | 10 | Block users | PASS |
 | 11 | Unblock users | PASS |
 | 12 | Report users | PASS |
@@ -22,7 +22,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 14 | Report comments | PASS |
 | 15 | Respect blocking in messages and feeds | PASS |
 | 16 | Central moderation environment | PASS |
-| 17 | Reports overview | PARTIAL · moderation filter and count corrections are implemented and targeted Preview acceptance is pending |
+| 17 | Reports overview | PASS · corrected moderation status, category counts and navigation passed local regression and owner desktop/mobile acceptance |
 | 18 | Review reports | PASS |
 | 19 | Remove or hide content | PASS |
 | 20 | Suspend accounts | PASS · hosted same-token test previously accepted |
@@ -141,8 +141,8 @@ Criteria 3 and 24 remain PARTIAL. Shortest remaining work: implement and verify 
 
 | Criterion | Technical correction | Owner acceptance |
 |---|---|---|
-| 9 · Processing transparency | Privacy filters now drive all status, category and request-type counts, the matching list and pagination. All four categories and thirteen types are visible, with explicit zero counts. Navigation and dossier returns preserve the normalized search. | PARTIAL pending targeted desktop and mobile confirmation on the protected Preview. |
-| 17 · Reports overview | Community Moderation uses the same filter and count rules across all four statuses and six categories. Pagination, dossier returns and reset preserve the intended report scope. | PARTIAL pending targeted desktop and mobile confirmation on the protected Preview. |
+| 9 · Processing transparency | Privacy filters drive status, category and request-type counts, the matching list and pagination. Four categories and thirteen types remain visible, including zero counts. Navigation and dossier returns preserve normalized search. Local regression passed. | PASS · Frank confirmed desktop 14/14 and mobile 14/14 on 16 December 2026. |
+| 17 · Reports overview | Community Moderation uses consistent filter and count rules across four statuses and six categories. Pagination, dossier returns and reset preserve report scope. Local regression passed. | PASS · Frank confirmed desktop 7/7 and mobile 7/7 on 16 December 2026. |
 
 Both dashboards use exact server-side counts and deterministic 25-record pages. Each request uses one time reference for Overdue. Privacy date filters use Europe/Amsterdam day boundaries. All ten directly subordinate Super Admin pages link back to `/aluna-admin`.
 
@@ -150,7 +150,7 @@ The Staging read-only migration listing returned **105 registrations**, ending w
 
 ### Technical verification
 
-TypeScript, repository ESLint, production compilation and 15 targeted unit and security regression checks passed. ESLint reported 26 existing warnings and zero errors. The local browser regression passed with desktop and mobile viewports against a synthetic loopback Auth/PostgREST fixture. It exercised the dashboard and dossier access gates before private data reads, filter application, overlapping Overdue counts, category and type counts, pagination, dossier return after saving, reset, invalid filters and query failures. Hosted browser verification and Frank's desktop/mobile acceptance are pending.
+TypeScript, repository ESLint, production compilation and 15 targeted unit and security regression checks passed. ESLint reported 26 existing warnings and zero errors. The local browser regression passed with desktop and mobile viewports against a synthetic loopback Auth/PostgREST fixture. It exercised the dashboard and dossier access gates before private data reads, filter application, overlapping Overdue counts, category and type counts, pagination, dossier return after saving, reset, invalid filters and query failures. Hosted automated browser verification was unavailable in the Operator environment. Frank subsequently confirmed the targeted desktop/mobile acceptance; see final checkpoint below.
 
 ### Targeted desktop and mobile acceptance
 
@@ -167,4 +167,12 @@ The protected deployment `dpl_FKbcTBNB6t6eRB6ay3Yettv1w2x5` is READY at applicat
 
 Read-only SQL on authorized Staging `djqeobultuhpknunqgyc` found **105** migration registrations before and after the checks, with the same full ledger fingerprint `b62e6ab98b8e6b2dd80ca399f77156e1`; the first 104 retain fingerprint `8ea5e5a800425e2e607e66ab0f53742b`. Existing authorized synthetic identities have two privacy requests across two of the thirteen types, and seven moderation reports across all six categories. Their current status counts have no Under review or Overdue examples, and neither synthetic set exceeds the 25-row page size. These read-only aggregates establish the available fixture coverage, not dashboard rendering or filter correctness. No hosted record was created, modified or deleted. Prior local synthetic browser, unit, typecheck, lint and build evidence remains valid but is not relabeled hosted evidence.
 
-Criteria **9** and **17** remain **PARTIAL**; the official matrix remains **27/38 PASS (71.1%)**. Frank's targeted desktop/mobile acceptance of the corrected dashboards remains pending. Criteria 3 and 24 remain PARTIAL. Production was not accessed.
+At this earlier hosted-automation checkpoint, criteria **9** and **17** remained **PARTIAL** at **27/38 PASS (71.1%)**. Frank subsequently completed targeted desktop/mobile acceptance; see the final checkpoint below. Criteria 3 and 24 remain PARTIAL. Production was not accessed.
+
+## Final dashboard owner acceptance · 16 December 2026
+
+Frank formally confirmed **46/46** targeted functional checks on accepted application commit `d8c31cc29204c94819558a16bf8c456bcab767ac`: desktop **23/23**, mobile **23/23**. Super Admin navigation passed desktop **2/2** and mobile **2/2**; Privacy Dashboard passed **14/14** on each; Community Moderation passed **7/7** on each. This is owner functional evidence, separate from the previously passed local synthetic browser and regression tests. No new hosted automated browser pass is claimed; the Operator Cloud network blocked the exact deployment hostname before Vercel or the application responded.
+
+Source inspection found the return-link component on all ten directly subordinate pages. The accepted local browser suite tested the Privacy and Moderation return links, contextual dossier returns, four status filters, combined and invalid filters, accurate status/category/type counts including zeros and Overdue overlap, pagination beyond 25 synthetic records, reset, Amsterdam date boundaries, query errors, and access denial before private reads. TypeScript, repository ESLint, production compilation and 15 targeted unit/security checks passed in the development task. The Vercel deployment `dpl_FKbcTBNB6t6eRB6ay3Yettv1w2x5` was rechecked READY at the exact accepted application commit. Read-only Staging ledger verification remained **105** registrations with full fingerprint `b62e6ab98b8e6b2dd80ca399f77156e1`; no migration or hosted data mutation occurred.
+
+Criteria **9** and **17** are **PASS** on combined technical and owner evidence. Official progress is **29/38 PASS (76.3%)**. Criteria 3 and 24 remain PARTIAL; final legal, merge and Production release gates remain separate. Production was not accessed.
