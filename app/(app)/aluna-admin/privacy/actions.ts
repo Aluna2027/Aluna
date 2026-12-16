@@ -209,8 +209,8 @@ export async function manageSupplementaryDisclosure(context: string | undefined,
     return finish(error || !data ? 'error=disclosure' : 'status=revoked');
   }
 
-  let statusUrl: string;
-  try { statusUrl = new URL(`/privacy/status/${id}`, privacySiteOrigin()).toString(); }
+  let verificationUrl: string;
+  try { verificationUrl = new URL('/privacy/status', privacySiteOrigin()).toString(); }
   catch { return finish('error=origin'); }
 
   const existing = String(form.get('existing_response') ?? '');
@@ -227,7 +227,7 @@ export async function manageSupplementaryDisclosure(context: string | undefined,
   });
   if (error || typeof recipient !== 'string') return finish('error=disclosure');
   const notified = await sendPrivacyEmail(recipient, 'Your Aluna privacy supplement is available',
-    `Request ${id}. Verify your email through the secure status service, then enter this one-time code within 15 minutes.\n\n${statusUrl}\n\n${token}\n\nKeep this code private. For help, contact privacy@aluna.org.`,
+    `Request ${id}. Open the status-link form and enter this request ID and your email address. Follow the verification email, then enter the code below within 15 minutes.\n\n${verificationUrl}\n\n${token}\n\nKeep this code private. For help, contact privacy@aluna.org.`,
     `pr54-supplement-${hash}`);
   if (!notified) {
     await db.rpc('aluna_revoke_supplementary_disclosure', { p_request: id, p_admin: user.id, p_expected_hash: hash });
