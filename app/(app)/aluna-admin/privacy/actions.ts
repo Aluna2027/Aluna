@@ -37,7 +37,7 @@ export async function updatePrivacyRequest(context: string | undefined, form: Fo
       responseId = String(form.get('response_id') ?? '');
       if (!privacyIdPattern.test(responseId)) return finish('error=response');
       const { data, error: lookupError } = await db.from('aluna_privacy_responses')
-        .select('body,delivery_status').eq('id', responseId).eq('request_id', id).single();
+        .select('body,delivery_status').eq('id', responseId).eq('request_id', id).eq('kind','response').single();
       if (lookupError || !data) return finish('error=response');
       if (data.delivery_status === 'delivered' || data.delivery_status === 'email') return finish('status=saved');
       responseBody = data.body;
@@ -197,4 +197,78 @@ export async function recordDisclosureDecision(context: string | undefined, form
     p_outcome:outcome,p_channel:channel,p_response:response || null,
   });
   return finish(error || !data ? 'error=disclosure' : 'status=disclosure');
+}
+
+export async function manageSupplementaryDisclosure(context: string | undefined, form: FormData) {
+  const { user, db } = await requireAlunaSuperAdmin();
+  const id = String(form.get('id') ?? '');
+  if (!privacyIdPattern.test(id)) redirect('/aluna-admin/privacy?error=invalid');
+  const finish = (result: string) => redirect(dossierHref(`/aluna-admin/privacy/${id}`, context, result));
+  if (form.get('mode') === 'revoke') {
+    const { data, error } = await db.rpc('aluna_revoke_supplementary_disclosure', { p_request: id, p_admin: user.id });
+    return finish(error || !data ? 'error=disclosure' : 'status=revoked');
+  }
+
+  let statusUrl: string;
+  try { statusUrl = new URL(`/privacy/status/${id}`, privacySiteOrigin()).toString(); }
+  catch { return finish('error=origin'); }
+
+  const existing = String(form.get('existing_response') ?? '');
+  if (existing && !privacyIdPattern.test(existing)) return finish('error=disclosure');
+  const token = newToken();
+  const hash = tokenHash(token);
+  const { data: recipient, error } = await db.rpc('aluna_offer_supplementary_disclosure', {
+    p_request: id, p_admin: user.id, p_hash: hash,
+    p_body: String(form.get('supplement') ?? '').trim(),
+    p_scope: String(form.get('data_scope') ?? '').trim(),
+    p_redaction: String(form.get('redaction_decision') ?? '').trim(),
+    p_basis: String(form.get('legal_basis_assessment') ?? '').trim(),
+    p_existing_response: existing || null,
+  });
+  if (error || typeof recipient !== 'string') return finish('error=disclosure');
+  const notified = await sendPrivacyEmail(recipient, 'Your Aluna privacy supplement is available',
+    `Request ${id}. Verify your email through the secure status service, then enter this one-time code within 15 minutes.\n\n${statusUrl}\n\n${token}\n\nKeep this code private. For help, contact privacy@aluna.org.`,
+    `pr54-supplement-${hash}`);
+  if (!notified) {
+    await db.rpc('aluna_revoke_supplementary_disclosure', { p_request: id, p_admin: user.id, p_expected_hash: hash });
+  }
+  await db.from('aluna_privacy_request_events').insert({
+    request_id: id, actor_id: user.id, event_type: notified ? 'response_sent' : 'response_failed',
+    summary: notified ? 'Supplementary code notification accepted by email provider' : 'Supplementary code notification failed',
+  });
+  return finish(notified ? 'status=supplement' : 'error=notification');
+}
+
+export async function recordPrivacyException(context: string | undefined, form: FormData) {
+  const { user, db } = await requireAlunaSuperAdmin();
+  const id = String(form.get('id') ?? '');
+  if (!privacyIdPattern.test(id)) redirect('/aluna-admin/privacy?error=invalid');
+  const finish = (result: string) => redirect(dossierHref(`/aluna-admin/privacy/${id}`, context, result));
+  const amount = String(form.get('fee_cents') ?? '').trim();
+  if (amount && !/^\d{1,9}$/.test(amount)) return finish('error=disclosure');
+  const { error } = await db.rpc('aluna_record_privacy_exception', {
+    p_request: id, p_admin: user.id, p_kind: String(form.get('decision_kind') ?? ''),
+    p_scope: String(form.get('data_scope') ?? '').trim(),
+    p_basis: String(form.get('legal_basis_assessment') ?? '').trim(),
+    p_cost: amount ? Number(amount) : null,
+  });
+  return finish(error ? 'error=disclosure' : 'status=disclosure');
+}
+
+export async function transferDeletionStewardship(context: string | undefined, form: FormData) {
+  const { user, db } = await requireAlunaSuperAdmin();
+  const id = String(form.get('id') ?? '');
+  if (!privacyIdPattern.test(id)) redirect('/aluna-admin/privacy?error=invalid');
+  const finish = (result: string) => redirect(dossierHref(`/aluna-admin/privacy/${id}`, context, result));
+  const consent = String(form.get('consent') ?? '').trim();
+  const project = String(form.get('project') ?? '').trim();
+  const successor = String(form.get('successor') ?? '').trim();
+  const kind = String(form.get('project_kind') ?? '');
+  if (![consent,project,successor].every(value => privacyIdPattern.test(value)) ||
+      !['mesh','mission','campaign'].includes(kind)) return finish('error=stewardship');
+  const { data, error } = await db.rpc('aluna_transfer_deletion_stewardship', {
+    p_admin:user.id,p_deletion:id,p_consent:consent,p_kind:kind,p_project:project,p_successor:successor,
+  });
+  if (error) return finish('error=stewardship');
+  return finish(data === 'transferred' ? 'status=stewardship' : `error=${data}`);
 }

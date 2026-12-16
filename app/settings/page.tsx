@@ -5,7 +5,7 @@ import { Card } from '@/components/ui';
 import { Shell } from '@/components/shell';
 import { isOnboardingComplete, readOnboardingProfile } from '@/lib/onboarding';
 import { changeAccountEmail, changeAccountPassword, deleteAccount, setUserBlock } from '@/app/(app)/settings/actions';
-import { submitMemberPrivacyRequest } from '@/app/privacy/actions';
+import { submitMemberPrivacyRequest, submitProjectContinuityRequest } from '@/app/privacy/actions';
 import { acknowledgeCurrentPrivacy } from './privacy-actions';
 import { privacyRights, privacySupport, privacyExportScopes, privacyRequestLabel } from '@/lib/privacy';
 
@@ -49,7 +49,7 @@ export default async function Settings({ searchParams }: {
   const errors: Record<string,string> = {
     'delete-confirmation': 'Enter your current password and type DELETE to confirm.',
     'delete-reauthentication': 'Could not verify your identity. Confirm your password and any required verification.',
-    'delete-protected': 'Transfer protected roles or ownership before deletion.',
+    'delete-protected': 'This account has a protected responsibility. Submit a tracked request below so Aluna can review continuity and account closure.',
     'delete-failed': 'Could not complete account deletion. Contact Aluna for help.',
     email: 'Could not update your email.', password: 'Could not update your password.',
   };
@@ -75,8 +75,28 @@ export default async function Settings({ searchParams }: {
         <p className="mt-4">Contact <a className="text-gold" href="mailto:privacy@aluna.org">privacy@aluna.org</a>. You may complain directly to the Dutch <a className="text-gold" href="https://autoriteitpersoonsgegevens.nl/">Autoriteit Persoonsgegevens</a> or your competent data protection authority.</p>
         <h2 className="mt-5 text-xl">Request history</h2>{requestsResult.error && <p role="alert">History requires the pending Staging migration.</p>}{requests.length ? <ul className="space-y-3">{requests.map(row => <li key={row.id} className="rounded-lg border border-line p-3 text-sm"><strong>{privacyRequestLabel(row.request_type)}</strong> · {row.id.slice(0,8)}<br/>Submitted {new Date(row.submitted_at).toLocaleDateString('en-GB')} · Due {new Date(row.deadline_at).toLocaleDateString('en-GB')}<br/>Status: {row.status} · Identity: {row.verification_status}{row.public_response && <p className="mt-2 whitespace-pre-wrap border-t border-line pt-2">Response: {row.public_response}</p>}</li>)}</ul> : <p className="text-sm text-muted">No requests yet.</p>}<Link href="/privacy/status" className="mt-3 inline-block text-gold">Check a request made without signing in</Link></Card></div>
       <div id="data-portability"><Card title="6 · Data portability"><p className="mb-3">Request an on-demand export. Article 15 access and Article 20 portability have different legal scopes. Available formats: structured JSON and CSV. Sensitive delivery requires fresh authentication.</p>{privacyAvailable && <RequestForm type="portability" label="Request data export" scope/>}<h2 className="mt-5 text-xl">Export status and download history</h2>{requests.filter(row => row.request_type === 'portability' || row.request_type === 'access').map(row => <p key={row.id} className="text-sm">{row.id.slice(0,8)} · {row.status} · Scope: {row.export_scope.join(', ') || 'All eligible data'} · {row.download_consumed_at ? `Downloaded ${row.download_consumed_at}` : row.download_expires_at ? `Expires ${row.download_expires_at}` : 'No download prepared'}</p>)}{!requests.some(row => row.request_type === 'portability' || row.request_type === 'access') && <p className="text-sm text-muted">No export requests.</p>}</Card></div>
-      <div id="delete-account"><Card title="7 · Account deletion"><p>This permanently closes your account, signs you out on all devices and removes your personal profile and social content. You cannot undo it.</p><p className="mt-2">Shared organizations, Wi-Fi Mesh Communities, SDG Missions and Fundraising Campaigns remain. Financial, verification or audit records may be retained where law requires. Transfer protected responsibilities first.</p><p className="mt-2 text-sm">Deletion requests: {requests.filter(row => row.request_type === 'deletion').map(row => `${row.status} (${row.id.slice(0,8)})`).join(', ') || 'None'}. <Link href="/delete-account" className="text-gold">Public deletion route</Link></p>
+      <div id="delete-account"><Card title="7 · Account deletion"><p>This permanently closes your account, signs you out on all devices and removes your personal profile and social content. You cannot undo it.</p><p className="mt-2">Shared organizations, Wi-Fi Mesh Communities, SDG Missions and Fundraising Campaigns remain. Financial, verification or audit records may be retained where law requires. If a project or protected role blocks self-service, request an assisted review.</p><p className="mt-2 text-sm">Deletion requests: {requests.filter(row => row.request_type === 'deletion').map(row => `${row.status} (${row.id.slice(0,8)})`).join(', ') || 'None'}. <Link href="/delete-account" className="text-gold">Public deletion route</Link></p>
         <form action={deleteAccount} className="mt-4 space-y-4"><label className="block text-sm">Current password<input type="password" name="current_password" required maxLength={128} autoComplete="current-password" className={input}/></label><label className="block text-sm">Type DELETE to confirm<input name="confirmation" required pattern="DELETE" autoComplete="off" className={input}/></label><button className="rounded-xl border border-red-700 px-4 py-2 font-semibold text-red-300">Permanently delete account</button></form>
+        {privacyAvailable && <div className="mt-5 space-y-3">
+          {(['deletion','accept'] as const).map(mode => <details className="rounded-xl border border-line p-3" key={mode}>
+            <summary className="cursor-pointer font-semibold text-gold">{mode === 'deletion'
+              ? 'Request assisted account deletion' : 'Accept a project stewardship handover'}</summary>
+            <form action={submitProjectContinuityRequest} className="mt-3 space-y-3">
+              <input type="hidden" name="mode" value={mode}/>
+              <label className="block text-sm">Project type<select name="project_kind" className={input} required={mode === 'accept'}>
+                <option value="">Select a project type</option><option value="mesh">Wi-Fi Mesh Community</option>
+                <option value="mission">SDG Mission</option><option value="campaign">Fundraising Campaign</option>
+              </select></label>
+              <label className="block text-sm">Project ID<input name="project_id" className={input} maxLength={36} required={mode === 'accept'}/></label>
+              <label className="block text-sm">Incoming steward actor ID<input name="successor_actor_id" className={input} maxLength={36} required={mode === 'accept'}/></label>
+              {mode === 'deletion' && <label className="block text-sm">Details for Aluna<textarea name="details" maxLength={3600} className={input} placeholder="If no successor is available, describe the project or role requiring review."/></label>}
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirmed" value="yes" required/>
+                {mode === 'deletion' ? 'I request account closure and authorize the proposed operational handover if I entered a successor.'
+                  : 'I accept the operational role for the specified project. This authorization covers the platform role only.'}</label>
+              <button className={button}>{mode === 'deletion' ? 'Submit deletion request' : 'Submit stewardship authorization'}</button>
+            </form>
+          </details>)}
+        </div>}
       </Card></div>
     </div>
   </div>;

@@ -70,3 +70,29 @@ export async function requestPrivacyStatusLink(form: FormData) {
   }
   redirect('/privacy/status?status=sent');
 }
+
+export async function submitProjectContinuityRequest(form: FormData) {
+  const client = await createClient();
+  const { data: { user }, error } = await client.auth.getUser();
+  if (error || !user?.email) redirect('/login');
+
+  const accepting = form.get('mode') === 'accept';
+  const kind = String(form.get('project_kind') ?? '');
+  const project = String(form.get('project_id') ?? '').trim().toLowerCase();
+  const successor = String(form.get('successor_actor_id') ?? '').trim().toLowerCase();
+  const hasProject = Boolean(kind || project || successor);
+  const validProject = ['mesh','mission','campaign'].includes(kind)
+    && privacyIdPattern.test(project) && privacyIdPattern.test(successor);
+  if (form.get('confirmed') !== 'yes' || ((accepting || hasProject) && !validProject))
+    redirect('/settings?privacy_error=stewardship#delete-account');
+
+  const authorization = validProject ? `Stewardship authorization v1: ${kind} ${project} ${successor}` : '';
+  const notes = String(form.get('details') ?? '').trim().slice(0, 3600);
+  const details = accepting ? authorization : [authorization, notes].filter(Boolean).join('\n');
+  const id = await createPrivacyRequest({
+    type: accepting ? 'support' : 'deletion', email: user.email, userId: user.id, details,
+  });
+  redirect(id
+    ? `/settings?privacy_status=submitted&request=${id}#delete-account`
+    : '/settings?privacy_error=submit#delete-account');
+}
