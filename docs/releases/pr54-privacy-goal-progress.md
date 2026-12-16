@@ -1,6 +1,6 @@
 # PR54 privacy goal progress · 15 December 2026
 
-This addendum tracks the official 38-item acceptance matrix. The current count is **27/38 PASS (71.1%)**. Owner-reported filtering defects have reopened criteria 9 and 17 pending correction. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Automated browser checks were blocked and are not counted as executed. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **105 registrations** after the owner-approved retention, disclosure and hold-guard migrations; see the latest reconciliation below.
+This addendum tracks the official 38-item acceptance matrix. The current count is **27/38 PASS (71.1%)**. Criteria 9 and 17 remain PARTIAL after the dashboard corrections, pending targeted acceptance on the protected Preview. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Earlier hosted browser checks were blocked and are excluded from hosted acceptance evidence. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **105 registrations** after the owner-approved retention, disclosure and hold-guard migrations; see the latest reconciliation below.
 
 New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e032269c9e3be3`.
 
@@ -14,7 +14,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 6 | Terms of Service | PARTIAL · temporary Staging draft; final legal text pending |
 | 7 | Community Guidelines | PARTIAL · temporary Staging draft; final legal text pending |
 | 8 | GDPR compliance | PENDING · owner/legal review and hosted workflows pending |
-| 9 | Processing transparency | PARTIAL · dossiers, deadlines, communications and audit pass; owner-reported filtered privacy counts require correction |
+| 9 | Processing transparency | PARTIAL · dossiers, deadlines, communications and audit pass; dashboard corrections are implemented and targeted Preview acceptance is pending |
 | 10 | Block users | PASS |
 | 11 | Unblock users | PASS |
 | 12 | Report users | PASS |
@@ -22,7 +22,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 14 | Report comments | PASS |
 | 15 | Respect blocking in messages and feeds | PASS |
 | 16 | Central moderation environment | PASS |
-| 17 | Reports overview | PARTIAL · owner-reported moderation filter/count consistency requires correction |
+| 17 | Reports overview | PARTIAL · moderation filter and count corrections are implemented and targeted Preview acceptance is pending |
 | 18 | Review reports | PASS |
 | 19 | Remove or hide content | PASS |
 | 20 | Suspend accounts | PASS · hosted same-token test previously accepted |
@@ -136,3 +136,27 @@ Frank confirmed **22/22** targeted Data Retention & Protection checks: desktop *
 Owner-approved `20261215222000_pr54_retention_hold_race_guard.sql` (source commit `21921d9b748f4f85dd8104b8565eaf51de12880a`, SHA-256 `b6ca640a7a4cb57e9d8324d52f02f0e5055e7ea608b7dc9e2848012f56a97d82`) passed controlled Staging preflight and atomic registration. Ledger **104 → 105**. The first 104 registrations retained fingerprint `8ea5e5a800425e2e607e66ab0f53742b`; the registered SQL and installed function body match source. Service-role access remains and ordinary-role execution remains denied. Hosted disposable B14 and B15 concurrent delete-first and hold-first tests passed: the losing operation waited and failed, with consistent case/hold/audit state. All four disposable cases and their audit/hold rows were cleaned up. A subsequent rolled-back hosted synthetic test passed account closure with and without a hold, deferred scrub, reassessment, release and audit. No Production access or historical replay occurred.
 
 Criteria 3 and 24 remain PARTIAL. Shortest remaining work: implement and verify other retention categories and recurring expiry; obtain financial classification and legal basis decisions; prove genuine project/proof anonymization and shared-project continuity; verify provider and backup lifecycle; provide secure supplementary delivery to inactive requesters; and resolve vulnerable-community safeguards. Final legal and Production release gates remain separate.
+
+## Super Admin dashboard corrections
+
+| Criterion | Technical correction | Owner acceptance |
+|---|---|---|
+| 9 · Processing transparency | Privacy filters now drive all status, category and request-type counts, the matching list and pagination. All four categories and thirteen types are visible, with explicit zero counts. Navigation and dossier returns preserve the normalized search. | PARTIAL pending targeted desktop and mobile confirmation on the protected Preview. |
+| 17 · Reports overview | Community Moderation uses the same filter and count rules across all four statuses and six categories. Pagination, dossier returns and reset preserve the intended report scope. | PARTIAL pending targeted desktop and mobile confirmation on the protected Preview. |
+
+Both dashboards use exact server-side counts and deterministic 25-record pages. Each request uses one time reference for Overdue. Privacy date filters use Europe/Amsterdam day boundaries. All ten directly subordinate Super Admin pages link back to `/aluna-admin`.
+
+The Staging read-only migration listing returned **105 registrations**, ending with `20261215222000_pr54_retention_hold_race_guard.sql`. This dashboard correction changed only application, test and documentation files. Production and hosted database writes were outside the task scope.
+
+### Technical verification
+
+TypeScript, repository ESLint, production compilation and 15 targeted unit and security regression checks passed. ESLint reported 26 existing warnings and zero errors. The local browser regression passed with desktop and mobile viewports against a synthetic loopback Auth/PostgREST fixture. It exercised the dashboard and dossier access gates before private data reads, filter application, overlapping Overdue counts, category and type counts, pagination, dossier return after saving, reset, invalid filters and query failures. Hosted browser verification and Frank's desktop/mobile acceptance are pending.
+
+### Targeted desktop and mobile acceptance
+
+1. Open each of the ten directly subordinate pages and confirm **← Aluna Admin** returns to the administration home. From a filtered privacy or moderation dossier, use its contextual return link and confirm the same filters and page reappear.
+2. On Privacy Dashboard, select New, Under review, Completed and Overdue. Confirm that the gold border and Processing status agree. Click the selected card again and check that only its status clears. Select a status from the form and apply it to check the reverse direction.
+3. Filter Privacy Dashboard by a known fixture email plus another field. The status cards should reflect that context even when a status is selected. Compare all four category totals with their request-type counts and verify that zero-count types stay visible. Overdue can overlap open statuses.
+4. Use View all, category and request-type links, then refresh and use browser Back and Forward. Verify that compatible filters persist. Use Reset filters and check that all fields, the highlight and page number reset.
+5. On Community Moderation, combine a category and status. Check the six category counts, the four status counts, both completed outcomes and the Overdue overlap. Toggle the selected card and reset the form.
+6. Where the fixture set exceeds 25 matching records, move to page 2 and back on each dashboard. Verify stable totals and no repeated or skipped records.

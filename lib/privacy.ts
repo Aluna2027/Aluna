@@ -78,3 +78,10 @@ export function privacyCsv(payload: Record<string, unknown>) {
   }
   return lines.join('\r\n') + '\r\n';
 }
+
+export const privacyIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function normalizePrivacyEmail(value: string) {
+  const email = value.trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254 ? email : null;
+}

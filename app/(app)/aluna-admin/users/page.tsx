@@ -1,3 +1,4 @@
+import { AdminReturnLink } from '@/components/admin-dashboard';
 import { uuidPattern } from '@/lib/community-safety';
 import Link from 'next/link';
 import {moderateAlunaUser} from './actions';
@@ -30,7 +31,7 @@ export default async function AdminUsers({searchParams}:{searchParams:Promise<{q
  const bans=new Map(authRows.map(x=>[x.id,Boolean(x.result.data.user?.banned_until&&new Date(x.result.data.user.banned_until).getTime()>Date.now())]));
  const blocked=Boolean(error||membersError||adminsError||orgError||deletedResult.error||authRows.some(x=>x.result.error));
  return <div className="space-y-5">
-  <header><Link href="/aluna-admin" className="text-sm text-gold">← Aluna Administration</Link><h1 className="mt-3 text-3xl font-bold">User Profiles</h1><p className="text-muted">Account lookup, onboarding, organization memberships and Aluna access roles. Suspension and reactivation require an audited Super Admin action.</p></header>
+  <header><AdminReturnLink/><h1 className="mt-3 text-3xl font-bold">User Profiles</h1><p className="text-muted">Account lookup, onboarding, organization memberships and Aluna access roles. Suspension and reactivation require an audited Super Admin action.</p></header>
   {params.status&&<p role="status" className="text-gold">Moderation action completed: {params.status}.</p>}{params.error&&<p role="alert" className="text-red-300">Moderation failed: {params.error}.</p>}
   <Card title="Find user profiles"><form action="/aluna-admin/users" className="flex flex-wrap gap-3"><input aria-label="Search users" name="q" defaultValue={q} maxLength={80} placeholder="Name or display name" className="min-w-0 flex-1 rounded-xl border border-line bg-panel-raised p-3"/><button type="submit" className="rounded-xl bg-gold px-5 font-semibold text-navy">Search</button></form></Card>
   {blocked?<p role="alert" className="rounded-xl border border-red-700 p-3 text-red-300">The requested profile or membership records could not be loaded. No account actions are available.</p>:<>

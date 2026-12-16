@@ -1,3 +1,4 @@
+import { AdminReturnLink } from '@/components/admin-dashboard';
 import Link from 'next/link';
 import { Card } from '@/components/ui';
 import { ConfirmSubmitButton } from '@/components/confirm-submit-button';
@@ -54,7 +55,7 @@ export default async function DataRetention({ searchParams }: {
   const pageHref = (next:number) => `/aluna-admin/data-retention?${new URLSearchParams([...filters.entries(),['page',String(next)]])}`;
 
   return <div className="space-y-6">
-    <header><p className="deck-label">ALUNA · RESTRICTED</p><Link className="text-sm text-gold" href="/aluna-admin">← Aluna Administration</Link><h1 className="mt-2 text-4xl">Data Retention &amp; Protection</h1><p className="mt-2 text-muted">Approved policy, case review, holds and minimal audit. Super Admin only.</p></header>
+    <header><AdminReturnLink/><h1 className="mt-2 text-4xl">Data Retention &amp; Protection</h1><p className="mt-2 text-muted">Approved policy, case review, holds and minimal audit. Super Admin only.</p></header>
     {params.status && <p role="status" className="rounded-xl border border-gold p-3 text-gold">Hold action completed: {params.status}</p>}
     {params.error && <p role="alert" className="rounded-xl border border-red-700 p-3 text-red-300">Hold action failed ({params.error}); no result was confirmed.</p>}
     {!ready && <p role="alert" className="rounded-xl border border-line p-3">Retention management awaits its separately approved Staging migration. No review or hold action is available yet.</p>}

@@ -1,3 +1,4 @@
+import { AdminReturnLink } from '@/components/admin-dashboard';
 import Link from 'next/link';
 import {Card} from '@/components/ui';
 import {requireAlunaSuperAdmin,adminSearch} from '@/lib/aluna-admin';
@@ -11,7 +12,7 @@ export default async function OrganizationAdmins({searchParams}:{searchParams:Pr
  if(q)query=query.ilike('name',`%${q}%`);
  const {data:results,error}=await query;
  return <div className="space-y-6">
- <header><Link href="/aluna-admin" className="text-sm text-gold">← Aluna Administration</Link><h1 className="mt-3 text-3xl font-bold">Organization Admins</h1>
+ <header><AdminReturnLink/><h1 className="mt-3 text-3xl font-bold">Organization Admins</h1>
  <p className="mt-2 text-muted">Select an organization to view and manage its existing membership roles. The final administrator is protected.</p></header>
  {status&&<p role="status" className="rounded-xl border border-gold p-3 text-gold">Organization role updated.</p>}
  {actionError&&<p role="alert" className="rounded-xl border border-red-700 p-3 text-red-300">The role change was not completed. Check permissions, membership and last-administrator protection.{diagnosticCode&&<> Diagnostic code: <code className="font-mono">{diagnosticCode}</code>.</>}</p>}

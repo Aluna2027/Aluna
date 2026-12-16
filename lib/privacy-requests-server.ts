@@ -1,9 +1,9 @@
 import 'server-only';
 import { adminDb, newToken, tokenHash } from '@/lib/org-access';
-import { privacyRequestTypes, normalizeExportScope } from '@/lib/privacy';
+import { privacyRequestTypes, normalizeExportScope, normalizePrivacyEmail, privacyIdPattern } from '@/lib/privacy';
 import { privacySiteOrigin, sendPrivacyEmail } from '@/lib/privacy-email';
 
-export const privacyIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export { normalizePrivacyEmail, privacyIdPattern } from '@/lib/privacy';
 export const privacyTokenPattern = /^[0-9a-f]{64}$/i;
 
 export type NewPrivacyRequest = {
@@ -15,11 +15,6 @@ export type NewPrivacyRequest = {
   userId?: string;
   parentId?: string;
 };
-
-export function normalizePrivacyEmail(value: string) {
-  const email = value.trim().toLowerCase();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254 ? email : null;
-}
 
 export async function privacyRequestsAvailable() {
   try {
