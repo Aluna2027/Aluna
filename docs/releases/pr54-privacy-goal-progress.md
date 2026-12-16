@@ -1,6 +1,6 @@
 # PR54 privacy goal progress · 15 December 2026
 
-This addendum tracks the official 38-item acceptance matrix. The current count is **29/38 PASS (76.3%)**. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Automated browser checks were blocked and are not counted as executed. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **104 registrations** after the two owner-approved retention and disclosure migrations; see the latest reconciliation below.
+This addendum tracks the official 38-item acceptance matrix. The current count is **27/38 PASS (71.1%)**. Owner-reported filtering defects have reopened criteria 9 and 17 pending correction. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Automated browser checks were blocked and are not counted as executed. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **105 registrations** after the owner-approved retention, disclosure and hold-guard migrations; see the latest reconciliation below.
 
 New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e032269c9e3be3`.
 
@@ -14,7 +14,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 6 | Terms of Service | PARTIAL · temporary Staging draft; final legal text pending |
 | 7 | Community Guidelines | PARTIAL · temporary Staging draft; final legal text pending |
 | 8 | GDPR compliance | PENDING · owner/legal review and hosted workflows pending |
-| 9 | Processing transparency | PASS · thirteen types, dossiers, deadlines, communications, audit, owner UI acceptance and full-name fix |
+| 9 | Processing transparency | PARTIAL · dossiers, deadlines, communications and audit pass; owner-reported filtered privacy counts require correction |
 | 10 | Block users | PASS |
 | 11 | Unblock users | PASS |
 | 12 | Report users | PASS |
@@ -22,7 +22,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 14 | Report comments | PASS |
 | 15 | Respect blocking in messages and feeds | PASS |
 | 16 | Central moderation environment | PASS |
-| 17 | Reports overview | PASS |
+| 17 | Reports overview | PARTIAL · owner-reported moderation filter/count consistency requires correction |
 | 18 | Review reports | PASS |
 | 19 | Remove or hide content | PASS |
 | 20 | Suspend accounts | PASS · hosted same-token test previously accepted |
@@ -31,8 +31,8 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 23 | Supabase RLS checks | PASS · existing evidence; new privacy RLS passed isolated local test |
 | 24 | Personal data protection | PARTIAL · owner approved P01–P20; hosted isolation/export checks passed, but field-level Article 15/20 review, redaction decisions and inactive-account secure delivery remain incomplete |
 | 25 | Abuse prevention | PASS · intentional reporting, deduplication, delivery retries, honeypot, validation and denials; distributed automation remains a documented Production risk |
-| 26 | Migration register verification | PASS · 104 registrations, previous 102 preserved |
-| 27 | GitHub and Supabase alignment | PASS · all 21 PR54 registrations byte-match GitHub in the accepted Issue44 scope; older historical equivalence remains limited |
+| 26 | Migration register verification | PASS · 105 registrations, previous 104 preserved |
+| 27 | GitHub and Supabase alignment | PASS · all 22 PR54 registrations byte-match GitHub in the accepted Issue44 scope; older historical equivalence remains limited |
 | 28 | No historical migration replay | PASS · new migration is forward-only |
 | 29 | Staging development and testing workflow | PASS · existing Preview evidence |
 | 30 | Automated tests | PASS · existing suite and targeted new local tests |
@@ -43,7 +43,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 35 | Final GO / NO-GO | NO-GO · final legal and separately authorized release decisions pending |
 | 36 | Merge after GO 4 | DEFERRED |
 | 37 | Vercel Production verification | DEFERRED · separate release only |
-| 38 | Migration register update | PASS · all 21 PR54 Staging migrations registered |
+| 38 | Migration register update | PASS · all 22 PR54 Staging migrations registered |
 
 ## Six Phase 3 components
 
@@ -128,3 +128,11 @@ On authorized Staging `djqeobultuhpknunqgyc`, approved source commit `3e4efd3d10
 Hosted disposable synthetic transactions, rolled back after assertion, passed B14/B15 completed-case expiry review, service-only policy reads and ordinary-role denial, Super Admin hold creation/review/release, direct deletion denial while held, account closure with held evidence and unheld scrub, deferred scrub on release, minimal audit, disclosure decision bound to an existing delivered response, impersonation denial, cross-request response denial and existing private message/notification delivery. Post-rollback checks found no new synthetic fixture or case rows. No real user was used. This is sequential hosted evidence, not a hosted concurrency PASS.
 
 A race remains in the installed hold RPC: it checks case existence without a row lock before inserting the hold. A concurrent direct DELETE could leave an orphan hold. The smallest forward-only correction is `20261215222000_pr54_retention_hold_race_guard.sql`; local PostgreSQL tests, including competing transactions, pass. **It has not been applied to Staging and requires separate exact owner GO.** Do not treat the hosted hold guarantee as complete until that correction and hosted retest. Criteria 3 and 24 remain PARTIAL; official progress remains **29/38 PASS (76.3%)**. No cleanup, scheduled deletion, Production access or merge occurred.
+
+## Owner acceptance and hold guard · latest checkpoint
+
+Frank confirmed **22/22** targeted Data Retention & Protection checks: desktop **11/11**, mobile **11/11**. This is owner acceptance, not automated browser evidence. Later owner-reported Privacy Dashboard and Community Moderation filtering/navigation defects are separate targeted failures; unaffected accepted checks need no repetition. Because the current privacy counts and moderation overview contradict criteria 9 and 17, those two criteria move from PASS to PARTIAL. The official matrix is **27/38 PASS (71.1%)** pending application corrections and targeted acceptance.
+
+Owner-approved `20261215222000_pr54_retention_hold_race_guard.sql` (source commit `21921d9b748f4f85dd8104b8565eaf51de12880a`, SHA-256 `b6ca640a7a4cb57e9d8324d52f02f0e5055e7ea608b7dc9e2848012f56a97d82`) passed controlled Staging preflight and atomic registration. Ledger **104 → 105**. The first 104 registrations retained fingerprint `8ea5e5a800425e2e607e66ab0f53742b`; the registered SQL and installed function body match source. Service-role access remains and ordinary-role execution remains denied. Hosted disposable B14 and B15 concurrent delete-first and hold-first tests passed: the losing operation waited and failed, with consistent case/hold/audit state. All four disposable cases and their audit/hold rows were cleaned up. A subsequent rolled-back hosted synthetic test passed account closure with and without a hold, deferred scrub, reassessment, release and audit. No Production access or historical replay occurred.
+
+Criteria 3 and 24 remain PARTIAL. Shortest remaining work: implement and verify other retention categories and recurring expiry; obtain financial classification and legal basis decisions; prove genuine project/proof anonymization and shared-project continuity; verify provider and backup lifecycle; provide secure supplementary delivery to inactive requesters; and resolve vulnerable-community safeguards. Final legal and Production release gates remain separate.
