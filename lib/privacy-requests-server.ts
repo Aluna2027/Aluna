@@ -1,3 +1,4 @@
+import { privacyMailboxFingerprint } from '@/lib/privacy-status-proof';
 import 'server-only';
 import { adminDb, newToken, tokenHash } from '@/lib/org-access';
 import { privacyRequestTypes, normalizeExportScope, normalizePrivacyEmail, privacyIdPattern } from '@/lib/privacy';
@@ -55,12 +56,15 @@ export async function createPrivacyRequest(input: NewPrivacyRequest) {
 export async function sendPrivacyVerification(requestId: string, email: string) {
   const token = newToken();
   const db = adminDb();
-  const { error } = await db.from('aluna_privacy_verification_tokens').insert({
-    token_hash: tokenHash(token),
-    request_id: requestId,
-    expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+  const values = { token_hash: tokenHash(token), request_id: requestId,
+    expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString() };
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const result = await db.from('aluna_privacy_verification_tokens').insert({
+    ...values, mailbox_fingerprint: secret ? privacyMailboxFingerprint(email, secret) : null,
   });
-  if (error) return false;
+  if (['PGRST204','42703'].includes(result.error?.code ?? '')) {
+    if ((await db.from('aluna_privacy_verification_tokens').insert(values)).error) return false;
+  } else if (result.error) return false;
   let link: string;
   try { link = new URL(`/privacy/verify/${token}`, privacySiteOrigin()).toString(); }
   catch { return false; }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { samePrivacyDownloadOrigin } from '@/lib/privacy-download-origin';
 import { adminDb, tokenHash } from '@/lib/org-access';
 import { privacyIdPattern, privacyTokenPattern } from '@/lib/privacy-requests-server';
 import { privacyStatusCookie, verifyPrivacyStatusProof } from '@/lib/privacy-status-proof';
@@ -9,18 +10,6 @@ const privateHeaders = {
   'X-Content-Type-Options': 'nosniff',
 };
 
-function sameBrowserOrigin(request: NextRequest) {
-  const origin = request.headers.get('origin');
-  try {
-    const url = new URL(origin ?? '');
-    const protocolAllowed = url.protocol === 'https:' ||
-      (url.protocol === 'http:' && ['localhost','127.0.0.1'].includes(url.hostname));
-    return protocolAllowed && url.origin === origin && url.host === request.headers.get('host');
-  } catch {
-    return false;
-  }
-}
-
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const deny = () => new NextResponse(
@@ -28,7 +17,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     { status: 403, headers: privateHeaders },
   );
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!secret || !privacyIdPattern.test(id) || !sameBrowserOrigin(request) ||
+  if (!secret || !privacyIdPattern.test(id) || !samePrivacyDownloadOrigin(request) ||
       !verifyPrivacyStatusProof(request.cookies.get(privacyStatusCookie)?.value, id, secret)) return deny();
   const formType = request.headers.get('content-type');
   if (formType !== 'application/x-www-form-urlencoded') return deny();

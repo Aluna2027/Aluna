@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createPrivacyRequest, sendPrivacyVerification, privacyIdPattern, privacyTokenPattern, normalizePrivacyEmail } from '@/lib/privacy-requests-server';
 import { adminDb, tokenHash } from '@/lib/org-access';
 import { privacyRequestTypes } from '@/lib/privacy';
-import { issuePrivacyStatusProof, privacyStatusCookie } from '@/lib/privacy-status-proof';
+import { issuePrivacyStatusProof, privacyMailboxFingerprint, privacyStatusCookie } from '@/lib/privacy-status-proof';
 
 const genericConfirmation = '/privacy/request?status=received';
 
@@ -44,10 +44,18 @@ export async function submitMemberPrivacyRequest(form: FormData) {
 export async function verifyPrivacyEmail(form: FormData) {
   const token = String(form.get('token') ?? '');
   if (!privacyTokenPattern.test(token)) redirect('/privacy/request?error=verification');
-  const { data, error } = await adminDb().rpc('aluna_consume_privacy_verification', { p_hash: tokenHash(token) });
+  const db = adminDb();
+  const hash = tokenHash(token);
+  const { data: proof } = await db.from('aluna_privacy_verification_tokens').select('mailbox_fingerprint')
+    .eq('token_hash',hash).maybeSingle();
+  const { data, error } = await db.rpc('aluna_consume_privacy_verification', { p_hash: hash });
   if (data && !error && privacyIdPattern.test(data)) {
     const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (secret) (await cookies()).set(privacyStatusCookie, issuePrivacyStatusProof(data, secret), {
+    const { data: dossier } = proof?.mailbox_fingerprint && secret
+      ? await db.from('aluna_privacy_requests').select('requester_email').eq('id',data).maybeSingle() : { data: null };
+    const mailbox = dossier?.requester_email && secret ? privacyMailboxFingerprint(dossier.requester_email,secret) : undefined;
+    if (secret) (await cookies()).set(privacyStatusCookie, issuePrivacyStatusProof(data, secret, undefined,
+      mailbox === proof?.mailbox_fingerprint ? mailbox : undefined), {
       httpOnly: true, secure: process.env.VERCEL_ENV === 'preview' || process.env.VERCEL_ENV === 'production',
       sameSite: 'lax', path: '/privacy/status', maxAge: 15 * 60,
     });

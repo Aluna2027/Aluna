@@ -1,3 +1,4 @@
+import { DossierLegalHold } from '@/components/dossier-legal-hold';
 import Link from 'next/link';
 import { dashboardReturnHref } from '@/lib/admin-dashboard';
 import { notFound } from 'next/navigation';
@@ -10,7 +11,7 @@ const input = 'mt-1 w-full rounded-xl border border-line bg-input p-3';
 const button = 'rounded-xl border border-gold px-4 py-2 text-gold';
 export default async function ModerationCase({ params, searchParams }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ status?: string; error?: string; context?: string }>;
+  searchParams: Promise<{ status?: string; error?: string; context?: string; hold_status?: string; hold_error?: string }>;
 }) {
   const { id } = await params;
   if (!uuidPattern.test(id)) notFound();
@@ -24,7 +25,8 @@ export default async function ModerationCase({ params, searchParams }: {
     db.from('aluna_moderation_policy').select('treatment_days').eq('singleton', true).maybeSingle(),
     db.from('aluna_moderation_extensions').select('*').eq('report_id',id).order('created_at'),
   ]);
-  const { status, error, context: rawContext } = await searchParams;
+  const holdFeedback = await searchParams;
+  const { status, error, context: rawContext } = holdFeedback;
   const context = typeof rawContext === 'string' ? rawContext : undefined;
   const returnHref = dashboardReturnHref('/aluna-admin/moderation', context);
   const updateDossier = updateModerationDossier.bind(null, context);
@@ -63,6 +65,7 @@ export default async function ModerationCase({ params, searchParams }: {
     </dl>
     {actions.length > 0 && <form action={reviewCommunityReport.bind(null, id, context)} className="mt-4 space-y-3"><select name="decision" required defaultValue="" className={input}><option value="" disabled>Choose moderation decision</option>{actions.map(([key,label]) => <option value={key} key={key}>{label}</option>)}</select><textarea name="reason" required minLength={8} maxLength={500} className={input} placeholder="Decision reason"/><button className={button}>Save decision</button></form>}
     </Card>
+    <DossierLegalHold policy="B15" record={id} context={context} status={holdFeedback.hold_status} error={holdFeedback.hold_error}/>
     <Card title="Assignment"><form action={updateDossier}><input type="hidden" name="id" value={id}/><input type="hidden" name="mode" value="assign"/><select name="assigned_admin" defaultValue={report.assigned_admin || ''} className={input}><option value="">Unassigned</option>{adminIds.map(adminId => <option key={adminId} value={adminId}>{adminId === user.id ? `Assign to me — ${name(adminId)}` : name(adminId)}</option>)}</select><button className={button}>Save assignment</button></form></Card>
     <Card title="Processing status"><form action={updateDossier}><input type="hidden" name="id" value={id}/><input type="hidden" name="mode" value="status"/><select name="processing_status" defaultValue={report.status} className={input}><option value="pending">New</option><option value="under_review">Under review</option><option value="resolved">Completed · resolved</option></select><textarea name="reason" required minLength={8} maxLength={500} className={input} placeholder="Reason for status change"/><button className={button}>Update status</button></form></Card>
     <Card title="Deadline extension"><p>Current deadline: {report.deadline_at ? amsterdamTime(report.deadline_at) : 'Not set'}. Treatment policy: {policyResult.data?.treatment_days ? `${policyResult.data.treatment_days} days` : 'Awaiting owner approval'}.</p><p>Previous reason: {report.extension_reason || 'None'}</p><p>Notification: {report.extension_notified_at ? amsterdamTime(report.extension_notified_at) : 'Not sent'}</p>{policyResult.data?.treatment_days && report.reporter_id && ['pending','under_review'].includes(report.status) && <form action={updateDossier} className="space-y-3"><input type="hidden" name="id" value={id}/><input type="hidden" name="mode" value="extension"/><label>Additional days<input type="number" name="extra_days" min="1" max={policyResult.data.treatment_days} required className={input}/></label><label>Reason communicated to reporter<textarea name="reason" required minLength={10} maxLength={500} className={input}/></label><button className={button}>Save, notify and extend</button></form>}<ol>{extensionResult.data?.map(extension => <li key={extension.id} className="border-b border-line py-2">{amsterdamTime(extension.created_at)} · {extension.reason} · Proposed {amsterdamTime(extension.proposed_deadline)} · {extension.notified_at ? `Notified ${amsterdamTime(extension.notified_at)}` : 'Delivery pending'}{!extension.notified_at && <form action={updateDossier}><input type="hidden" name="id" value={id}/><input type="hidden" name="mode" value="retry_extension"/><input type="hidden" name="response_id" value={extension.response_id}/><button className={button}>Retry delivery</button></form>}</li>)}</ol></Card>

@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { setTimeout as delay } from 'node:timers/promises';
-import { issuePrivacyStatusProof, privacyStatusCookie } from '../../lib/privacy-status-proof.ts';
+import { issuePrivacyStatusProof, privacyMailboxFingerprint, privacyStatusCookie } from '../../lib/privacy-status-proof.ts';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const origin = 'http://127.0.0.1:43692';
@@ -38,12 +38,24 @@ const rows = {
   aluna_retention_policies: [{ code: 'B22', category: 'Privacy credentials', retention_rule: 'Until expiry',
     start_event: 'Issue', exception_rule: 'None', enforcement: 'Bounded preview', implementation_status: 'partial' }],
   aluna_privacy_requests: [request],
+  aluna_media_cleanup_queue: [{ account_id:other, pending_objects:1, queued_at:date, last_attempt_at:date,
+    processing:false, failed_objects:1, review_objects:0, protected_objects:0, retry_count:1, failure_category:'storage_error' }],
+  aluna_privacy_original_grants: [{ request_id:external, expires_at:expires, consumed_at:null }],
+
 };
 const code = 'a'.repeat(64);
 const expectedHash = createHash('sha256').update(code).digest('hex');
 let available = true;
 let consumeCount = 0;
 let readFailure = false;
+let reviewFailure = false;
+let reviewedBody = 'Synthetic personal record';
+let originalUsed = false;
+let originalChecks = 0;
+let storageChecks = 0;
+const fixtureETag = '9'.repeat(32);
+const fixturePath = `${admin}/${other}/fixture.pdf`;
+const categories = ['account','posts','messages','mesh','missions','fundraising','proofs','legal','moderation','organizations','security'];
 function json(res, body) {
   res.setHeader('content-type', 'application/json');
   res.end(JSON.stringify(body));
@@ -67,9 +79,55 @@ const stub = createServer(async (req, res) => {
     if (!isAdmin) res.statusCode = 401;
     return json(res, isAdmin ? { id: admin, email: 'admin@example.test', app_metadata: {}, user_metadata: {} } : {});
   }
+  if (url.pathname.startsWith('/storage/v1/object/')) {
+    storageChecks++;
+    if (url.pathname !== '/storage/v1/object/post-media/'+fixturePath || req.headers['if-match'] !== `"${fixtureETag}"`) {
+      res.statusCode = 404;
+      return res.end();
+    }
+    res.setHeader('etag', `"${fixtureETag}"`);
+    return res.end('%PDF-synthetic-original');
+  }
+  if (url.pathname === '/rest/v1/aluna_privacy_request_events' && req.method === 'POST') {
+    for await (const chunk of req) void chunk;
+    res.statusCode = 201;
+    return res.end();
+  }
   if (url.pathname.startsWith('/rest/v1/rpc/')) {
     if (resource === 'is_aluna_super_admin') return json(res, isAdmin);
     if (resource === 'aluna_has_pending_legal_acceptance') return json(res, false);
+    if (resource === 'aluna_read_personal_data_review' || resource === 'aluna_authorize_original_download') {
+      assert.equal(authorization,`Bearer ${service}`);
+      let input = '';
+      for await (const chunk of req) input += chunk;
+      const body = JSON.parse(input);
+      if (resource === 'aluna_authorize_original_download') {
+        originalChecks++;
+        if (originalUsed || body.p_request !== external || body.p_hash !== expectedHash ||
+          body.p_mailbox !== request.requester_email || body.p_user !== null) return json(res,[]);
+        if (body.p_consume) originalUsed = true;
+        return json(res,[{ bucket:'post-media',path:fixturePath,etag:fixtureETag }]);
+      }
+      if (reviewFailure) {
+        res.statusCode = 500;
+        return json(res,{ message:'Synthetic failed source' });
+      }
+      assert.equal(body.p_admin,admin);
+      assert.equal(body.p_request,external);
+      const sources = categories.map((category, index) => ({ id:index+1,category,label:index === 0 ? 'Profile' : category,
+        classification:'supplied',count:index===0 ? 1052 : index===10 ? null : 0,
+        records:body.p_source ? [{ body:reviewedBody, email:'private@example.test', _review_version:'fixture-v1' }] : null }));
+      return json(res,{ identity:'account',kind:'access',version:['fixture-request'],sources:body.p_source ? [sources[body.p_source-1]] : sources });
+    }
+    if (['aluna_dispose_expired_privacy_credentials','aluna_clear_expired_original_grants','aluna_preview_unconfirmed_cleanup'].includes(resource)) {
+      let input = '';
+      for await (const chunk of req) input += chunk;
+      const body = JSON.parse(input);
+      assert.equal(body.p_admin,admin);
+      if (resource === 'aluna_preview_unconfirmed_cleanup') return json(res,[]);
+      assert.equal(body.p_preview,true);
+      return json(res,resource === 'aluna_clear_expired_original_grants' ? 0 : { verification_tokens:0,download_digests:0 });
+    }
     if (resource === 'aluna_consume_supplementary_disclosure') {
       assert.equal(authorization, `Bearer ${service}`);
       consumeCount++;
@@ -104,7 +162,8 @@ stub.listen(Number(new URL(api).port), '127.0.0.1');
 await once(stub, 'listening');
 const next = spawn(process.execPath, ['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','43692'], {
   env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: api, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'dashboard-local-anon',
-    SUPABASE_SERVICE_ROLE_KEY: service, ALUNA_SITE_URL: origin, VERCEL_ENV: '' },
+    SUPABASE_SERVICE_ROLE_KEY: service, ALUNA_SITE_URL: origin, VERCEL_ENV: '',
+    ALUNA_RETENTION_CRON_SECRET:'local-synthetic-operator',ALUNA_RETENTION_OPERATOR_ID:admin,ALUNA_RETENTION_EXECUTION_ENABLED:'false' },
   stdio: 'inherit',
 });
 let browser;
@@ -116,12 +175,20 @@ try {
   }
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium', args: ['--no-sandbox'] });
   const guest = await browser.newContext();
+  const cron = origin+'/api/cron/retention';
+  assert.equal((await guest.request.post(cron)).status(),401);
+  const credentials = { headers:{authorization:'Bearer local-synthetic-operator'} };
+  assert.equal((await guest.request.post(cron+'?mode=execute',credentials)).status(),409);
+  const dryRun = await guest.request.post(cron,credentials);
+  assert.equal(dryRun.status(),200);
+  assert.equal((await dryRun.json()).mode,'dry-run');
   const downloadPath = `/privacy/status/${external}/download`;
   const submit = (context, target=downloadPath, token=code) => context.request.post(origin+target,
     { headers: { origin }, form: { code: token } });
   assert.equal((await submit(guest)).status(), 403);
   assert.equal(consumeCount, 0);
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    reviewedBody = 'Synthetic personal record';
     const context = await browser.newContext({ viewport, acceptDownloads: true });
     const page = await context.newPage();
     await context.addCookies([{
@@ -132,10 +199,13 @@ try {
     await page.goto(origin+'/aluna-admin/data-retention');
     await page.getByRole('heading', { name: 'Data Retention & Protection' }).waitFor();
     await page.getByText('28 matching entries · page 1', { exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Failed Operations & Media Cleanup' }).waitFor();
+    await page.getByRole('button', { name:'Retry cleanup' }).waitFor();
+
     await page.getByRole('combobox', { name:'Category' }).selectOption('B22');
     await page.getByRole('button', { name:'Apply filters' }).click();
     await page.getByText('27 matching entries · page 1', { exact: true }).waitFor();
-    await page.getByRole('link',{ name:'Next' }).click();
+    await page.getByRole('navigation',{name:'Retention pages'}).getByRole('link',{ name:'Next' }).click();
     await page.getByText('27 matching entries · page 2', { exact:true }).waitFor();
     await page.goto(origin+'/aluna-admin/data-retention?policy=B03&state=active_hold');
     await page.getByText('No retention records match these filters.').waitFor();
@@ -147,6 +217,28 @@ try {
 
     await page.goto(`${origin}/aluna-admin/privacy/${external}`);
     await page.getByRole('heading',{ name:'Secure supplementary download' }).waitFor();
+    const personal = page.locator('#personal-data-review');
+    await personal.getByRole('button',{name:'Retrieve personal data'}).click();
+    await personal.getByText('Account & Profile · 1052 matching').click();
+    await personal.getByRole('button',{name:'Review records'}).click();
+    await personal.getByText(reviewedBody,{exact:true}).waitFor();
+    await personal.getByRole('button',{name:'Next'}).click();
+    await personal.getByText('Page 2 · 1052 matching').waitFor();
+    await personal.getByRole('checkbox',{name:'Redact email'}).check();
+    await personal.getByRole('combobox',{name:'Disclosure decision'}).selectOption('redact');
+    await personal.getByRole('button',{name:'Keep decision for preview'}).click();
+    await personal.getByRole('button',{name:'Prepare reviewed disclosure'}).click();
+    const draft = personal.getByRole('region',{name:'Reviewed disclosure preview'});
+    await draft.getByText('Redacted fields · email').waitFor();
+    assert.equal(await draft.getByText('private@example.test').count(),0);
+    reviewedBody='Updated source record';
+    await personal.getByRole('button',{name:'Prepare reviewed disclosure'}).click();
+    await personal.getByText(/Preview could not be prepared/).waitFor();
+    reviewFailure = true;
+    await personal.getByRole('button',{name:'Retrieve personal data'}).click();
+    await personal.getByRole('alert').getByText('Personal data review is unavailable.').waitFor();
+    reviewFailure = false;
+
     await page.getByText('Individual refusal or fee assessment', { exact:true }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth+1));
     await context.clearCookies();
@@ -164,18 +256,30 @@ try {
     await page.getByRole('heading',{ name:'Privacy request status' }).waitFor();
     await page.getByLabel('One-time download code').fill(code);
     page.on('response', async response => {
-      if (response.url().endsWith('/download') && response.status() >= 400)
-        console.error('Download form returned', response.status());
+      if ((response.url().endsWith('/download') || response.url().endsWith('/original')) && response.status() >= 400)
+        console.error('Download form returned', response.status(), { originalChecks, storageChecks });
     });
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }),
       page.getByRole('button',{name:'Download reviewed supplement'}).click()]);
     assert.equal(download.suggestedFilename(),'aluna-access-supplement.txt');
     assert.equal(await readFile(await download.path(),'utf8'),'Synthetic reviewed supplement');
     assert.equal((await submit(context)).status(),403);
+    const originalPath = `/privacy/status/${external}/original`;
+    assert.equal((await submit(context,originalPath)).status(),403);
+    await context.addCookies([{ name: privacyStatusCookie,url:origin,httpOnly:true,
+      value:issuePrivacyStatusProof(external,service,undefined,privacyMailboxFingerprint(request.requester_email,service)) }]);
+    originalUsed = false;
+    await page.reload();
+    await page.getByLabel('Original file download code').fill(code);
+    const [original] = await Promise.all([page.waitForEvent('download',{ timeout:8000 }),
+      page.getByRole('button',{name:'Download reviewed original'}).click()]);
+    assert.equal(original.suggestedFilename(),'aluna-original.pdf');
+    assert.equal(await readFile(await original.path(),'utf8'),'%PDF-synthetic-original');
+    assert.equal((await submit(context,originalPath)).status(),403);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth+1));
     await context.close();
   }
-  console.log('PASS desktop/mobile retention filters, pagination, zero states, query errors, supplementary administration and verified download denials');
+  console.log('PASS desktop/mobile retention filters, pagination, zero states, query errors, request-bound overview and stale/redacted preview, existing supplementary delivery, mailbox-bound original streaming, replay denial, and inactive cron gating');
 } finally {
   await browser?.close();
   next.kill();

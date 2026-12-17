@@ -10,7 +10,6 @@ import {
   needsDashboardRedirect, type SearchParams,
 } from '@/lib/admin-dashboard';
 import { moderationDashboardStatuses, moderationFacets, moderationFilterKeys, readModerationDashboard } from '@/lib/moderation-dashboard';
-import { retryAccountMediaCleanup } from './media-actions';
 
 const path = '/aluna-admin/moderation';
 const input = 'mt-1 block w-full rounded-lg border border-line bg-input p-2';
@@ -20,16 +19,14 @@ export default async function ModerationQueue({ searchParams }: { searchParams: 
   const now = new Date().toISOString();
   const params = await searchParams;
   const { filters, errors, conditions } = readModerationDashboard(params);
-  const cleanupStatus = params.cleanup === 'complete' || params.cleanup === 'pending' ? params.cleanup : undefined;
 
   if (!errors.length && needsDashboardRedirect(params, filters, moderationFilterKeys)) {
-    redirect(dashboardHref(path, { ...filters, cleanup: cleanupStatus }));
+    redirect(dashboardHref(path, filters));
   }
 
   const page = Number(filters.page ?? 1);
   const context = dashboardParams(filters);
-  const [dashboard, cleanup] = await Promise.all([
-    errors.length ? null : loadDashboard({
+  const dashboard = errors.length ? null : await loadDashboard({
       conditions, status: filters.status, mapping: moderationDashboardStatuses, now, facets: moderationFacets, page,
       count: conditions => applyDashboardConditions(
         db.from('aluna_community_reports').select('id', { head: true, count: 'exact' }), conditions,
@@ -37,9 +34,7 @@ export default async function ModerationQueue({ searchParams }: { searchParams: 
       list: (conditions, start, end) => applyDashboardConditions(
         db.from('aluna_community_reports').select('id,target_kind,category,status,created_at'), conditions,
       ).order('created_at', { ascending: false }).order('id').range(start, end),
-    }),
-    db.rpc('aluna_pending_account_media_cleanup'),
-  ]);
+    });
 
   return <div className="space-y-6">
     <header><AdminReturnLink/><h1 className="mt-2 text-4xl">Community Moderation</h1></header>
@@ -67,17 +62,6 @@ export default async function ModerationQueue({ searchParams }: { searchParams: 
         href={dashboardHref(path, { ...filters, category: key, page: undefined }) + '#requests'}
         className="rounded-lg border border-line p-3 hover:border-gold">{label} · {dashboard?.counts.get(key) ?? '—'}</Link>)}
     </div>
-    {cleanupStatus && <p role="status">{cleanupStatus === 'complete' ? 'Media cleanup completed.' : 'Media cleanup is still pending.'}</p>}
-    {cleanup.error && <p role="alert">Could not load pending account media cleanup.</p>}
-    {cleanup.data?.length > 0 && <Card title="Pending account media cleanup"><ul className="space-y-3">
-      {(cleanup.data as { account_id: string; pending_objects: number }[]).map(({ account_id, pending_objects }) =>
-        <li key={account_id} className="flex flex-wrap items-center justify-between gap-3">
-          <span className="break-all text-sm">{account_id} · {pending_objects} files</span>
-          <form action={retryAccountMediaCleanup.bind(null, account_id, context)}>
-            <button className="rounded-lg border border-line px-3 py-2 text-gold">Retry cleanup</button>
-          </form>
-        </li>)}
-    </ul></Card>}
     <section id="requests" className="space-y-4">
       {dashboard && <Link prefetch={false} href={dashboardHref(path, { ...filters, page: undefined }) + '#requests'} className="text-gold">View all reports →</Link>}
       {dashboard && <Card title="Reports">

@@ -46,6 +46,7 @@ export async function refreshSession(request: NextRequest) {
   if (user && !['/legal/accept', '/settings', '/reset-password', '/forgot-password', '/login'].includes(request.nextUrl.pathname)
       && !request.nextUrl.pathname.startsWith('/auth/')
       && !request.nextUrl.pathname.startsWith('/privacy/export/')
+      && !request.nextUrl.pathname.startsWith('/privacy/original/')
       && !request.nextUrl.pathname.startsWith('/api/privacy/export/')) {
     const { data: pending, error } = await client.rpc('aluna_has_pending_legal_acceptance');
     if (error) return new NextResponse('Account access could not be verified.', { status: 503 });

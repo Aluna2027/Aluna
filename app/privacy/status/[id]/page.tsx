@@ -1,3 +1,4 @@
+import { OriginalDownloadForm } from '@/components/original-download-form';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -23,6 +24,10 @@ export default async function VerifiedPrivacyStatus({ params }: { params: Promis
       .eq('id', id).not('supplementary_response_id', 'is', null)
       .not('download_token_hash', 'is', null).gt('download_expires_at', new Date().toISOString()).maybeSingle()
     : { data: null };
+  const { data: original } = mayDownload
+    ? await db.from('aluna_privacy_original_grants').select('expires_at').eq('request_id',id)
+      .gt('expires_at',new Date().toISOString()).is('consumed_at',null).maybeSingle()
+    : { data:null };
   return <main className="mx-auto max-w-xl space-y-5 px-5 py-12">
     <h1 className="text-4xl">Privacy request status</h1>
     <p>{privacyRequestLabel(request.request_type)} · {request.id}</p>
@@ -40,6 +45,7 @@ export default async function VerifiedPrivacyStatus({ params }: { params: Promis
       </label>
       <button className="rounded-xl bg-gold px-4 py-2 font-semibold text-navy">Download reviewed supplement</button>
     </form>}
+    {original && <OriginalDownloadForm action={`/privacy/status/${id}/original`}/>}
     <p className="text-sm">This status view expires after 15 minutes. Request a new email link to check again.</p>
   </main>;
 }
