@@ -1,6 +1,6 @@
 # PR54 privacy goal progress · 15 December 2026
 
-This addendum tracks the official 38-item acceptance matrix. The current count is **29/38 PASS (76.3%)**. Criteria 9 and 17 are restored to PASS after accepted local technical regression evidence and Frank’s formal 46/46 desktop/mobile dashboard acceptance. Hosted automated browser access remained unavailable and is not claimed. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Earlier hosted browser checks were blocked and are excluded from hosted acceptance evidence. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **116 registrations** after the owner-approved scheduler schema and response-outcome migrations; see the latest reconciliation below.
+This addendum tracks the official 38-item acceptance matrix. The current count is **31/38 PASS (81.6%)**. Criteria 9 and 17 are restored to PASS after accepted local technical regression evidence and Frank’s formal 46/46 desktop/mobile dashboard acceptance. Hosted automated browser access remained unavailable and is not claimed. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Earlier hosted browser checks were blocked and are excluded from hosted acceptance evidence. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **116 registrations** after the owner-approved scheduler schema and response-outcome migrations; see the latest reconciliation below.
 
 Earlier `20261214090000_pr54_privacy_requests.sql` SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e032269c9e3be3`.
 
@@ -8,7 +8,7 @@ Earlier `20261214090000_pr54_privacy_requests.sql` SHA-256: `77b4acda2fbfac95ee3
 |---:|---|---|
 | 1 | Permanent account deletion | PASS · existing self-service flow |
 | 2 | Deletion confirmation | PASS · password and typed confirmation |
-| 3 | Personal data after deletion | PARTIAL · Hosted manual closure, scrubbing, hold, handover, proof minimization and financial-preservation evidence stands. Automatic processing is outside PR54 scope. Residual reidentification, exceptional funded/no-successor records, fiscal classification and provider lifecycle remain unresolved. |
+| 3 | Personal data after deletion | PASS · Hosted normal deletion/scrubbing and protected-record handling, plus the owner-approved controlled exceptional backoffice and provider follow-up process. This accepts the process, not proof that every provider copy was deleted. |
 | 4 | Financial and verification retention | PASS · existing synthetic evidence |
 | 5 | Privacy Policy | PARTIAL · temporary Staging draft; final legal text pending |
 | 6 | Terms of Service | PARTIAL · temporary Staging draft; final legal text pending |
@@ -29,7 +29,7 @@ Earlier `20261214090000_pr54_privacy_requests.sql` SHA-256: `77b4acda2fbfac95ee3
 | 21 | Moderation decision audit | PASS |
 | 22 | Authorization checks | PASS · existing hosted suspension and access evidence |
 | 23 | Supabase RLS checks | PASS · existing evidence; new privacy RLS passed isolated local test |
-| 24 | Personal data protection | PARTIAL · Hosted authorization, private Storage, proof-field restrictions, one-time export and manual reviewed-disclosure controls stand. Automatic processing is outside PR54 scope. Actual recipient delivery is owner-deferred and unverified; provider-source coverage, vulnerable-community risk and disclosure/retention classifications remain unresolved. |
+| 24 | Personal data protection | PASS · Hosted RLS/cross-user denial, private Storage, proof-field restrictions, one-time export and reviewed-disclosure controls, with manual Super Admin and exceptional backoffice case handling. Deferred recipient delivery is not claimed tested. |
 | 25 | Abuse prevention | PASS · intentional reporting, deduplication, delivery retries, honeypot, validation and denials; distributed automation remains a documented Production risk |
 | 26 | Migration register verification | PASS · 116 registrations, original 110 and prior 115 fingerprints preserved |
 | 27 | GitHub and Supabase alignment | PASS · all 31 PR54 registrations byte-match GitHub in the accepted Issue44 scope; older historical equivalence remains limited |
@@ -356,3 +356,31 @@ Manual reviewed disclosure and manual retention are valid implementation choices
 ### Official matrix and release boundary
 
 The authoritative 38-row matrix above has **29 PASS, 5 PARTIAL, 1 PENDING, 1 NO-GO and 2 DEFERRED**, so the official score stays **29/38 = 76.3%**. The unresolved criteria are **3, 5, 6, 7, 8, 24, 35, 36 and 37**. Criteria 3 and 24 are substantive completion gaps; 5–8 require final legal documents and owner/legal review; 35 is the explicit final GO/NO-GO gate. Criteria 36 and 37 are release-sequence deferrals (merge and Production verification), not work to execute in this review. Automatic retention and the three practical recipient-delivery tests are owner-deferred/non-blocking activities, although missing evidence still limits 3/24. PR54 can proceed to a final closure/release **review**, but the matrix does not support a completed Phase 3 or GO to merge/Production. The smallest next action is Frank/counsel's final legal and data-classification decision, including explicit treatment of the residual criterion 3/24 risks, before criterion 35 can change. No hosted database mutation, cron activation, Production access or merge occurred in this reassessment.
+
+## Owner-approved layered operations reassessment · 18 December 2026
+
+The owner adopted the four-layer [Privacy Operations model](pr54-privacy-operations-model.md): user-facing rights and deletion; role-restricted Super Admin dossiers; case-authorized exceptional Supabase backoffice handling; and separately tracked provider-side requests. This supersedes the earlier assessment that lack of automated retention or an in-app exceptional-record subsystem kept criteria 3/24 PARTIAL. The **original criterion wording is unchanged**. Neither original criterion requires automation. An operational route is accepted as a process, not as evidence that any particular untested provider copy was deleted.
+
+### 3 — “Processing of personal data following account deletion”: PASS
+
+| Requirement | Existing technical control | Approved operational procedure | Existing evidence | Residual limitation |
+|---|---|---|---|---|
+| Ordinary post-deletion disposal and access denial | Confirmed self-service closure, session revocation, scrubbing and private media queue | User route followed by Super Admin case review | Hosted synthetic deletion twice, linked privacy/moderation scrub, minimal audit, sign-in denial and private Storage tests | Does not prove every future case is identical |
+| Handle retained or linked records safely | Holds, source-specific retention decisions, project/finance/proof guards and audit | Case-specific administrator review; exact-record Supabase action only with separate operational authorization | Hosted hold/deletion ordering, handover and financial/proof preservation; local retention regressions | Fiscal and exceptional-record classifications still need case-by-case legal decision |
+| Address residual identifiers and provider copies | Dossier/source inventory and protected backoffice access | Inspect narrowly, document deletion/anonymization/detachment or lawful retention; track provider request and receipt separately | Owner-approved procedure documented here; existing manual admin controls | No claim that untested residual/provider copies have been removed |
+
+The criterion asks for a post-deletion **processing approach**. The tested normal path and documented, authorized exceptional path satisfy it without automatic execution. Legal accuracy of an individual exception, fiscal periods and provider completion remain case obligations under criterion 8 and final release review; they are not silently counted as completed deletion.
+
+### 24 — “Personal data protection”: PASS
+
+| Requirement | Existing technical control | Approved operational procedure | Existing evidence | Residual limitation |
+|---|---|---|---|---|
+| Prevent unauthorized access | RLS, service-only RPCs, private Storage and ordinary-user denial | Super Admin and restricted backoffice access only for a documented case | Hosted cross-user/role denial, same-token suspension, private media and proof-field restriction | Production controls require separate release verification |
+| Limit disclosure and reuse | Request-bound review, identity checks, field omission, version-pinned single-use grants, password/MFA gates | Administrator reviews sensitive and third-party fields; defaults to withholding or redacting unrelated data | Hosted 11-category/37-source review, one-time original grant/replay denial, export and object tests; local reviewed JSON selection | Actual reviewed JSON/original/supplementary recipient deliveries remain expressly deferred and unverified |
+| Protect exceptional records | Hold-aware handling, narrow retention rules and audit | Authorized administrator documents necessity, lawful exception, exact action and provider follow-up | Hosted deletion/hold/audit tests and owner 40/40 visual acceptance | Provider/legal classifications require case-specific follow-up |
+
+The original protection criterion is supported by implemented and tested access, storage, minimization and manual review controls. A separate recipient-delivery workflow is not part of its original wording; its deferred tests are **not** represented as PASS. The broad GDPR/legal certification remains criterion 8 and final GO.
+
+### Matrix and next gate
+
+The authoritative 38-row matrix now has **31 PASS, 3 PARTIAL, 1 PENDING, 1 NO-GO and 2 DEFERRED**, yielding **31/38 = 81.6%**. Remaining unresolved criteria are **5, 6, 7, 8, 35, 36 and 37**. Final legal texts and review (5–8) and the explicit GO/NO-GO decision (35) block final closure/release approval. Merge (36) and Production verification (37) are later separately authorized steps. Automatic retention, exceptional in-app automation, recipient-delivery test execution and provider investigations are owner-deferred/non-blocking for this PR54 technical reassessment, while their underlying legal and case-specific duties remain. PR54 can proceed to final legal/release review; the smallest next action is Frank/counsel's decision on the final documents, applicable classifications and criterion 35. Scheduler control remains disabled, no cron jobs or named retention Vault secret exist, and pg_cron/pg_net are installed but unused on Staging. No hosted mutation, Production access or merge occurred in this documentation task.
