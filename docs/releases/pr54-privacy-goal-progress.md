@@ -8,7 +8,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 |---:|---|---|
 | 1 | Permanent account deletion | PASS · existing self-service flow |
 | 2 | Deletion confirmation | PASS · password and typed confirmation |
-| 3 | Personal data after deletion | PARTIAL · five migrations and rolled-back hosted synthetic expiry, handover, proof minimization and financial-preservation tests passed. Historical reidentification, funded/no-successor cases, fiscal classes, provider verification and operational lifecycle remain open. |
+| 3 | Personal data after deletion | PARTIAL · Existing hosted closure, expiry, handover, proof minimization and financial-preservation evidence stands. New local queue retries and retention workflows await hosted approval and verification. Residual reidentification, funded/no-successor cases, fiscal classes and provider lifecycle remain open. |
 | 4 | Financial and verification retention | PASS · existing synthetic evidence |
 | 5 | Privacy Policy | PARTIAL · temporary Staging draft; final legal text pending |
 | 6 | Terms of Service | PARTIAL · temporary Staging draft; final legal text pending |
@@ -29,7 +29,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 21 | Moderation decision audit | PASS |
 | 22 | Authorization checks | PASS · existing hosted suspension and access evidence |
 | 23 | Supabase RLS checks | PASS · existing evidence; new privacy RLS passed isolated local test |
-| 24 | Personal data protection | PARTIAL · hosted synthetic supplementary authorization and release logic passed; direct Staging Data API proof owner/reviewer access and unrelated-member denial passed. Real mailbox delivery, vulnerable-community cohort risk, eligible binary originals and processor/legal decisions remain open. |
+| 24 | Personal data protection | PARTIAL · Existing hosted text/JSON authorization and proof-field access evidence stands. The local candidate adds dossier-bound review and eligible original-file delivery. Full reviewed record delivery, hosted provider evidence, vulnerable-community risk and unresolved classifications remain open. |
 | 25 | Abuse prevention | PASS · intentional reporting, deduplication, delivery retries, honeypot, validation and denials; distributed automation remains a documented Production risk |
 | 26 | Migration register verification | PASS · 110 registrations, original 105 fingerprint preserved |
 | 27 | GitHub and Supabase alignment | PASS · all 27 PR54 registrations byte-match GitHub in the accepted Issue44 scope; older historical equivalence remains limited |
@@ -242,3 +242,31 @@ Post-test read-only reconciliation found **110** registrations, full-ledger fing
 **Remaining verification boundary.** Vercel still reports deployment `dpl_DF2AwyvcHEf9DAUeHx2PciwLkrHi` READY at application commit `740f63ca6185ea4aaf203c7c1a58b81b811db6e9`. Direct HTTPS to its protected hostname from this Operator instance still fails at the Cloud proxy with CONNECT 403, before the application. No browser authentication recovery or share link was attempted. Real email dispatch, recipient retrieval, Preview UI compatibility, binary-file disclosure, L1–L4 hosted API transitions and broader alternative API/cohort risk review remain unverified. Frank can use the existing protected Preview and synthetic accounts to check desktop and mobile retention category filters and counts, linked/held dossier states, scoped proof summary/detail visibility, and stewardship/financial-review presentation. Tests requiring a real controlled mailbox or destructive UI actions still need dedicated disposable fixtures and observed owner execution.
 
 The official matrix remains **29/38 PASS (76.3%)**. Criteria **3** and **24** remain **PARTIAL** for the residual data, legal, provider and delivery requirements above. The other 36 criterion statuses remain as listed in the matrix; no Production release or merge occurred.
+
+
+## Final administration development checkpoint
+
+The twelve improvement results and current B01–B24, D01–D10 and P01–P20 statuses are in the [retention and disclosure register](pr54-retention-disclosure-policy.md#pr54-final-administration-candidate). The exact eleven-category source, subject and field projections and Article 15/20 distinction are in the [field map](pr54-article15-20-field-map.md#dossier-personal-data-review--exact-candidate-projection). The [migration package](pr54-retention-migration-package.md#pr54-final-administration--new-schema-candidate) contains the three SHA-256 values, source commit, preflight, transactional registration, exact Operator continuation prompt, targeted hosted suite and desktop/mobile owner checklist.
+
+**Candidate application source** `f3cc24b7015ad918362ef61a0449a3854b570ea3`. Development covers exact personal-data retrieval and field-level preview; historical identity association; controlled originals from the three eligible private sources; the existing secure member export and external response pathways; media cleanup relocation and bounded retries; contextual holds and reassessment; and disposition previews plus inactive B04/B22 processing. Ordinary operators work from dossiers, the queue and the audited Retention page. Preview drafts stay in the browser. Provider-only, unresolved and unassociated records remain flagged for individual review.
+
+The historical binding references a specific authenticated prior case and pins the recorded manual verification. The database prevents disposal of a prior case while another privacy dossier depends on it. Original delivery separately pins the eligible author-owned record and Storage ETag. Protected proof fields retain their existing column restrictions. The retention worker is a separately authorized service path and retains daily aggregate counts for 90 days. B03 candidates remain read-only pending a safe Auth deletion mechanism. Disposition, original issuance and scheduled execution remain operationally inactive by default.
+
+### Decisions and verification still open
+
+| Owner | Remaining decision or verification |
+|---|---|
+| Owner and counsel | Review mixed and unclassified Article 15 sources, the complete processing notice, portability basis and direct-controller transfer, minimum B19 evidence, case-specific original file rights, and the final authority to issue each reviewed package. |
+| Owner, product and counsel | Establish and test small-cohort/indirect-identifier suppression, safe handling of vulnerable-community narratives, genuinely anonymous historical data and continuity for shared, funded or no-successor projects. Existing consent-bound eligible handover stays in place. |
+| Accountant and counsel | Determine fiscal start dates, retention of core records and exceptions, which checkout/refund/provider fields are necessary, and the treatment of funded project rights and obligations. |
+| Supabase, Vercel, payment and mail providers | Verify provider-specific lifecycle and logs, account-specific backup and post-restore suppression, Storage absence/ETag behavior in Staging, Auth confirmation/deletion atomicity, and real mailbox notification and retrieval. |
+| Owner and Staging Operator | Authorize exactly the three schema migrations first. Separately authorize the disposable hosted verification and any operational scheduling or use. Complete the visible desktop/mobile acceptance on the exact protected deployment. |
+
+The official 38-item matrix above remains **29/38 PASS (76.3%)**. Criteria **3 and 24 remain PARTIAL**. Criteria 9 and 17, the prior 22/22 retention UI result and the prior 46/46 dashboard result remain accepted at their stated checkpoints. The latest owner UI acceptance is pending. This development checkpoint made no hosted database request, migration, historical deletion, schedule activation, production access, or merge. The hosted baseline remains the previously verified 110-entry ledger with fingerprint `bf1064dd50546476cd5b4914f0f39858`.
+
+### Local technical results
+
+- Production build, TypeScript and repository ESLint passed. ESLint reported 26 warnings in unaffected files.
+- The targeted desktop and 390 px mobile browser suite passed against the compiled app and a synthetic API fixture. It exercised the changed retention review and media queue, source and query-error states, paginated Personal Data Review, field omission, stale preview denial, existing supplementary delivery, mailbox-bound original streaming, replay denial and inactive cron gating.
+- Disposable PostgreSQL SQL fixtures passed the prior final retention regression and the candidate SQL checks. Local direct Data API tests separately verified anonymous, ordinary member and impersonation denial. Local real private Storage verified access denial and the pinned ETag against uploaded synthetic bytes; those fixtures were deleted afterward.
+- The original-file route was tested end to end using a synthetic API fixture. Real provider email delivery and the exact hosted application/schema combination await separately authorized verification.
