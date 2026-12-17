@@ -1,5 +1,7 @@
 # PR54 Staging retention scheduler operator prompts
 
+> **Superseded for PR54 release scope, 18 December 2026:** “Automatic retention/data-processing execution is not required for PR54 and is intentionally not being activated in this release.” The historical installation and activation prompts below remain audit evidence and are not current instructions to enable a worker, secret or cron schedule. pg_cron/pg_net are installed on Staging but unused; the scheduler control is disabled and no cron job or retention Vault secret exists.
+
 **Development source:** PR54 branch `codex/pr-54-phase-3-trust-privacy-safety`, HEAD to be taken from the merged PR update. Target is only Aluna Staging project `djqeobultuhpknunqgyc`. Owner visual acceptance remains 40/40. B03 remains advisory. This package does not authorize applying a hosted migration, installing extensions, executing a retention batch, enabling a schedule, Production access or merge.
 
 ## Exact local artifacts

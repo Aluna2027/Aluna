@@ -1,6 +1,6 @@
 # PR54 privacy goal progress · 15 December 2026
 
-This addendum tracks the official 38-item acceptance matrix. The current count is **29/38 PASS (76.3%)**. Criteria 9 and 17 are restored to PASS after accepted local technical regression evidence and Frank’s formal 46/46 desktop/mobile dashboard acceptance. Hosted automated browser access remained unavailable and is not claimed. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Earlier hosted browser checks were blocked and are excluded from hosted acceptance evidence. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **114 registrations** after the four owner-approved 17 December administration migrations; see the latest reconciliation below.
+This addendum tracks the official 38-item acceptance matrix. The current count is **29/38 PASS (76.3%)**. Criteria 9 and 17 are restored to PASS after accepted local technical regression evidence and Frank’s formal 46/46 desktop/mobile dashboard acceptance. Hosted automated browser access remained unavailable and is not claimed. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Earlier hosted browser checks were blocked and are excluded from hosted acceptance evidence. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **116 registrations** after the owner-approved scheduler schema and response-outcome migrations; see the latest reconciliation below.
 
 Earlier `20261214090000_pr54_privacy_requests.sql` SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e032269c9e3be3`.
 
@@ -8,7 +8,7 @@ Earlier `20261214090000_pr54_privacy_requests.sql` SHA-256: `77b4acda2fbfac95ee3
 |---:|---|---|
 | 1 | Permanent account deletion | PASS · existing self-service flow |
 | 2 | Deletion confirmation | PASS · password and typed confirmation |
-| 3 | Personal data after deletion | PARTIAL · Existing hosted closure, expiry, handover, proof minimization and financial-preservation evidence stands. New queue retries and retention schema are installed on Staging; hosted synthetic behavior, activation decisions, residual reidentification, funded/no-successor cases, fiscal classes and provider lifecycle remain open. |
+| 3 | Personal data after deletion | PARTIAL · Hosted manual closure, scrubbing, hold, handover, proof minimization and financial-preservation evidence stands. Automatic processing is outside PR54 scope. Residual reidentification, exceptional funded/no-successor records, fiscal classification and provider lifecycle remain unresolved. |
 | 4 | Financial and verification retention | PASS · existing synthetic evidence |
 | 5 | Privacy Policy | PARTIAL · temporary Staging draft; final legal text pending |
 | 6 | Terms of Service | PARTIAL · temporary Staging draft; final legal text pending |
@@ -29,9 +29,9 @@ Earlier `20261214090000_pr54_privacy_requests.sql` SHA-256: `77b4acda2fbfac95ee3
 | 21 | Moderation decision audit | PASS |
 | 22 | Authorization checks | PASS · existing hosted suspension and access evidence |
 | 23 | Supabase RLS checks | PASS · existing evidence; new privacy RLS passed isolated local test |
-| 24 | Personal data protection | PARTIAL · Existing hosted text/JSON authorization and proof-field access evidence stands. Dossier-bound review, selected-record JSON and original-file authorization schema are installed; new hosted synthetic delivery, provider-source coverage, vulnerable-community risk and unresolved classifications remain open. |
+| 24 | Personal data protection | PARTIAL · Hosted authorization, private Storage, proof-field restrictions, one-time export and manual reviewed-disclosure controls stand. Automatic processing is outside PR54 scope. Actual recipient delivery is owner-deferred and unverified; provider-source coverage, vulnerable-community risk and disclosure/retention classifications remain unresolved. |
 | 25 | Abuse prevention | PASS · intentional reporting, deduplication, delivery retries, honeypot, validation and denials; distributed automation remains a documented Production risk |
-| 26 | Migration register verification | PASS · 114 registrations, original 110 fingerprint preserved |
+| 26 | Migration register verification | PASS · 116 registrations, original 110 and prior 115 fingerprints preserved |
 | 27 | GitHub and Supabase alignment | PASS · all 31 PR54 registrations byte-match GitHub in the accepted Issue44 scope; older historical equivalence remains limited |
 | 28 | No historical migration replay | PASS · new migration is forward-only |
 | 29 | Staging development and testing workflow | PASS · existing Preview evidence |
@@ -43,7 +43,7 @@ Earlier `20261214090000_pr54_privacy_requests.sql` SHA-256: `77b4acda2fbfac95ee3
 | 35 | Final GO / NO-GO | NO-GO · final legal and separately authorized release decisions pending |
 | 36 | Merge after GO 4 | DEFERRED |
 | 37 | Vercel Production verification | DEFERRED · separate release only |
-| 38 | Migration register update | PASS · all 31 PR54 Staging migrations registered |
+| 38 | Migration register update | PASS · all approved PR54 Staging migrations through version 20261218101000 registered |
 
 ## Six Phase 3 components
 
@@ -326,3 +326,33 @@ The owner-approved forward-only correction `20261218101000_pr54_retention_respon
 ## Retention activation security stop · 18 December 2026
 
 The Staging ledger remained 116 with the approved fingerprint and disabled scheduler control. The owner-approved pg_cron 1.6.4 and pg_net 0.20.4 extensions were installed. Activation stopped immediately when read-only ACL checks showed pg_net's request and response tables granted all privileges to PUBLIC, with anon/authenticated/service_role able to SELECT the request queue and potentially read Authorization headers. No secret, Edge Function, request, synthetic execution or cron schedule was created. A narrow grant revocation and verification is required before further activation preparation. Owner acceptance remains 40/40; official matrix remains 29/38 with criteria 3 and 24 PARTIAL. Production remains untouched.
+
+## Final criterion 3 and 24 reassessment · 18 December 2026
+
+The authoritative original PR54 wording in `pr54-technical-acceptance.md` is **“Processing of personal data following account deletion.”** (3) and **“Personal data protection.”** (24). Neither criterion says automatic execution or a recurring scheduler is required. Frank's decision is recorded verbatim: **“Automatic retention/data-processing execution is not required for PR54 and is intentionally not being activated in this release.”** The installed pg_cron/pg_net extensions remain unused; the Staging control row is disabled, `cron.job` and the private scheduler request ledger are empty, and no named retention Vault secret exists. No Edge Function activation, bearer secret or automatic execution is required for this PR54 scope. The installed forward-only migration history and scheduler development evidence remain intact. This scope decision does not change the legal meaning of the two criteria.
+
+### Criterion 3 · Processing of personal data following account deletion — PARTIAL
+
+| Requirement within original wording | Implementation | Existing evidence | Status |
+|---|---|---|---|
+| Remove account access and dispose ordinary personal data | Self-service closure, session denial, linked privacy/moderation scrubbing, media queue and manual retry | Hosted disposable deletion twice; linked hosted case scrub and sign-in denial; private Storage and queue tests | PASS for tested synthetic paths |
+| Retain only necessary protected evidence and honor Legal Holds | B14/B15 hold-aware manual review, selective proof/financial preservation and audit | Hosted synthetic hold/deletion two-order checks; local retention and finance/proof regressions | PASS for tested classes; unresolved classes remain |
+| Treat residual identifiers and exceptional linked records after deletion | Minimal unlinked audit, project handover/funded guards, classified review | Hosted synthetic audit and handover checks; indirect identifiers in actor/proof/project narratives and exceptional cases remain unclassified | PARTIAL |
+| Bound provider and backup copies of deleted personal data | Policy register and owner/manual disposition | Provider Storage/backup/log lifecycle and fiscal retention periods have no confirmed account-specific evidence | PARTIAL |
+
+Manual administrator-controlled processing satisfies the *mode* of this criterion; automation is not a requirement. The criterion remains PARTIAL because evidence does not establish the full post-deletion disposition of residual and provider-held personal data. Deferred legal/fiscal/provider investigations are unverified, not PASS.
+
+### Criterion 24 · Personal data protection — PARTIAL
+
+| Requirement within original wording | Implementation | Existing evidence | Status |
+|---|---|---|---|
+| Prevent unauthorized access and cross-user disclosure | RLS, service-only RPCs, private Storage, one-time codes, role/identity checks | Hosted cross-user and ordinary/anonymous denials, same-token suspension, private media, export replay and proof-field restrictions | PASS for tested paths |
+| Protect reviewed access/portability and uploaded originals | Verified dossier, field-level selection, recipient-bound and version-pinned grants, manual Super Admin review | Hosted SQL/Auth/Data API/Storage tests: 11 categories/37 sources, source paging, one-time grant and pinned object; local route tests | PASS for tested authorization; recipient retrieval unverified |
+| Minimize retained and disclosed sensitive/third-party data | Deletion scrubbing, redaction decisions, Article 15/20 distinction and narrow proof grants | Hosted linked deletion and local reviewed JSON selection; provider-only sources, mixed third-party records and vulnerable-community risk remain classified review | PARTIAL |
+| Validate actual secure delivery and processor handling | Time-limited download routes and policy register | Reviewed JSON, original binary and supplementary recipient-delivery tests were expressly deferred; actual mailbox receipt/application release and processor lifecycle were not observed | PARTIAL / owner-deferred evidence |
+
+Manual reviewed disclosure and manual retention are valid implementation choices. Criterion 24 remains PARTIAL because the broad protection requirement cannot be fully evidenced for unresolved sensitive/third-party and provider sources. Owner-deferred recipient tests are explicitly unverified and non-blocking for continuing review, but cannot be counted as PASS.
+
+### Official matrix and release boundary
+
+The authoritative 38-row matrix above has **29 PASS, 5 PARTIAL, 1 PENDING, 1 NO-GO and 2 DEFERRED**, so the official score stays **29/38 = 76.3%**. The unresolved criteria are **3, 5, 6, 7, 8, 24, 35, 36 and 37**. Criteria 3 and 24 are substantive completion gaps; 5–8 require final legal documents and owner/legal review; 35 is the explicit final GO/NO-GO gate. Criteria 36 and 37 are release-sequence deferrals (merge and Production verification), not work to execute in this review. Automatic retention and the three practical recipient-delivery tests are owner-deferred/non-blocking activities, although missing evidence still limits 3/24. PR54 can proceed to a final closure/release **review**, but the matrix does not support a completed Phase 3 or GO to merge/Production. The smallest next action is Frank/counsel's final legal and data-classification decision, including explicit treatment of the residual criterion 3/24 risks, before criterion 35 can change. No hosted database mutation, cron activation, Production access or merge occurred in this reassessment.
