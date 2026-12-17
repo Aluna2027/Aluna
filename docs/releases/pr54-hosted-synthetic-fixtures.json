@@ -40,7 +40,7 @@
     "one deleted synthetic Auth identity",
     "two synthetic media queue rows"
   ],
-  "cleanup_status": "pending owner acceptance",
+  "cleanup_status": "removed and reconciled after Frank 40/40 owner acceptance on 17 December 2026",
   "hold_id": "88e2a50d-c125-4781-8ec3-8c4ae635a503",
   "media_account_id": "cf629d3d-61f5-4ab8-aca0-d1f46ec67a05",
   "media_pending_path": "cf629d3d-61f5-4ab8-aca0-d1f46ec67a05/avatar-pending.png",
