@@ -1,12 +1,7 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
-import { adminDb, tokenHash } from '@/lib/org-access';
-import { createClient } from '@/lib/supabase/server';
-import { passwordVerificationClient } from '@/lib/account-deletion';
-import { privacyIdPattern, privacyTokenPattern } from '@/lib/privacy-requests-server';
-import { privacyMailboxFingerprint, privacyStatusCookie, verifyPrivacyStatusProof } from '@/lib/privacy-status-proof';
-import { samePrivacyDownloadOrigin } from '@/lib/privacy-download-origin';
+import { readPrivacyDisclosureGrant } from '@/lib/privacy-disclosure-download';
 import { supabaseConfig } from '@/lib/supabase/config';
 
 export const originalFileHeaders = {
@@ -18,58 +13,9 @@ export type AuthorizedFile = { bucket: string; path: string; etag: string };
 export async function downloadPrivacyOriginal(request: NextRequest, id: string, external: boolean) {
   const deny = () => new NextResponse('Original unavailable. Check your authorization or contact privacy@aluna.org.',
     { status: 403, headers:originalFileHeaders });
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!secret || !privacyIdPattern.test(id) || !samePrivacyDownloadOrigin(request) ||
-    request.headers.get('content-type') !== 'application/x-www-form-urlencoded') return deny();
-
-  let form: URLSearchParams;
-  try {
-    const reader = request.body?.getReader();
-    if (!reader) return deny();
-    const decoder = new TextDecoder();
-    let input = '';
-    let size = 0;
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 2048) {
-        await reader.cancel();
-        return deny();
-      }
-      input += decoder.decode(value, { stream: true });
-    }
-    form = new URLSearchParams(input + decoder.decode());
-  } catch { return deny(); }
-  const code = form.get('code')?.trim() ?? '';
-  if (!privacyTokenPattern.test(code)) return deny();
-  const db = adminDb();
-  let mailbox: string | null = null;
-  let account: string | null = null;
-  if (external) {
-    const cookie = request.cookies.get(privacyStatusCookie)?.value;
-    if (!verifyPrivacyStatusProof(cookie,id,secret)) return deny();
-    const { data, error } = await db.from('aluna_privacy_requests').select('requester_email').eq('id',id).maybeSingle();
-    if (error || !data?.requester_email || !verifyPrivacyStatusProof(cookie,id,secret,undefined,
-      privacyMailboxFingerprint(data.requester_email,secret))) return deny();
-    mailbox = data.requester_email;
-  } else {
-    const password = form.get('password');
-    if (!password || password.length > 128) return deny();
-    const client = await createClient();
-    const { data: { user }, error } = await client.auth.getUser();
-    if (error || !user?.email) return deny();
-    const assurance = await client.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (assurance.error || (assurance.data.nextLevel === 'aal2' && assurance.data.currentLevel !== 'aal2')) return deny();
-    const verifier = passwordVerificationClient();
-    try {
-      const verified = await verifier.auth.signInWithPassword({ email:user.email,password });
-      if (verified.error || !verified.data.session || verified.data.user.id !== user.id) return deny();
-      account = user.id;
-    } finally { await verifier.auth.signOut({ scope:'local' }); }
-  }
-
-  const grant = { p_request:id, p_hash:tokenHash(code), p_user:account, p_mailbox:mailbox };
+  const proof = await readPrivacyDisclosureGrant(request,id,external);
+  if (!proof) return deny();
+  const { db,grant } = proof;
   const authorized = await db.rpc('aluna_authorize_original_download',{ ...grant, p_consume:false }).maybeSingle<AuthorizedFile>();
   if (authorized.error || !authorized.data) return deny();
   const { bucket,path,etag } = authorized.data;

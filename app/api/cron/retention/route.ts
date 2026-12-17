@@ -26,12 +26,13 @@ export async function POST(request: NextRequest) {
 
   try {
     const db = adminDb();
-    const [credentials, signups, originals] = await Promise.all([
+    const [credentials, signups, originals, reviewed] = await Promise.all([
       db.rpc('aluna_dispose_expired_privacy_credentials', { p_admin: operator, p_limit: batchSize, p_preview: true }).single(),
       db.rpc('aluna_preview_unconfirmed_cleanup', { p_admin: operator, p_limit: batchSize }),
       db.rpc('aluna_clear_expired_original_grants', { p_admin: operator, p_limit: batchSize, p_preview: true }),
+      db.rpc('aluna_clear_expired_reviewed_record_grants', { p_admin: operator, p_limit: batchSize, p_preview: true }),
     ]);
-    if (credentials.error || signups.error || originals.error) return response({ error: 'Retention preflight failed' }, 503);
+    if (credentials.error || signups.error || originals.error || reviewed.error) return response({ error: 'Retention preflight failed' }, 503);
 
     if (!execute) {
       const [media, holds] = await Promise.all([
@@ -44,20 +45,21 @@ export async function POST(request: NextRequest) {
       ]);
       if (media.error || holds.error) return response({ error: 'Retention counts unavailable' }, 503);
       return response({ mode: 'dry-run', limit: batchSize, credentials: credentials.data,
-        originalGrantDigests: originals.data, signupCandidatesInBatch: signups.data.length, pendingMediaCandidates: media.count, dueHolds: holds.count });
+        originalGrantDigests: originals.data, reviewedRecordGrants: reviewed.data, signupCandidatesInBatch: signups.data.length, pendingMediaCandidates: media.count, dueHolds: holds.count });
     }
 
     const credentialRun = await db.rpc('aluna_dispose_expired_privacy_credentials', {
       p_admin: operator, p_limit: batchSize, p_preview: false,
     }).single<{ verification_tokens: number; download_digests: number }>();
     const originalRun = await db.rpc('aluna_clear_expired_original_grants', { p_admin: operator, p_limit: batchSize, p_preview: false });
+    const reviewRun = await db.rpc('aluna_clear_expired_reviewed_record_grants', { p_admin: operator, p_limit: batchSize, p_preview: false });
     const credentialLog = await db.rpc('aluna_record_retention_batch', { p_policy: 'B22',
-      p_succeeded: (credentialRun.data?.verification_tokens ?? 0) + (credentialRun.data?.download_digests ?? 0) + (originalRun.data ?? 0),
-      p_failed: Number(Boolean(credentialRun.error)) + Number(Boolean(originalRun.error)) });
+      p_succeeded: (credentialRun.data?.verification_tokens ?? 0) + (credentialRun.data?.download_digests ?? 0) + (originalRun.data ?? 0) + (reviewRun.data ?? 0),
+      p_failed: Number(Boolean(credentialRun.error)) + Number(Boolean(originalRun.error)) + Number(Boolean(reviewRun.error)) });
     const media = await processAccountMediaBatch(null, batchSize);
     const mediaLog = await db.rpc('aluna_record_retention_batch', { p_policy: 'B04', p_succeeded: media.removed, p_failed: media.failed });
     const notices = await db.rpc('aluna_queue_retention_notices', { p_limit: batchSize });
-    const failed = Boolean(credentialRun.error || originalRun.error || credentialLog.error || media.failed || mediaLog.error || notices.error);
+    const failed = Boolean(credentialRun.error || originalRun.error || reviewRun.error || credentialLog.error || media.failed || mediaLog.error || notices.error);
     return response({ mode: 'execute', credentials: credentialRun.data, mediaRemoved: media.removed,
       mediaFailures: media.failed, notices: notices.data, partialFailure: failed }, failed ? 500 : 200);
   } catch {

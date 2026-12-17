@@ -19,6 +19,7 @@ export async function RetentionDisposition({ admin, policy, record, back }: {
     ['aluna_privacy_historical_associations', 'request_id', 'Historical association on this dossier'],
     ['aluna_privacy_historical_associations', 'prior_request_id', 'Other dossiers relying on this identity evidence'],
     ['aluna_privacy_original_grants', 'request_id', 'Original file authorizations'],
+    ['aluna_privacy_record_grants', 'request_id', 'Reviewed record authorizations'],
   ] : [
     ['aluna_community_moderation_events', 'report_id', 'Moderation actions'],
     ['aluna_moderation_dossier_events', 'report_id', 'Dossier events'],

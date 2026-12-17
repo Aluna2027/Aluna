@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { privacyIdPattern } from '@/lib/privacy-requests-server';
 import { createClient } from '@/lib/supabase/server';
-import { OriginalDownloadForm } from '@/components/original-download-form';
+import { PrivacyDisclosureDownloadForm } from '@/components/privacy-disclosure-download-form';
 
 export default async function AccountOriginalDownload({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -11,6 +11,6 @@ export default async function AccountOriginalDownload({ params }: { params: Prom
   return <main className="mx-auto max-w-xl space-y-5 px-5 py-12">
     <h1 className="text-4xl">Download reviewed original</h1>
     <p>Enter the one-time code and confirm your password. The code expires after 15 minutes.</p>
-    <OriginalDownloadForm action={`/privacy/original/${id}/download`} password/>
+    <PrivacyDisclosureDownloadForm action={`/privacy/original/${id}/download`} password/>
   </main>;
 }

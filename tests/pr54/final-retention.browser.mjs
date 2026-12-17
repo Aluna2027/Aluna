@@ -40,6 +40,7 @@ const rows = {
   aluna_privacy_requests: [request],
   aluna_media_cleanup_queue: [{ account_id:other, pending_objects:1, queued_at:date, last_attempt_at:date,
     processing:false, failed_objects:1, review_objects:0, protected_objects:0, retry_count:1, failure_category:'storage_error' }],
+  aluna_privacy_record_grants: [{ request_id:external, expires_at:expires }],
   aluna_privacy_original_grants: [{ request_id:external, expires_at:expires, consumed_at:null }],
 
 };
@@ -51,6 +52,8 @@ let readFailure = false;
 let reviewFailure = false;
 let reviewedBody = 'Synthetic personal record';
 let originalUsed = false;
+let reviewedUsed = false;
+let reviewOffer = null;
 let originalChecks = 0;
 let storageChecks = 0;
 const fixtureETag = '9'.repeat(32);
@@ -119,14 +122,43 @@ const stub = createServer(async (req, res) => {
         records:body.p_source ? [{ body:reviewedBody, email:'private@example.test', _review_version:'fixture-v1' }] : null }));
       return json(res,{ identity:'account',kind:'access',version:['fixture-request'],sources:body.p_source ? [sources[body.p_source-1]] : sources });
     }
-    if (['aluna_dispose_expired_privacy_credentials','aluna_clear_expired_original_grants','aluna_preview_unconfirmed_cleanup'].includes(resource)) {
+    if (['aluna_preview_reviewed_records','aluna_offer_reviewed_records','aluna_revoke_reviewed_records','aluna_consume_reviewed_records'].includes(resource)) {
+      assert.equal(authorization,`Bearer ${service}`);
+      let input = '';
+      for await (const chunk of req) input += chunk;
+      const body = JSON.parse(input);
+      const dataset = { kind:'access',scope:'reviewed_selection',records:[
+        { category:'account',source:'Profile',record:26,fields:{body:reviewedBody} },
+      ] };
+      assert.equal(body.p_request,external);
+      if (resource === 'aluna_consume_reviewed_records') {
+        if (reviewedUsed || body.p_hash !== expectedHash || body.p_mailbox !== request.requester_email || body.p_user !== null) return json(res,null);
+        reviewedUsed = true;
+        return json(res,dataset);
+      }
+      assert.equal(body.p_admin,admin);
+      if (resource === 'aluna_preview_reviewed_records') {
+        assert.deepEqual(body.p_selection,[{source:1,page:2,position:0,fields:['body'],basis:''}]);
+        return json(res,[{fingerprint:'f'.repeat(64),payload:dataset}]);
+      }
+      if (resource === 'aluna_offer_reviewed_records') {
+        assert.deepEqual(body.p_selection,[{source:1,page:2,position:0,fields:['body'],basis:''}]);
+        assert.equal(body.p_fingerprint,'f'.repeat(64));
+        reviewOffer = body.p_hash;
+        return json(res,[{recipient:request.requester_email,identity_state:'historical_association'}]);
+      }
+      assert.equal(body.p_hash,reviewOffer);
+      reviewOffer = null;
+      return json(res,true);
+    }
+    if (['aluna_dispose_expired_privacy_credentials','aluna_clear_expired_original_grants','aluna_clear_expired_reviewed_record_grants','aluna_preview_unconfirmed_cleanup'].includes(resource)) {
       let input = '';
       for await (const chunk of req) input += chunk;
       const body = JSON.parse(input);
       assert.equal(body.p_admin,admin);
       if (resource === 'aluna_preview_unconfirmed_cleanup') return json(res,[]);
       assert.equal(body.p_preview,true);
-      return json(res,resource === 'aluna_clear_expired_original_grants' ? 0 : { verification_tokens:0,download_digests:0 });
+      return json(res,resource.startsWith('aluna_clear_expired_') ? 0 : { verification_tokens:0,download_digests:0 });
     }
     if (resource === 'aluna_consume_supplementary_disclosure') {
       assert.equal(authorization, `Bearer ${service}`);
@@ -163,7 +195,7 @@ await once(stub, 'listening');
 const next = spawn(process.execPath, ['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','43692'], {
   env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: api, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'dashboard-local-anon',
     SUPABASE_SERVICE_ROLE_KEY: service, ALUNA_SITE_URL: origin, VERCEL_ENV: '',
-    ALUNA_RETENTION_CRON_SECRET:'local-synthetic-operator',ALUNA_RETENTION_OPERATOR_ID:admin,ALUNA_RETENTION_EXECUTION_ENABLED:'false' },
+    ALUNA_RETENTION_CRON_SECRET:'local-synthetic-operator',ALUNA_RETENTION_OPERATOR_ID:admin,ALUNA_RETENTION_EXECUTION_ENABLED:'false', ALUNA_RETENTION_RECORD_DISCLOSURE_ENABLED:'true', RESEND_API_KEY:'' },
   stdio: 'inherit',
 });
 let browser;
@@ -231,6 +263,14 @@ try {
     const draft = personal.getByRole('region',{name:'Reviewed disclosure preview'});
     await draft.getByText('Redacted fields · email').waitFor();
     assert.equal(await draft.getByText('private@example.test').count(),0);
+    await draft.getByLabel('Disclosure scope').fill('One synthetic reviewed record');
+    await draft.getByLabel('Third-party rights and redaction assessment').fill('Sensitive synthetic email omitted');
+    await draft.getByLabel('Eligibility assessment').fill('Article 15 individual entitlement');
+    await draft.getByRole('checkbox',{name:'I authorize only this reviewed selection for the verified recipient.'}).check();
+    await draft.getByRole('button',{name:'Authorize reviewed records and notify recipient'}).click();
+    await personal.getByText(/Notification failed/).waitFor();
+    assert.equal(reviewOffer,null);
+
     reviewedBody='Updated source record';
     await personal.getByRole('button',{name:'Prepare reviewed disclosure'}).click();
     await personal.getByText(/Preview could not be prepared/).waitFor();
@@ -276,10 +316,20 @@ try {
     assert.equal(original.suggestedFilename(),'aluna-original.pdf');
     assert.equal(await readFile(await original.path(),'utf8'),'%PDF-synthetic-original');
     assert.equal((await submit(context,originalPath)).status(),403);
+    reviewedUsed = false;
+    await page.reload();
+    await page.getByLabel('Reviewed records download code').fill(code);
+    const [reviewed] = await Promise.all([page.waitForEvent('download',{ timeout:8000 }),
+      page.getByRole('button',{name:'Download reviewed records',exact:true}).click()]);
+    assert.equal(reviewed.suggestedFilename(),'aluna-access-reviewed-records.json');
+    const delivered = JSON.parse(await readFile(await reviewed.path(),'utf8'));
+    assert.equal(delivered.scope,'reviewed_selection');
+    assert.deepEqual(delivered.records[0].fields,{body:reviewedBody});
+    assert.equal((await submit(context,`/privacy/status/${external}/reviewed`)).status(),403);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth+1));
     await context.close();
   }
-  console.log('PASS desktop/mobile retention filters, pagination, zero states, query errors, request-bound overview and stale/redacted preview, existing supplementary delivery, mailbox-bound original streaming, replay denial, and inactive cron gating');
+  console.log('PASS desktop/mobile retention filters, pagination, zero states, query errors, request-bound overview and stale/redacted preview, existing supplementary delivery, mailbox-bound original and reviewed-record delivery, replay denial, and inactive cron gating');
 } finally {
   await browser?.close();
   next.kill();

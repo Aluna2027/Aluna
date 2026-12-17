@@ -6,7 +6,7 @@ import { BadgeCheck, Building2, CircleDollarSign, ClipboardCheck, FileText, Flag
 import { Card } from '@/components/ui';
 import { iconColors } from '@/lib/icon-colors';
 import { amsterdamTime } from '@/lib/amsterdam-time';
-import { prepareReviewedDisclosure, retrievePersonalData } from '@/app/(app)/aluna-admin/privacy/review-actions';
+import { offerReviewedRecords, prepareReviewedDisclosure, retrievePersonalData, revokeReviewedRecords } from '@/app/(app)/aluna-admin/privacy/review-actions';
 import { classificationLabels, isPortabilityField, personalDataCategories, reviewDraftLimit, reviewOutcomes, reviewPageSize,
   type ReviewDecision, type ReviewResult, type ReviewSource } from '@/lib/personal-data-review';
 
@@ -59,7 +59,7 @@ function RecordReview({ record, source, kind, page, position, previous, onSave }
   </form>;
 }
 
-export function PersonalDataReview({ id }: { id: string }) {
+export function PersonalDataReview({ id, releaseEnabled }: { id: string; releaseEnabled: boolean }) {
   const [overview, setOverview] = useState<ReviewResult | null>(null);
   const [selection, setSelection] = useState<{ source: ReviewSource; page: number } | null>(null);
   const [decisions, setDecisions] = useState<Record<string, ReviewDecision>>({});
@@ -170,7 +170,31 @@ export function PersonalDataReview({ id }: { id: string }) {
           <p>Article {preview.kind === 'access' ? '15' : '20'} · {preview.entries.length} of {preview.available} retrieved records assessed</p>
           <p>Recipient verification · {preview.identity === 'account' ? 'Verified account association' : 'Manually verified dossier'}</p>
           <p>Proposed delivery · {preview.identity === 'account' ? 'Secure account download' : 'Verified status route'} · JSON</p>
-          <p>Preview only. Original file eligibility, open sources and final delivery require separate review.</p>
+          <p>Only included records and approved fields can be issued from this preview. Review any open sources and originals separately.</p>
+          {preview.release && releaseEnabled && <form className="space-y-2" onSubmit={event => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            const release = preview.release;
+            if (!release) return;
+            start(async () => {
+              const result = await offerReviewedRecords(id,release.ticket,release.signature,form).catch(() => 'unavailable');
+              if (result === 'offered') {
+                setPreview(null);
+                setStatus('One-time reviewed records authorization issued. The email provider accepted the notification.');
+              } else setStatus(result === 'notification_failed' ? 'Notification failed. Check delivery before reissuing.'
+                : 'Authorization could not be issued. Reprepare the selection and check that all records are current.');
+            });
+          }}>
+            <label className="block">Disclosure scope<textarea className={input} name="scope" minLength={10} maxLength={900} required/></label>
+            <label className="block">Third-party rights and redaction assessment<textarea className={input} name="rights_review" minLength={10} maxLength={900} required/></label>
+            <label className="block">Eligibility assessment<textarea className={input} name="basis" minLength={10} maxLength={900} required/></label>
+            <label className="flex items-start gap-2"><input type="checkbox" name="confirmed" required/>I authorize only this reviewed selection for the verified recipient.</label>
+            <button disabled={busy} className={button}>Authorize reviewed records and notify recipient</button>
+          </form>}
+          {preview.release && !releaseEnabled && <p>Reviewed record issuance awaits operational approval.</p>}
+          {!preview.release && preview.entries.some(entry => entry.fields) && <p>
+            This selection cannot be issued yet. For a signed-in account download, redact the last sign-in timestamp because password verification changes it.
+          </p>}
           {preview.unavailable.length > 0 && <p>Unavailable sources · {preview.unavailable.join(', ')}</p>}
           <ul className="space-y-2">{preview.entries.map(entry => <li key={`${entry.source}-${entry.record}`} className="rounded border border-line p-2">
             <p>{personalDataCategories.find(category => category.id === entry.category)?.title} · {entry.source} · Record {entry.record} · {reviewOutcomes[entry.outcome]}</p>
@@ -181,6 +205,10 @@ export function PersonalDataReview({ id }: { id: string }) {
             </div>)}</dl>}
           </li>)}</ul>
         </section>}
+        {releaseEnabled && <button className={button} disabled={busy} onClick={() => start(async () => {
+          const revoked = await revokeReviewedRecords(id).catch(() => false);
+          setStatus(revoked ? 'Reviewed records authorization revoked.' : 'No reviewed records authorization was revoked.');
+        })}>Revoke reviewed records authorization</button>}
       </div>}
     </Card>
   </section>;
