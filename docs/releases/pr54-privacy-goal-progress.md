@@ -1,14 +1,14 @@
 # PR54 privacy goal progress · 15 December 2026
 
-This addendum tracks the official 38-item acceptance matrix. The current count is **29/38 PASS (76.3%)**. Criteria 9 and 17 are restored to PASS after accepted local technical regression evidence and Frank’s formal 46/46 desktop/mobile dashboard acceptance. Hosted automated browser access remained unavailable and is not claimed. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Earlier hosted browser checks were blocked and are excluded from hosted acceptance evidence. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **110 registrations** after the five owner-approved 16 December retention and protection migrations; see the latest reconciliation below.
+This addendum tracks the official 38-item acceptance matrix. The current count is **29/38 PASS (76.3%)**. Criteria 9 and 17 are restored to PASS after accepted local technical regression evidence and Frank’s formal 46/46 desktop/mobile dashboard acceptance. Hosted automated browser access remained unavailable and is not claimed. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Earlier hosted browser checks were blocked and are excluded from hosted acceptance evidence. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **114 registrations** after the four owner-approved 17 December administration migrations; see the latest reconciliation below.
 
-New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e032269c9e3be3`.
+Earlier `20261214090000_pr54_privacy_requests.sql` SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e032269c9e3be3`.
 
 | # | Roadmap criterion | Status |
 |---:|---|---|
 | 1 | Permanent account deletion | PASS · existing self-service flow |
 | 2 | Deletion confirmation | PASS · password and typed confirmation |
-| 3 | Personal data after deletion | PARTIAL · Existing hosted closure, expiry, handover, proof minimization and financial-preservation evidence stands. New local queue retries and retention workflows await hosted approval and verification. Residual reidentification, funded/no-successor cases, fiscal classes and provider lifecycle remain open. |
+| 3 | Personal data after deletion | PARTIAL · Existing hosted closure, expiry, handover, proof minimization and financial-preservation evidence stands. New queue retries and retention schema are installed on Staging; hosted synthetic behavior, activation decisions, residual reidentification, funded/no-successor cases, fiscal classes and provider lifecycle remain open. |
 | 4 | Financial and verification retention | PASS · existing synthetic evidence |
 | 5 | Privacy Policy | PARTIAL · temporary Staging draft; final legal text pending |
 | 6 | Terms of Service | PARTIAL · temporary Staging draft; final legal text pending |
@@ -29,10 +29,10 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 21 | Moderation decision audit | PASS |
 | 22 | Authorization checks | PASS · existing hosted suspension and access evidence |
 | 23 | Supabase RLS checks | PASS · existing evidence; new privacy RLS passed isolated local test |
-| 24 | Personal data protection | PARTIAL · Existing hosted text/JSON authorization and proof-field access evidence stands. The local candidate adds dossier-bound review, selected-record JSON delivery and eligible original-file delivery. Complete provider-source coverage, hosted provider evidence, vulnerable-community risk and unresolved classifications remain open. |
+| 24 | Personal data protection | PARTIAL · Existing hosted text/JSON authorization and proof-field access evidence stands. Dossier-bound review, selected-record JSON and original-file authorization schema are installed; new hosted synthetic delivery, provider-source coverage, vulnerable-community risk and unresolved classifications remain open. |
 | 25 | Abuse prevention | PASS · intentional reporting, deduplication, delivery retries, honeypot, validation and denials; distributed automation remains a documented Production risk |
-| 26 | Migration register verification | PASS · 110 registrations, original 105 fingerprint preserved |
-| 27 | GitHub and Supabase alignment | PASS · all 27 PR54 registrations byte-match GitHub in the accepted Issue44 scope; older historical equivalence remains limited |
+| 26 | Migration register verification | PASS · 114 registrations, original 110 fingerprint preserved |
+| 27 | GitHub and Supabase alignment | PASS · all 31 PR54 registrations byte-match GitHub in the accepted Issue44 scope; older historical equivalence remains limited |
 | 28 | No historical migration replay | PASS · new migration is forward-only |
 | 29 | Staging development and testing workflow | PASS · existing Preview evidence |
 | 30 | Automated tests | PASS · existing suite and targeted new local tests |
@@ -43,7 +43,7 @@ New migration SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e03226
 | 35 | Final GO / NO-GO | NO-GO · final legal and separately authorized release decisions pending |
 | 36 | Merge after GO 4 | DEFERRED |
 | 37 | Vercel Production verification | DEFERRED · separate release only |
-| 38 | Migration register update | PASS · all 27 PR54 Staging migrations registered |
+| 38 | Migration register update | PASS · all 31 PR54 Staging migrations registered |
 
 ## Six Phase 3 components
 
@@ -279,3 +279,20 @@ Application source `21073fe40ad6d2858f4f6b9e6e204a5eb6b43693` adds an administra
 The same migration adds deduplicated, role-restricted in-app notices for recorded secure-delivery failures. Notices point to the dossier and carry no recipient address, credential, source fields or message body. The authorized B22 cleanup can remove expired grants and 90-day-old notices. No hosted schedule, provider configuration, delivery or schema was changed. The proposed installation now ends at **114**, with the **110** baseline untouched. The official matrix remains **29/38 PASS (76.3%)** and criteria **3 and 24 remain PARTIAL**.
 
 Local verification for the continuation passed the production build, repository ESLint, all three rollback-only SQL suites, and desktop/mobile browser checks. The browser exercised redacted JSON delivery, stale preview and one-use rejection, mailbox-bound access, and notification failure/revocation. Real local Auth and Data API checks confirmed account sign-in after grant issuance preserves the approved projection, ordinary and anonymous direct RPC calls fail, and replay cannot release the selection twice. No actual provider email was sent. The existing lint warnings remain confined to unaffected files.
+
+## Owner-approved final administration schema installation · 17 December 2026
+
+The owner approved only the four exact forward-only files below for Staging `djqeobultuhpknunqgyc`. Preflight confirmed clean PR HEAD and application commit `e999ebd613d75e34fdc44dbc5473bb6b9e687cc6`, source ancestry and byte-exact SHA-256, 110 registrations with full fingerprint `bf1064dd50546476cd5b4914f0f39858`, absence of the four versions, required predecessor objects, compatible notification kinds and no competing schema activity. Vercel deployment `dpl_Hgmo226QJfMoPkeg4QL15Kqw363p` was READY in the expected project at that commit. The byte-preserving runner passed its four-file local dry run before hosted execution. Each file and its original SQL text were installed and registered atomically under the established advisory lock, five-second lock timeout and bounded statement timeout. Before each commit, assertions checked installed objects and grants, exact registered bytes and hash, the expected ledger count and all preceding registrations.
+
+| Migration | Registered SHA-256 | Ledger | Result |
+|---|---|---:|---|
+| `20261217090000_pr54_personal_data_review.sql` | `f0f9ef613ba0100559a5043efe4136813717425fd6e36f8d2871ca42c65db417` | 110 → 111 | PASS |
+| `20261217091000_pr54_retention_operations.sql` | `27a9e386256c0681b4a6f825024fc4d706c160f8cfe3272d81090d96259529f0` | 111 → 112 | PASS |
+| `20261217092000_pr54_reviewed_original_disclosure.sql` | `eefcfffe2dd62bb9ad46289ea977038d485ed790ed6fd5553e1d79faa809066d` | 112 → 113 | PASS |
+| `20261217100000_pr54_reviewed_record_delivery.sql` | `535ce4591028116b0c65be79881bf619ef83297dbee3cb3ce84ed8aca6ffe724` | 113 → 114 | PASS |
+
+Independent read-only verification found **114** registrations and full-ledger fingerprint `c9fa2e923d5e427bff27ea04db6990c0`; the original 110-entry fingerprint remains unchanged. All four new registrations contain one original SQL statement with the approved SHA-256. The review function exposes 37 bounded source projections across all eleven approved categories. The historical association table is empty, the request-origin and identity-change safeguards are installed, and direct authenticated execution of service-only review functions is denied. Media queue retry/lease metadata, queue view and worker RPCs, hold-notice support, daily aggregate table, original-file and reviewed-record grant tables, source-version and selection-fingerprint guards, and restricted deduplicated failure-notice trigger and policies are installed. Existing proof-field restrictions and privacy/moderation objects remain present. Before/after counts of accounts, privacy requests, media queue, holds, notifications, disclosure decisions and proofs match. No historical association, authorization grant, daily processing record or new retention/privacy notice was created by installation.
+
+**Operational status:** no account, file or historical dossier was deleted; no disclosure authorization, real delivery, email or notification was issued. `pg_cron` is absent, the repository declares no retention schedule, the Preview has no retention cron variables, and its route requires a missing secret plus `ALUNA_RETENTION_EXECUTION_ENABLED=true` for execution. Thus recurring and destructive processing remain inactive. These are schema and configuration checks, not hosted synthetic workflow acceptance.
+
+The protected Preview is [READY at the approved application commit](https://aluna-global-network-demo-gymztdr2t-frank-7164.vercel.app), but direct HTTPS from this Operator instance fails at the Cloud proxy with CONNECT 403 before an application response. Live Preview compatibility, desktop/mobile owner acceptance and the new hosted synthetic workflows remain **unverified**. The exact separate testing approval scope and owner checklist are recorded in the migration package. The official matrix remains **29/38 PASS (76.3%)**. Criteria **3** and **24** remain **PARTIAL** until controlled hosted behavior, eligible original-file delivery, lifecycle and provider evidence, residual reidentification and legal/financial classifications are resolved. No Production access or merge occurred.
