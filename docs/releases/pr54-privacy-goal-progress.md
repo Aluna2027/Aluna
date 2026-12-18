@@ -1,6 +1,6 @@
 # PR54 privacy goal progress · 18 December 2026
 
-This addendum tracks the official 38-item acceptance matrix. **Current owner-accepted state: 35/38 PASS (92.1%).** Criteria 5–8 are now PASS on the owner acceptance recorded below. Criteria 35–37 remain PENDING: this acceptance count is not final Production GO. The dated checkpoints later in this document preserve earlier evidence and counts; they do not supersede this matrix.
+This addendum tracks the official 38-item acceptance matrix. **Current owner-accepted state: 36/38 PASS (94.7%).** Criteria 5–8 remain PASS, and criterion 35 is PASS after the final release-gate check recorded below. Criteria 36–37 remain PENDING; merge and Production verification require separate authorization. The dated checkpoints later in this document preserve earlier evidence and counts; they do not supersede this matrix.
 
 Earlier technical acceptance restored criteria 9 and 17 to PASS after local regression evidence and Frank’s 46/46 desktop/mobile dashboard acceptance. Hosted automated browser access remained unavailable at that checkpoint and is not claimed. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. The twelve originally applied PR54 migrations remained unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. A later read-only checkpoint verified 116 registrations after the owner-approved scheduler schema and response-outcome migrations; see the dated reconciliation below.
 
@@ -33,7 +33,7 @@ Earlier `20261214090000_pr54_privacy_requests.sql` SHA-256: `77b4acda2fbfac95ee3
 | 23 | Supabase RLS checks | PASS · existing evidence; new privacy RLS passed isolated local test |
 | 24 | Personal data protection | PASS · Hosted RLS/cross-user denial, private Storage, proof-field restrictions, one-time export and reviewed-disclosure controls, with manual Super Admin and exceptional backoffice case handling. Deferred recipient delivery is not claimed tested. |
 | 25 | Abuse prevention | PASS · intentional reporting, deduplication, delivery retries, honeypot, validation and denials; distributed automation remains a documented Production risk |
-| 26 | Migration register verification | PASS · 116 registrations, original 110 and prior 115 fingerprints preserved |
+| 26 | Migration register verification | PASS · earlier 116 registrations and fingerprints preserved; owner-reported controlled reconciliation registered four already-applied versions, bringing Staging to 120 |
 | 27 | GitHub and Supabase alignment | PASS · all 31 PR54 registrations byte-match GitHub in the accepted Issue44 scope; older historical equivalence remains limited |
 | 28 | No historical migration replay | PASS · new migration is forward-only |
 | 29 | Staging development and testing workflow | PASS · existing Preview evidence |
@@ -42,10 +42,10 @@ Earlier `20261214090000_pr54_privacy_requests.sql` SHA-256: `77b4acda2fbfac95ee3
 | 32 | Regression tests | PASS · existing accepted evidence, new local build and auth tests |
 | 33 | Desktop functional acceptance | PASS · owner confirmed |
 | 34 | Mobile functional acceptance | PASS · owner confirmed |
-| 35 | Final GO / NO-GO | PENDING · controlled pre-merge release work and explicit owner GO remain |
+| 35 | Final GO / NO-GO | PASS · final evidence gate complete; merge still requires separate explicit owner GO |
 | 36 | Merge after GO 4 | PENDING · explicit owner GO required; PR not merged |
 | 37 | Vercel Production verification | PENDING · separate authorized release and verification required |
-| 38 | Migration register update | PASS · all approved PR54 Staging migrations through version 20261218101000 registered |
+| 38 | Migration register update | PASS · approved PR54 Staging migrations registered, including four already-applied legal/consent versions reconciled in the ledger |
 
 ## Six Phase 3 components
 
@@ -393,4 +393,10 @@ The owner accepted the final public Privacy Policy v1.0, Terms of Service v1.0 a
 
 **Current official matrix: 35/38 PASS (92.1%); 3 PENDING (#35–#37).** Criterion 35 is the final GO/NO-GO decision and remains pending. Criterion 36 is the merge after explicit owner GO and remains pending. Criterion 37 is Vercel Production verification and remains pending. This acceptance update is not Production GO.
 
-Four functionally applied Staging migrations still require separately authorized, controlled **ledger reconciliation before final release**: `20261218110000` (Privacy Policy), `20261218111000` (Terms), `20261218112000` (Privacy acknowledgement/consent) and `20261218113000` (Community Guidelines). Do not execute those migrations again. This documentation update performs no ledger reconciliation, SQL execution, Staging mutation, Production action or merge. Criteria 26 and 38 above describe the accepted earlier registration scope, not completion of these four remaining ledger entries.
+At the time of this earlier acceptance update, four functionally applied Staging migrations still required separately authorized, controlled ledger reconciliation: `20261218110000` (Privacy Policy), `20261218111000` (Terms), `20261218112000` (Privacy acknowledgement/consent) and `20261218113000` (Community Guidelines). They were not to be executed again. That documentation update performed no ledger reconciliation, SQL execution, Staging mutation, Production action or merge. The owner-reported reconciliation and current status are recorded below.
+
+## Criterion 35 final release gate · 18 December 2026
+
+**PASS.** PR #54 remains open and unmerged on `codex/pr-54-phase-3-trust-privacy-safety`, based on `staging`. The final public legal texts and owner-accepted GDPR assessment remain PASS under criteria 5–8. No unresolved application, legal or GDPR release blocker is recorded. The owner reports that a separately authorized Staging-only operator reconciled the four already-applied migrations listed above: the ledger increased from 116 to 120 entries, each version was registered exactly once, the original 116-row fingerprint was preserved, and no unrelated entry was registered. The operator executed no migration body and changed no application data, legal/consent data, schema, RLS or function object. This is owner-provided completed release evidence; this documentation task did not repeat database checks or reconciliation. No additional known PR54 ledger gap remains.
+
+**Current official matrix: 36/38 PASS (94.7%); 2 PENDING (#36–#37).** Criterion 36, merging PR #54, requires separate explicit owner GO. Criterion 37, Vercel Production verification, follows an authorized release. Production has not yet received PR #54. This criterion 35 decision does not merge or deploy the PR and is not authorization to do so.
