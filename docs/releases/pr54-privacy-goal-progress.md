@@ -1,6 +1,8 @@
-# PR54 privacy goal progress · 15 December 2026
+# PR54 privacy goal progress · 18 December 2026
 
-This addendum tracks the official 38-item acceptance matrix. The current count is **31/38 PASS (81.6%)**. Criteria 9 and 17 are restored to PASS after accepted local technical regression evidence and Frank’s formal 46/46 desktop/mobile dashboard acceptance. Hosted automated browser access remained unavailable and is not claimed. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. Earlier hosted browser checks were blocked and are excluded from hosted acceptance evidence. The twelve originally applied PR54 migrations remain unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. The latest verified Staging ledger has **116 registrations** after the owner-approved scheduler schema and response-outcome migrations; see the latest reconciliation below.
+This addendum tracks the official 38-item acceptance matrix. **Current owner-accepted state: 35/38 PASS (92.1%).** Criteria 5–8 are now PASS on the owner acceptance recorded below. Criteria 35–37 remain PENDING: this acceptance count is not final Production GO. The dated checkpoints later in this document preserve earlier evidence and counts; they do not supersede this matrix.
+
+Earlier technical acceptance restored criteria 9 and 17 to PASS after local regression evidence and Frank’s 46/46 desktop/mobile dashboard acceptance. Hosted automated browser access remained unavailable at that checkpoint and is not claimed. The owner separately confirmed desktop and mobile functional acceptance and actual confirmation-email receipt, address confirmation and login. The twelve originally applied PR54 migrations remained unchanged. Owner-approved `20261214090000_pr54_privacy_requests.sql` was applied to Staging; at that checkpoint the ledger had 96 registrations, all 95 previous registrations preserved. A later read-only checkpoint verified 116 registrations after the owner-approved scheduler schema and response-outcome migrations; see the dated reconciliation below.
 
 Earlier `20261214090000_pr54_privacy_requests.sql` SHA-256: `77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e032269c9e3be3`.
 
@@ -10,10 +12,10 @@ Earlier `20261214090000_pr54_privacy_requests.sql` SHA-256: `77b4acda2fbfac95ee3
 | 2 | Deletion confirmation | PASS · password and typed confirmation |
 | 3 | Personal data after deletion | PASS · Hosted normal deletion/scrubbing and protected-record handling, plus the owner-approved controlled exceptional backoffice and provider follow-up process. This accepts the process, not proof that every provider copy was deleted. |
 | 4 | Financial and verification retention | PASS · existing synthetic evidence |
-| 5 | Privacy Policy | PARTIAL · temporary Staging draft; final legal text pending |
-| 6 | Terms of Service | PARTIAL · temporary Staging draft; final legal text pending |
-| 7 | Community Guidelines | PARTIAL · temporary Staging draft; final legal text pending |
-| 8 | GDPR compliance | PENDING · owner/legal review and hosted workflows pending |
+| 5 | Privacy Policy | PASS · owner browser acceptance of final public v1.0, published and effective 18 December 2026; corrected acknowledgement/consent model |
+| 6 | Terms of Service | PASS · owner browser acceptance of final public v1.0, published and effective 18 December 2026 |
+| 7 | Community Guidelines | PASS · owner browser acceptance of final public v1.0, published and effective 18 December 2026; final legal gate and Account Settings acceptance record verified |
+| 8 | GDPR compliance | PASS · owner-accepted 48-item read-only release assessment found no FAIL and no release-blocking GDPR application gap; operational and case-specific follow-ups remain |
 | 9 | Processing transparency | PASS · corrected filtered privacy counts, dossiers and navigation passed local regression and owner desktop/mobile acceptance |
 | 10 | Block users | PASS |
 | 11 | Unblock users | PASS |
@@ -40,9 +42,9 @@ Earlier `20261214090000_pr54_privacy_requests.sql` SHA-256: `77b4acda2fbfac95ee3
 | 32 | Regression tests | PASS · existing accepted evidence, new local build and auth tests |
 | 33 | Desktop functional acceptance | PASS · owner confirmed |
 | 34 | Mobile functional acceptance | PASS · owner confirmed |
-| 35 | Final GO / NO-GO | NO-GO · final legal and separately authorized release decisions pending |
-| 36 | Merge after GO 4 | DEFERRED |
-| 37 | Vercel Production verification | DEFERRED · separate release only |
+| 35 | Final GO / NO-GO | PENDING · controlled pre-merge release work and explicit owner GO remain |
+| 36 | Merge after GO 4 | PENDING · explicit owner GO required; PR not merged |
+| 37 | Vercel Production verification | PENDING · separate authorized release and verification required |
 | 38 | Migration register update | PASS · all approved PR54 Staging migrations through version 20261218101000 registered |
 
 ## Six Phase 3 components
@@ -383,4 +385,12 @@ The original protection criterion is supported by implemented and tested access,
 
 ### Matrix and next gate
 
-The authoritative 38-row matrix now has **31 PASS, 3 PARTIAL, 1 PENDING, 1 NO-GO and 2 DEFERRED**, yielding **31/38 = 81.6%**. Remaining unresolved criteria are **5, 6, 7, 8, 35, 36 and 37**. Final legal texts and review (5–8) and the explicit GO/NO-GO decision (35) block final closure/release approval. Merge (36) and Production verification (37) are later separately authorized steps. Automatic retention, exceptional in-app automation, recipient-delivery test execution and provider investigations are owner-deferred/non-blocking for this PR54 technical reassessment, while their underlying legal and case-specific duties remain. PR54 can proceed to final legal/release review; the smallest next action is Frank/counsel's decision on the final documents, applicable classifications and criterion 35. Scheduler control remains disabled, no cron jobs or named retention Vault secret exist, and pg_cron/pg_net are installed but unused on Staging. No hosted mutation, Production access or merge occurred in this documentation task.
+At this earlier reassessment, the 38-row matrix had **31 PASS, 3 PARTIAL, 1 PENDING, 1 NO-GO and 2 DEFERRED**, yielding **31/38 = 81.6%**. The then-unresolved criteria were **5, 6, 7, 8, 35, 36 and 37**. Final legal texts and review (5–8) and the explicit GO/NO-GO decision (35) blocked final closure/release approval. Merge (36) and Production verification (37) were later separately authorized steps. Automatic retention, exceptional in-app automation, recipient-delivery test execution and provider investigations were owner-deferred/non-blocking for this PR54 technical reassessment, while their underlying legal and case-specific duties remained. At that checkpoint, PR54 could proceed to final legal/release review; the next action was Frank/counsel's decision on the final documents, applicable classifications and criterion 35. Scheduler control remained disabled, no cron jobs or named retention Vault secret existed, and pg_cron/pg_net were installed but unused on Staging. No hosted mutation, Production access or merge occurred in that documentation task.
+
+## Final legal and GDPR acceptance update · 18 December 2026
+
+The owner accepted the final public Privacy Policy v1.0, Terms of Service v1.0 and Community Guidelines v1.0 after browser review. Each has a publication and effective date of 18 December 2026. The owner also verified the final legal gate and the resulting Account Settings / Your Record acceptance history. The Privacy implementation records affirmative, version-associated consent separately from earlier acknowledgement-only records. The owner accepted criterion 8 after a completed read-only 48-item GDPR release assessment found no FAIL and no release-blocking GDPR application gaps; operational and case-specific follow-ups are non-blocking.
+
+**Current official matrix: 35/38 PASS (92.1%); 3 PENDING (#35–#37).** Criterion 35 is the final GO/NO-GO decision and remains pending. Criterion 36 is the merge after explicit owner GO and remains pending. Criterion 37 is Vercel Production verification and remains pending. This acceptance update is not Production GO.
+
+Four functionally applied Staging migrations still require separately authorized, controlled **ledger reconciliation before final release**: `20261218110000` (Privacy Policy), `20261218111000` (Terms), `20261218112000` (Privacy acknowledgement/consent) and `20261218113000` (Community Guidelines). Do not execute those migrations again. This documentation update performs no ledger reconciliation, SQL execution, Staging mutation, Production action or merge. Criteria 26 and 38 above describe the accepted earlier registration scope, not completion of these four remaining ledger entries.
