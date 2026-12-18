@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AdminReturnLink } from '@/components/admin-dashboard';
 import {Card} from '@/components/ui';
 import {requireAlunaSuperAdmin,adminSearch} from '@/lib/aluna-admin';
 import {changeL4Verifier} from './actions';
@@ -19,7 +19,7 @@ export default async function L4VerifierAdmin({searchParams}:{searchParams:Promi
  const names=new Map((grantProfiles??[]).map(p=>[p.id,p.display_name||[p.first_name,p.last_name].filter(Boolean).join(' ')||p.id]));
  const fullName=(p:{id:string;display_name:string|null;first_name:string|null;last_name:string|null})=>p.display_name||[p.first_name,p.last_name].filter(Boolean).join(' ')||p.id;
  return <div className="space-y-6">
-  <header><Link href="/aluna-admin" className="text-sm text-gold">← Aluna Administration</Link><h1 className="mt-3 text-3xl font-bold text-ink">Aluna L4 Verifier Management</h1><p className="mt-2 text-sm text-muted">Accredit trusted reviewers after Aluna training, and revoke access when required. Every grant or revocation is recorded in a protected audit table.</p></header>
+  <header><AdminReturnLink/><h1 className="mt-3 text-3xl font-bold text-ink">Aluna L4 Verifier Management</h1><p className="mt-2 text-sm text-muted">Accredit trusted reviewers after Aluna training, and revoke access when required. Every grant or revocation is recorded in a protected audit table.</p></header>
   {params.status&&<p role="status" className="rounded-xl border border-gold p-3 text-gold">Verifier authorization updated.</p>}
   {params.error&&<p role="alert" className="rounded-xl border border-red-700 p-3 text-red-300">Authorization could not be saved. Check the training date, reason and required PR #45 migration.</p>}
   {grantError&&<p role="alert" className="rounded-xl border border-red-700 p-3 text-red-300">Verifier database migration is not installed or cannot be read. No authorization actions are available.</p>}

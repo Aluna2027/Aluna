@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import { amsterdamTime } from '../../lib/amsterdam-time.ts';
+assert.equal(amsterdamTime('2026-12-15T12:15:00Z'), '15 December 2026 · 13:15 CET');
+assert.equal(amsterdamTime('2027-07-15T11:15:00Z'), '15 July 2027 · 13:15 CEST');
+assert.equal(amsterdamTime('2027-03-28T00:30:00Z'), '28 March 2027 · 01:30 CET');
+assert.equal(amsterdamTime('2027-03-28T01:30:00Z'), '28 March 2027 · 03:30 CEST');
+import { amsterdamDayStart, amsterdamNextDayStart } from '../../lib/amsterdam-time.ts';
+assert.equal(amsterdamDayStart('2026-12-15'), '2026-12-14T23:00:00.000Z');
+assert.equal(amsterdamDayStart('2027-07-15'), '2027-07-14T22:00:00.000Z');
+assert.equal(amsterdamDayStart('2027-03-28'), '2027-03-27T23:00:00.000Z');
+assert.equal(amsterdamNextDayStart('2027-03-28'), '2027-03-28T22:00:00.000Z');

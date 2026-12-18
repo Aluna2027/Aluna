@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { reportPath } from '@/lib/community-safety';
 import { MentionTextarea, type SelectedMention } from '@/components/mention-textarea';
 import type { RenderedMention } from '@/components/post-body';
 import { mergeComments } from '@/lib/social-interactions';
@@ -53,7 +54,7 @@ function CommentCard({comment,canEdit,canVote,onEdited,onDeleted}:{
    if(!menuRef.current?.contains(event.target as Node)&&!buttonRef.current?.contains(event.target as Node))setMenuOpen(false);
   }
   function key(event:KeyboardEvent){if(event.key==='Escape'){setMenuOpen(false);buttonRef.current?.focus();}}
-  reposition();menuRef.current?.querySelector('button')?.focus();document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);
+  reposition();menuRef.current?.querySelector<HTMLElement>('[role=menuitem]')?.focus();document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);
   window.addEventListener('resize',reposition);
   window.addEventListener('scroll',reposition,true);
   return ()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key);window.removeEventListener('resize',reposition);window.removeEventListener('scroll',reposition,true);};
@@ -98,11 +99,11 @@ function CommentCard({comment,canEdit,canVote,onEdited,onDeleted}:{
     <CommentTimestamp value={comment.created_at}/>
     {comment.edited_at&&<span className="text-xs text-muted">(edited)</span>}
    </div>
-   {canEdit&&<button ref={buttonRef} type="button" aria-label="Comment options" title="Comment options" aria-haspopup="menu" aria-expanded={menuOpen} aria-controls={menuOpen?menuId:undefined} disabled={busy} className="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-muted hover:bg-panel hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold" onClick={()=>setMenuOpen(s=>!s)}>⋯</button>}
+   {<button ref={buttonRef} type="button" aria-label="Comment options" title="Comment options" aria-haspopup="menu" aria-expanded={menuOpen} aria-controls={menuOpen?menuId:undefined} disabled={busy} className="shrink-0 rounded-lg px-2 py-1 text-lg leading-none text-muted hover:bg-panel hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold" onClick={()=>setMenuOpen(s=>!s)}>⋯</button>}
   </div>
-  {menuOpen&&canEdit&&typeof document!=='undefined'&&createPortal(<div id={menuId} ref={menuRef} role="menu" aria-label="Comment options" onKeyDown={event=>{if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();const buttons=Array.from(event.currentTarget.querySelectorAll('button'));const i=buttons.indexOf(document.activeElement as HTMLButtonElement);buttons[(i+(event.key==='ArrowDown'?1:buttons.length-1))%buttons.length]?.focus();}}} style={{position:'fixed',top:position.top,left:position.left,zIndex:1000}} className="w-[180px] rounded-xl border border-line bg-panel p-1 shadow-xl">
-    <button type="button" role="menuitem" className="block w-full rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-panel-raised focus:bg-panel-raised" onClick={beginEdit}>✎ Edit comment</button>
-    <button type="button" role="menuitem" className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-300 hover:bg-panel-raised focus:bg-panel-raised" onClick={()=>void remove()}>Delete comment</button>
+  {menuOpen&&typeof document!=='undefined'&&createPortal(<div id={menuId} ref={menuRef} role="menu" aria-label="Comment options" onKeyDown={event=>{if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();const buttons=Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role=menuitem]'));const i=buttons.indexOf(document.activeElement as HTMLElement);buttons[(i+(event.key==='ArrowDown'?1:buttons.length-1))%buttons.length]?.focus();}}} style={{position:'fixed',top:position.top,left:position.left,zIndex:1000}} className="w-[180px] rounded-xl border border-line bg-panel p-1 shadow-xl">
+    {canEdit ? <><button type="button" role="menuitem" className="block w-full rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-panel-raised focus:bg-panel-raised" onClick={beginEdit}>✎ Edit comment</button>
+    <button type="button" role="menuitem" className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-300 hover:bg-panel-raised focus:bg-panel-raised" onClick={()=>void remove()}>Delete comment</button></> : <Link role="menuitem" className="block rounded-lg px-3 py-2 text-sm hover:bg-panel-raised" href={reportPath('comment', comment.id)}>Report comment</Link>}
    </div>,document.body)}
   {editing?<div className="mt-2 space-y-2">
    <MentionTextarea textareaRef={editorRef} value={body} selections={selectedMentions} onChange={(next,refs)=>{setBody(next);setSelectedMentions(refs);}} rows={2} maxLength={2000} disabled={busy} />

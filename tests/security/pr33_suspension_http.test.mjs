@@ -9,7 +9,9 @@ import {createClient} from '@supabase/supabase-js';
 const member='11111111-1111-4111-8111-111111111112';
 const email='member@pr33-upgrade.invalid';
 const password='Pr33-Local-Only-AuthHttp-Test-2026!';
-const status=execFileSync('supabase',['status','-o','env'],{encoding:'utf8',timeout:15000});
+const taskWorkdir=process.env.PR33_LOCAL_TEST_WORKDIR;
+const statusArgs=taskWorkdir?['--workdir',taskWorkdir,'status','-o','env']:['status','-o','env'];
+const status=execFileSync('supabase',statusArgs,{encoding:'utf8',timeout:15000});
 const config=Object.fromEntries(status.split(/\r?\n/).flatMap(line=>{
  const match=line.match(/^([A-Z][A-Z_0-9]*)=(.*)$/);
  return match?[[match[1],match[2].trim().replace(/^["']|["']$/g,'')]]:[];
@@ -21,7 +23,9 @@ assert.ok(url&&anon&&service,'Missing local Supabase URL/legacy JWT keys from su
 const endpoint=new URL(url);
 assert.equal(endpoint.protocol,'http:','Only local, disposable HTTP endpoints are allowed');
 assert.ok(['127.0.0.1','localhost','::1'].includes(endpoint.hostname),'Refuse nonlocal Supabase endpoint');
-assert.equal(endpoint.port,'54321','Refuse nonstandard local Supabase port');
+const expectedPort=taskWorkdir?process.env.PR33_LOCAL_TEST_API_PORT:'54321';
+assert.match(expectedPort??'',/^\d{4,5}$/,'Require the verified disposable local API port');
+assert.equal(endpoint.port,expectedPort,'Endpoint does not match the verified disposable local API port');
 
 const authOptions={auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}};
 const admin=createClient(url,service,authOptions);

@@ -33,11 +33,14 @@ test('published audience cannot be escalated and members reposts retain context'
   assert.match(migration, /r\.visibility='members' and p_visibility<>'members'/);
 });
 
+const stream = readFileSync(new URL('../../lib/private-media.ts', import.meta.url), 'utf8');
+
 test('members media requires the authenticated RLS session and streams ranges privately', () => {
   assert.match(route, /client\.auth\.getUser\(\)/);
-  assert.match(route, /client\.from\('posts'\)\.select\('media_path,media_type,visibility'\)/);
-  assert.match(route, /authorization: `Bearer \$\{key\}`/);
-  assert.match(route, /request\.headers\.get\('range'\)/);
-  assert.match(route, /cache-control': 'private, no-store'/);
-  assert.doesNotMatch(route, /createSignedUrl/);
+  assert.match(route, /client\.from\('posts'\)\.select\('media_path'\)/);
+  assert.match(stream, /authorization: `Bearer \$\{key\}`/);
+  assert.match(stream, /request\.headers\.get\('range'\)/);
+  assert.match(stream, /cache-control': 'private, no-store'/);
+  assert.match(route, /streamPrivateMedia\(request, 'post-media', post.media_path, id\)/);
+  assert.doesNotMatch(route + stream, /createSignedUrl/);
 });
