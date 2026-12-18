@@ -1,5 +1,5 @@
 # PR54 legal source fixtures
 
-`privacy-policy.txt` is the owner-approved public Privacy Policy v1.0 source. The immutable publication migration copies this exact body into the versioned `aluna_legal_documents` table. It contains no staging or test banner.
+`privacy-policy.txt` and `terms-of-service.txt` are owner-approved public v1.0 source texts. Their immutable publication migrations copy the exact bodies into `aluna_legal_documents`.
 
-The Terms of Service and Community Guidelines remain unfinalized test drafts. Their temporary staging banners and distinct test versions must be preserved; do not publish them as legally effective documents without owner approval.
+Community Guidelines remain an unfinalized test draft. Its temporary Staging banner and test version must be preserved until separately approved.

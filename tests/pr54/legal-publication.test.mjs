@@ -92,7 +92,22 @@ test('Your Record hides temporary Privacy acknowledgements without changing reco
   const record = settings.slice(recordStart, settings.indexOf('acknowledgementResult.error', recordStart));
   assert.match(record, /acknowledgementResult\.data\?\.filter\(row => publicLegalVersion\(row\.version\) !== 'Temporary test version'\)/);
   assert.match(record, /Acknowledged Privacy Policy \{publicLegalVersion\(row\.version\)\}/);
-  assert.match(record, /Accepted \{row\.slug\} \{publicLegalVersion\(row\.version\)\}/);
+  assert.match(record, /Accepted \{row\.slug === 'terms-of-service'/);
   assert.match(publicVersion, /return \/\^\\d\+\\\.\\d\+.*\? version : 'Temporary test version'/);
   assert.doesNotMatch(record, /delete\(|update\(|rpc\(/);
+});
+
+const terms = read('../../tests/fixtures/pr54-staging-legal/terms-of-service.txt');
+const termsMigration = read('../../supabase/migrations/20261218111000_pr54_terms_of_service_v1.sql');
+test('Terms v1.0 publishes the approved 25 sections with public dates and separate acceptance', () => {
+  assert.match(terms, /^ALUNA GLOBAL NETWORK\n\nTerms of Service\n\nVersion 1\.0\n\nPublication date: 18 December 2026\n\nEffective date: 18 December 2026/);
+  assert.equal((terms.match(/^\d+\. /gm) ?? []).length, 25);
+  assert.doesNotMatch(terms, /PR54|TEST|STAGING|temporary|release candidate|not legally effective/i);
+  assert.equal(termsMigration.match(/\$terms_body\$([\s\S]*?)\$terms_body\$/)[1], terms);
+  assert.match(termsMigration, /where slug = 'terms-of-service' and is_current/);
+  assert.match(termsMigration, /'1\.0'.*'2026-12-18T00:00:00Z', true, '2026-12-18T00:00:00Z'/s);
+  const settings = source('app/settings/page.tsx');
+  assert.match(settings, /Accepted \{row\.slug === 'terms-of-service' \? 'Terms of Service'/);
+  assert.match(settings, /currentTerms\?\.version/);
+  assert.match(settings, /row\.slug !== 'terms-of-service'/);
 });
