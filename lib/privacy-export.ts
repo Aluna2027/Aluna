@@ -81,6 +81,7 @@ export async function buildPrivacyExport(user: { id: string; email?: string; cre
     result.legal = {
       acceptances: await rows('aluna_legal_acceptances', 'slug,version,accepted_at', 'user_id', user.id),
       privacy_acknowledgements: await rows('aluna_legal_acknowledgements', 'slug,version,acknowledged_at', 'user_id', user.id),
+      privacy_consents: await rows('aluna_privacy_consents', 'slug,version,consented_at', 'user_id', user.id),
       privacy_requests: await rows('aluna_privacy_requests', 'id,request_type,details,export_scope,status,verification_status,submitted_at,deadline_at,public_response,completed_at', 'user_id', user.id),
     };
   }

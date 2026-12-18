@@ -40,12 +40,12 @@ test('first-login legal gate follows email confirmation and keeps acknowledgemen
   assert.match(signup, /status=confirmed/);
   assert.match(signup, /status=verify/);
   assert.doesNotMatch(loginPage, /LegalConsentFields/);
-  assert.doesNotMatch(confirmation, /aluna_acknowledge_privacy/);
+  assert.doesNotMatch(confirmation, /aluna_acknowledge_and_consent_privacy/);
   assert.match(login, /outstandingLegalDocuments\(client, user\.id\)/);
-  assert.match(legalServer, /aluna_legal_acknowledgements/);
+  assert.match(legalServer, /aluna_privacy_consents/);
   assert.match(legalServer, /currentAcceptanceDocuments\(true\)/);
   assert.match(acceptancePage, /Open each current version below/);
-  assert.match(acceptanceAction, /aluna_acknowledge_privacy/);
+  assert.match(acceptanceAction, /aluna_acknowledge_and_consent_privacy/);
   assert.match(acceptanceAction, /aluna_accept_legal_documents/);
   assert.match(acceptanceAction, /filter\(\(\{ slug \}\) => slug !== 'privacy-policy'\)/);
 });
@@ -76,12 +76,15 @@ test('legal gate separates privacy acknowledgement from contract acceptance', ()
   const page = source('app/legal/accept/page.tsx');
   const action = source('app/legal/accept/actions.ts');
   assert.match(fields, /filter\(\(\{ slug \}\) => slug !== 'privacy-policy'\)/);
-  assert.match(fields, /name="privacy-policy-acknowledgement"/);
+  assert.match(fields, /name="privacy-policy-consent"/);
   assert.match(fields, /I acknowledge the/);
+  assert.match(fields, /and consent to the processing of my personal data as described in the Privacy Policy/);
+  assert.doesNotMatch(fields, /This acknowledgement is not consent to data processing|checked=|defaultChecked/);
+  assert.match(page, /Acknowledge the Privacy Policy and consent to the processing of your personal data as described in it/);
   assert.match(fields, /href="\/legal\/privacy-policy"/);
   assert.match(page, /privacyVersion=\{documents\.find/);
-  assert.match(action, /slug === 'privacy-policy' \? 'privacy-policy-acknowledgement' : slug/);
-  assert.match(action, /aluna_acknowledge_privacy/);
+  assert.match(action, /slug === 'privacy-policy' \? 'privacy-policy-consent' : slug/);
+  assert.match(action, /aluna_acknowledge_and_consent_privacy/);
   assert.match(action, /aluna_accept_legal_documents/);
 });
 
@@ -90,8 +93,10 @@ test('Your Record hides temporary Privacy acknowledgements without changing reco
   const publicVersion = source('lib/legal.ts');
   const recordStart = settings.indexOf('Your record');
   const record = settings.slice(recordStart, settings.indexOf('acknowledgementResult.error', recordStart));
-  assert.match(record, /acknowledgementResult\.data\?\.filter\(row => publicLegalVersion\(row\.version\) !== 'Temporary test version'\)/);
+  assert.match(record, /acknowledgementResult\.data\?\.filter\(row => publicLegalVersion\(row\.version\) !== 'Temporary test version' && !consentResult/);
   assert.match(record, /Acknowledged Privacy Policy \{publicLegalVersion\(row\.version\)\}/);
+  assert.match(record, /and consented to data processing/);
+  assert.match(record, /!consentResult\.data\?\.some/);
   assert.match(record, /Accepted \{row\.slug === 'terms-of-service'/);
   assert.match(publicVersion, /return \/\^\\d\+\\\.\\d\+.*\? version : 'Temporary test version'/);
   assert.doesNotMatch(record, /delete\(|update\(|rpc\(/);
@@ -110,4 +115,17 @@ test('Terms v1.0 publishes the approved 25 sections with public dates and separa
   assert.match(settings, /Accepted \{row\.slug === 'terms-of-service' \? 'Terms of Service'/);
   assert.match(settings, /currentTerms\?\.version/);
   assert.match(settings, /row\.slug !== 'terms-of-service'/);
+});
+
+const consentMigration = read('../../supabase/migrations/20261218112000_pr54_privacy_acknowledgement_consent.sql');
+test('approved Privacy correction and distinct affirmative consent record', () => {
+  assert.match(consentMigration, /Where Aluna asks you to acknowledge this Privacy Policy/);
+  assert.match(consentMigration, /You may withdraw consent where processing is based on consent/);
+  assert.match(consentMigration, /create table public.aluna_privacy_consents/);
+  assert.match(consentMigration, /consented_at timestamptz not null default now\(\)/);
+  assert.match(consentMigration, /insert into public.aluna_privacy_consents/);
+  assert.match(consentMigration, /not exists \(\s*select 1 from public.aluna_privacy_consents/);
+  assert.doesNotMatch(consentMigration, /insert into public.aluna_privacy_consents[\s\S]*?select[\s\S]*?from public.aluna_legal_acknowledgements/);
+  assert.match(source('app/settings/page.tsx'), /Manage your consent above and submit a request/);
+  assert.match(source('lib/privacy-export.ts'), /privacy_consents: await rows/);
 });

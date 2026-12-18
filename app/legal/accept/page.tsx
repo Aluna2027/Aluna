@@ -19,7 +19,7 @@ export default async function AcceptLegal({ searchParams }: {
   return <main className="grid min-h-screen place-items-center bg-navy p-5">
     <section className="glass w-full max-w-lg space-y-5 rounded-3xl p-8">
       <h1 className="text-3xl">Review Aluna’s legal documents</h1>
-      <p>Open each current version below. Acknowledge the Privacy Policy and accept the Terms of Service and Community Guidelines to continue.</p>
+      <p>Open each current version below. Acknowledge the Privacy Policy and consent to the processing of your personal data as described in it, and accept the Terms of Service and Community Guidelines to continue.</p>
       {error && <p role="alert" className="text-amber-300">Review the listed versions and try again.</p>}
       <form className="space-y-4" action={acceptCurrentLegalDocuments}>
         <input type="hidden" name="next" value={destination} />

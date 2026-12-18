@@ -14,11 +14,11 @@ export async function acceptCurrentLegalDocuments(form: FormData) {
 
   const documents = await outstandingLegalDocuments(client, user.id);
   if (!documents.length) redirect(next);
-  if (documents.some(({ slug, version }) => form.get(slug === 'privacy-policy' ? 'privacy-policy-acknowledgement' : slug) !== version)) redirect(retry);
+  if (documents.some(({ slug, version }) => form.get(slug === 'privacy-policy' ? 'privacy-policy-consent' : slug) !== version)) redirect(retry);
 
   const privacy = documents.find(({ slug }) => slug === 'privacy-policy');
   if (privacy) {
-    const { error } = await client.rpc('aluna_acknowledge_privacy', { p_version: privacy.version });
+    const { error } = await client.rpc('aluna_acknowledge_and_consent_privacy', { p_version: privacy.version });
     if (error) redirect(retry);
   }
   const acceptanceVersions = Object.fromEntries(documents

@@ -13,8 +13,8 @@ export function LegalConsentFields({ documents, privacyVersion }: {
       </label>
     ))}
     {privacyVersion && <label className="flex items-start gap-3 text-sm">
-      <input type="checkbox" name="privacy-policy-acknowledgement" value={privacyVersion} required className="mt-1 accent-gold" />
-      <span>I acknowledge the <Link href="/legal/privacy-policy" target="_blank" className="text-gold">Privacy Policy ({publicLegalVersion(privacyVersion)})<span className="sr-only">, opens in a new tab</span></Link>. This acknowledgement is not consent to data processing.</span>
+      <input type="checkbox" name="privacy-policy-consent" value={privacyVersion} required className="mt-1 accent-gold" />
+      <span>I acknowledge the <Link href="/legal/privacy-policy" target="_blank" className="text-gold">Privacy Policy ({publicLegalVersion(privacyVersion)})<span className="sr-only">, opens in a new tab</span></Link> and consent to the processing of my personal data as described in the Privacy Policy.</span>
     </label>}
     {!privacyVersion && <p className="text-sm"><Link href="/legal/privacy-policy" target="_blank" className="text-gold">Read the Privacy Policy<span className="sr-only">, opens in a new tab</span></Link>.</p>}
   </>;

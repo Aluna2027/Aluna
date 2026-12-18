@@ -39,10 +39,10 @@ export async function outstandingLegalDocuments(client: SupabaseClient, userId: 
   if (error) throw new Error('Could not check legal document acceptances.');
   const missingAcceptance = required.filter(({ slug, version }) => !data.some((row) => row.slug === slug && row.version === version));
   if (!privacyVersion) return missingAcceptance;
-  const { data: acknowledgements, error: acknowledgementError } = await client
-    .from('aluna_legal_acknowledgements').select('version').eq('user_id', userId).eq('slug', 'privacy-policy');
-  if (acknowledgementError) throw new Error('Could not check Privacy Policy acknowledgement.');
-  return acknowledgements.some((row) => row.version === privacyVersion)
+  const { data: consents, error: consentError } = await client
+    .from('aluna_privacy_consents').select('version').eq('user_id', userId).eq('slug', 'privacy-policy');
+  if (consentError) throw new Error('Could not check Privacy Policy consent.');
+  return consents.some((row) => row.version === privacyVersion)
     ? missingAcceptance
     : [{ slug: 'privacy-policy', version: privacyVersion }, ...missingAcceptance];
 }

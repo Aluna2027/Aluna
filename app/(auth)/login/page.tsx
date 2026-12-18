@@ -49,7 +49,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <span className="mt-1 block">If your email has been confirmed, sign in below to continue. If the link expired or was already used, request a new confirmation email.</span>
       </div>}
 
-      {params.status === 'confirmed' && <p role="status" className="mt-5 rounded-xl bg-panel-raised p-3 text-sm">Email confirmed. Sign in with your registration credentials, then review the current legal documents and acknowledge or accept them to continue.</p>}
+      {params.status === 'confirmed' && <p role="status" className="mt-5 rounded-xl bg-panel-raised p-3 text-sm">Email confirmed. Sign in with your registration credentials, then review the current legal documents and acknowledge, consent, or accept them to continue.</p>}
 
       {['verify','verification-recent','confirmation-link'].includes(params.status ?? '') && <form action={resendSignupConfirmation} className="mt-5 space-y-2">
         <label className="block text-sm">Registration email<input type="email" name="email" required maxLength={254} autoComplete="email" className="mt-2 w-full rounded-xl border border-line bg-input p-3"/></label>
