@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { legalDocumentClient } from '@/lib/legal-server';
-import { isLegalDocumentSlug, isLegalDocumentsTableUnavailable, legalDocuments } from '@/lib/legal';
+import { isLegalDocumentSlug, isLegalDocumentsTableUnavailable, legalDocuments, publicLegalVersion } from '@/lib/legal';
 import { legalTestFixtures, legalTestFixturesEnabled } from '@/lib/legal-test-fixtures';
 
 export default async function LegalDocument({
@@ -22,7 +22,7 @@ export default async function LegalDocument({
       <main className="mx-auto max-w-3xl space-y-6 px-5 py-12">
         <Link href="/legal" className="text-gold">All legal documents</Link>
         <h1 className="text-4xl">{legalDocuments[document]}</h1>
-        <p className="text-sm text-amber-300">Temporary test version · {testFixture.version}</p>
+        <p className="text-sm text-amber-300">Temporary test version</p>
         <div className="whitespace-pre-wrap break-words leading-relaxed">{testFixture.body}</div>
       </main>
     );
@@ -40,10 +40,10 @@ export default async function LegalDocument({
       <Link href="/legal" className="text-gold">All legal documents</Link>
       <h1 className="text-4xl">{legalDocuments[document]}</h1>
       {data ? <>
-        {data.version.startsWith('PR54-TEST-') && <p role="status" className="rounded-xl border-2 border-amber-400 bg-amber-950 p-4 text-lg font-bold text-amber-100">
+        {publicLegalVersion(data.version) === 'Temporary test version' && <p role="status" className="rounded-xl border-2 border-amber-400 bg-amber-950 p-4 text-lg font-bold text-amber-100">
           TEMPORARY TEST DOCUMENT — STAGING ONLY — NOT LEGALLY EFFECTIVE.
         </p>}
-        <p className="text-sm text-muted">Version {data.version} · Publication date: <time dateTime={data.published_at}>{new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(data.published_at))}</time></p>
+        <p className="text-sm text-muted">Version {publicLegalVersion(data.version)} · Publication date: <time dateTime={data.published_at}>{new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(data.published_at))}</time></p>
         <div className="whitespace-pre-wrap break-words leading-relaxed">{data.body}</div>
       </> : <p>This document is awaiting publication.</p>}
     </main>

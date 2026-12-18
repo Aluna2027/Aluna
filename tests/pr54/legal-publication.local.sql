@@ -60,3 +60,13 @@ do $$ begin
 end $$;
 
 select 'PASS: Privacy Policy acknowledgement, separated Terms/Guidelines acceptance, satisfied-user access and future-version re-acceptance' as result;
+
+update public.aluna_legal_documents set is_current=false
+where slug='privacy-policy' and is_current;
+insert into public.aluna_legal_documents(slug,version,body,published_at,is_current,required_from)
+values ('privacy-policy','1.1','Future local privacy version',now(),true,null);
+do $$ begin
+  if not public.aluna_has_pending_legal_acceptance() then
+    raise exception 'Future Privacy Policy version did not require a new acknowledgement';
+  end if;
+end $$;

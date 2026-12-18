@@ -23,7 +23,7 @@ export default async function AcceptLegal({ searchParams }: {
       {error && <p role="alert" className="text-amber-300">Review the listed versions and try again.</p>}
       <form className="space-y-4" action={acceptCurrentLegalDocuments}>
         <input type="hidden" name="next" value={destination} />
-        <LegalConsentFields documents={documents} />
+        <LegalConsentFields documents={documents} privacyVersion={documents.find(({ slug }) => slug === 'privacy-policy')?.version} />
         <button className="rounded-xl bg-gold px-4 py-2 font-semibold text-navy">Continue to Aluna</button>
       </form>
       <p className="text-sm">Privacy rights and account controls are available in Account Settings.</p>

@@ -59,3 +59,28 @@ test('public canonical document route reads current and historical rows with dat
   assert.match(route, /Publication date: <time/);
   assert.match(proxy, /'\/legal\/privacy-policy'.*'\/legal\/community-guidelines'/);
 });
+
+test('settings presents only current public legal versions and canonical links', () => {
+  const settings = source('app/settings/page.tsx');
+  const labels = source('lib/legal.ts');
+  assert.match(settings, /row\.slug === slug && row\.is_current/);
+  assert.match(settings, /href=\{`\/legal\/\$\{slug\}`\}/);
+  assert.match(settings, /publicLegalVersion\(row\.version\)/);
+  assert.match(labels, /\^\\d\+\\\.\\d\+/);
+  assert.match(labels, /Temporary test version/);
+  assert.doesNotMatch(settings, /\{row\.version\}<\/Link>/);
+});
+
+test('legal gate separates privacy acknowledgement from contract acceptance', () => {
+  const fields = source('components/legal-consent-fields.tsx');
+  const page = source('app/legal/accept/page.tsx');
+  const action = source('app/legal/accept/actions.ts');
+  assert.match(fields, /filter\(\(\{ slug \}\) => slug !== 'privacy-policy'\)/);
+  assert.match(fields, /name="privacy-policy-acknowledgement"/);
+  assert.match(fields, /I acknowledge the/);
+  assert.match(fields, /href="\/legal\/privacy-policy"/);
+  assert.match(page, /privacyVersion=\{documents\.find/);
+  assert.match(action, /slug === 'privacy-policy' \? 'privacy-policy-acknowledgement' : slug/);
+  assert.match(action, /aluna_acknowledge_privacy/);
+  assert.match(action, /aluna_accept_legal_documents/);
+});

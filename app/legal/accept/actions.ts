@@ -14,7 +14,7 @@ export async function acceptCurrentLegalDocuments(form: FormData) {
 
   const documents = await outstandingLegalDocuments(client, user.id);
   if (!documents.length) redirect(next);
-  if (documents.some(({ slug, version }) => form.get(slug) !== version)) redirect(retry);
+  if (documents.some(({ slug, version }) => form.get(slug === 'privacy-policy' ? 'privacy-policy-acknowledgement' : slug) !== version)) redirect(retry);
 
   const privacy = documents.find(({ slug }) => slug === 'privacy-policy');
   if (privacy) {
