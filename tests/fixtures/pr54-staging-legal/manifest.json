@@ -1,5 +1,5 @@
 {
-  "scope": "Privacy Policy and Terms of Service v1.0 are owner-approved public source text; Community Guidelines remain a Staging-only test draft.",
+  "scope": "Privacy Policy, Terms of Service and Community Guidelines v1.0 are owner-approved public source texts.",
   "documents": [
     {
       "slug": "privacy-policy",
@@ -19,11 +19,11 @@
     },
     {
       "slug": "community-guidelines",
-      "version": "PR54-TEST-20261209-GUIDELINES-001",
+      "version": "1.0",
       "file": "community-guidelines.txt",
-      "source_sha256": "7cdfe47b07622b894a1816ccbbaf5412a716830176abd31cae9ba51909e004f6",
-      "body_sha256": "9a42d21d09404c4e0b837b635c9292bb44b706dc49a2c978bd2b891fa782abc9",
-      "numbered_sections": 16
+      "source_sha256": "0e2e618d4f66bd6159f36f7b10c68a86d095bb4e356a2bda1e217f3025b859ce",
+      "body_sha256": "0e2e618d4f66bd6159f36f7b10c68a86d095bb4e356a2bda1e217f3025b859ce",
+      "numbered_sections": 15
     }
   ]
 }
