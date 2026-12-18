@@ -84,3 +84,15 @@ test('legal gate separates privacy acknowledgement from contract acceptance', ()
   assert.match(action, /aluna_acknowledge_privacy/);
   assert.match(action, /aluna_accept_legal_documents/);
 });
+
+test('Your Record hides temporary Privacy acknowledgements without changing records or acceptance rows', () => {
+  const settings = source('app/settings/page.tsx');
+  const publicVersion = source('lib/legal.ts');
+  const recordStart = settings.indexOf('Your record');
+  const record = settings.slice(recordStart, settings.indexOf('acknowledgementResult.error', recordStart));
+  assert.match(record, /acknowledgementResult\.data\?\.filter\(row => publicLegalVersion\(row\.version\) !== 'Temporary test version'\)/);
+  assert.match(record, /Acknowledged Privacy Policy \{publicLegalVersion\(row\.version\)\}/);
+  assert.match(record, /Accepted \{row\.slug\} \{publicLegalVersion\(row\.version\)\}/);
+  assert.match(publicVersion, /return \/\^\\d\+\\\.\\d\+.*\? version : 'Temporary test version'/);
+  assert.doesNotMatch(record, /delete\(|update\(|rpc\(/);
+});
