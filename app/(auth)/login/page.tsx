@@ -1,15 +1,10 @@
 import { signIn, signUp, resendSignupConfirmation } from './actions';
 import { SubmitButton } from './submit-button';
 import { accountDeletionDestination, safeAuthDestination } from '@/lib/auth-next';
-import { currentAcceptanceDocuments, currentPrivacyDocumentVersion } from '@/lib/legal-server';
-import { LegalConsentFields } from '@/components/legal-consent-fields';
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; status?: string; next?: string;mode?:string }> }) {
   const params = await searchParams;
   const signup=params.mode==='signup';
-  const [legalDocuments, privacyVersion] = signup
-    ? await Promise.all([currentAcceptanceDocuments(true), currentPrivacyDocumentVersion()])
-    : [[], null];
   const next=safeAuthDestination(params.next??'');
   const nextQuery=next==='/feed'?'':'&next='+encodeURIComponent(next);
 
@@ -21,9 +16,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         ? 'Passwords do not match. Enter the same password twice.'
       : params.error === 'signup'
         ? 'Something went wrong while creating your account. Please try again.'
-        : params.error === 'acceptance'
-          ? 'Accept the current terms and guidelines, and acknowledge the Privacy Policy, to create your account.'
-          : null;
+        : null;
 
   return <main className="min-h-screen grid place-items-center bg-navy p-5">
     <div className="glass w-full max-w-md rounded-3xl p-8 sm:p-10">
@@ -56,7 +49,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <span className="mt-1 block">If your email has been confirmed, sign in below to continue. If the link expired or was already used, request a new confirmation email.</span>
       </div>}
 
-      {params.status === 'confirmed' && <p role="status" className="mt-5 rounded-xl bg-panel-raised p-3 text-sm">Email confirmed. Sign in with your registration credentials, then review and accept the current Terms and Community Guidelines.</p>}
+      {params.status === 'confirmed' && <p role="status" className="mt-5 rounded-xl bg-panel-raised p-3 text-sm">Email confirmed. Sign in with your registration credentials, then review the current legal documents and acknowledge or accept them to continue.</p>}
 
       {['verify','verification-recent','confirmation-link'].includes(params.status ?? '') && <form action={resendSignupConfirmation} className="mt-5 space-y-2">
         <label className="block text-sm">Registration email<input type="email" name="email" required maxLength={254} autoComplete="email" className="mt-2 w-full rounded-xl border border-line bg-input p-3"/></label>
@@ -78,7 +71,6 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <label className="block text-sm font-medium">Email<input required type="email" name="email" autoComplete="email" className="mt-2 w-full rounded-xl border border-line bg-panel p-3" /></label>
         <label className="block text-sm font-medium">Password<input required minLength={signup?12:6} maxLength={signup?128:undefined} type="password" name="password" autoComplete={signup?'new-password':'current-password'} className="mt-2 w-full rounded-xl border border-line bg-input p-3" />{signup && <span className="mt-2 block text-xs text-muted">Use at least 12 characters.</span>}</label>
         {signup&&<label className="block text-sm font-medium">Confirm password<input required type="password" name="confirm_password" autoComplete="new-password" minLength={12} maxLength={128} className="mt-2 w-full rounded-xl border border-line bg-input p-3" /></label>}
-        {signup && <LegalConsentFields documents={legalDocuments} privacyVersion={privacyVersion} />}
         <SubmitButton signup={signup}/>
       </form>
 

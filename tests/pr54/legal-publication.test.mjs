@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const policy = read('../../tests/fixtures/pr54-staging-legal/privacy-policy.txt');
+const migration = read('../../supabase/migrations/20261218110000_pr54_privacy_policy_v1.sql');
+const source = (path) => read(`../../${path}`);
+
+test('Privacy Policy v1.0 is final, dated and contains the approved DOB clarification', () => {
+  assert.match(policy, /^ALUNA GLOBAL NETWORK\n\nPrivacy Policy\n\nVersion 1\.0/m);
+  assert.match(policy, /Publication date: 18 December 2026/);
+  assert.match(policy, /Effective date: 18 December 2026/);
+  assert.match(policy, /date of birth to verify eligibility/i);
+  assert.match(policy, /Date of birth may also be used[^.]+Aluna projects, including project-related age or participant requirements/i);
+  assert.match(policy, /privacy@aluna\.org/);
+  assert.doesNotMatch(policy, /PR #54|Staging|test document|temporary test document|release candidate|not legally effective|development fixture/i);
+});
+
+test('single forward migration publishes only Privacy Policy v1.0 and preserves legal history', () => {
+  assert.match(migration, /insert into public\.aluna_legal_documents[\s\S]*?'privacy-policy', '1\.0'/);
+  assert.match(migration, /\$privacy_body\$([\s\S]*?)\$privacy_body\$/);
+  assert.equal(migration.match(/\$privacy_body\$([\s\S]*?)\$privacy_body\$/)[1], policy);
+  assert.match(migration, /set is_current = false\s+where slug = 'privacy-policy' and is_current/);
+  assert.equal((migration.match(/insert into public\.aluna_legal_documents/g) ?? []).length, 1);
+  assert.doesNotMatch(migration, /delete from public\.aluna_legal_documents/i);
+  assert.match(migration, /aluna_legal_acknowledgements/);
+  assert.match(migration, /aluna_legal_acceptances/);
+});
+
+test('first-login legal gate follows email confirmation and keeps acknowledgement separate from acceptance', () => {
+  const signup = source('app/(auth)/login/actions.ts');
+  const login = source('app/(auth)/login/actions.ts');
+  const confirmation = source('app/auth/confirm/actions.ts') + source('app/auth/callback/route.ts');
+  const loginPage = source('app/(auth)/login/page.tsx');
+  const legalServer = source('lib/legal-server.ts');
+  const acceptancePage = source('app/legal/accept/page.tsx');
+  const acceptanceAction = source('app/legal/accept/actions.ts');
+  assert.match(signup, /client\.auth\.signUp/);
+  assert.match(signup, /status=confirmed/);
+  assert.match(signup, /status=verify/);
+  assert.doesNotMatch(loginPage, /LegalConsentFields/);
+  assert.doesNotMatch(confirmation, /aluna_acknowledge_privacy/);
+  assert.match(login, /outstandingLegalDocuments\(client, user\.id\)/);
+  assert.match(legalServer, /aluna_legal_acknowledgements/);
+  assert.match(legalServer, /currentAcceptanceDocuments\(true\)/);
+  assert.match(acceptancePage, /Open each current version below/);
+  assert.match(acceptanceAction, /aluna_acknowledge_privacy/);
+  assert.match(acceptanceAction, /aluna_accept_legal_documents/);
+  assert.match(acceptanceAction, /filter\(\(\{ slug \}\) => slug !== 'privacy-policy'\)/);
+});
+
+test('public canonical document route reads current and historical rows with dates', () => {
+  const route = source('app/legal/[document]/page.tsx');
+  const proxy = source('lib/supabase/proxy.ts');
+  assert.match(route, /from\('aluna_legal_documents'\)/);
+  assert.match(route, /eq\('is_current', true\)/);
+  assert.match(route, /eq\('version', version\)/);
+  assert.match(route, /Publication date: <time/);
+  assert.match(proxy, /'\/legal\/privacy-policy'.*'\/legal\/community-guidelines'/);
+});

@@ -29,8 +29,20 @@ export async function currentPrivacyDocumentVersion() {
 
 export async function outstandingLegalDocuments(client: SupabaseClient, userId: string) {
   const required = await currentAcceptanceDocuments(true);
-  if (!required.length) return [];
-  const { data, error } = await client.from('aluna_legal_acceptances').select('slug, version').eq('user_id', userId);
+  const [acceptanceResult, privacyVersion] = await Promise.all([
+    required.length
+      ? client.from('aluna_legal_acceptances').select('slug, version').eq('user_id', userId)
+      : Promise.resolve({ data: [], error: null }),
+    currentPrivacyDocumentVersion(),
+  ]);
+  const { data, error } = acceptanceResult;
   if (error) throw new Error('Could not check legal document acceptances.');
-  return required.filter(({ slug, version }) => !data.some((row) => row.slug === slug && row.version === version));
+  const missingAcceptance = required.filter(({ slug, version }) => !data.some((row) => row.slug === slug && row.version === version));
+  if (!privacyVersion) return missingAcceptance;
+  const { data: acknowledgements, error: acknowledgementError } = await client
+    .from('aluna_legal_acknowledgements').select('version').eq('user_id', userId).eq('slug', 'privacy-policy');
+  if (acknowledgementError) throw new Error('Could not check Privacy Policy acknowledgement.');
+  return acknowledgements.some((row) => row.version === privacyVersion)
+    ? missingAcceptance
+    : [{ slug: 'privacy-policy', version: privacyVersion }, ...missingAcceptance];
 }

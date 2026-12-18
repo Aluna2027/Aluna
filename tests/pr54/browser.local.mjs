@@ -39,6 +39,12 @@ async function login(page,fixture) {
   await page.getByLabel('Password',{exact:true}).fill(password);
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await page.waitForURL(/\/(feed|legal\/accept)/,{timeout:30000});
+  if (new URL(page.url()).pathname === '/legal/accept') {
+    const checkboxes = page.getByRole('checkbox');
+    for (let i = 0; i < await checkboxes.count(); i++) await checkboxes.nth(i).check();
+    await page.getByRole('button',{name:'Continue to Aluna'}).click();
+    await page.waitForURL(/\/feed$/,{timeout:30000});
+  }
 }
 async function assertTitle(page,name) {
   await page.getByRole('heading', { name, exact:true }).waitFor({timeout:20000});
@@ -84,6 +90,13 @@ async function noOverflow(page) {
     await page.getByLabel('Email',{exact:true}).fill(reader.email);
     await page.getByLabel('Password',{exact:true}).fill(password);
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await page.waitForURL((target) => target.pathname === '/legal/accept'
+      || (target.pathname === '/settings' && target.searchParams.get('intent') === 'delete'));
+    if (new URL(page.url()).pathname === '/legal/accept') {
+      const legalChecks = page.getByRole('checkbox');
+      for (let i = 0; i < await legalChecks.count(); i++) await legalChecks.nth(i).check();
+      await page.getByRole('button',{name:'Continue to Aluna'}).click();
+    }
     await page.waitForURL((target) => target.pathname === '/settings' && target.searchParams.get('intent') === 'delete');
     await assertTitle(page,'Account settings');
     await noOverflow(page);
@@ -177,7 +190,7 @@ async function noOverflow(page) {
       const firstCheck = await mod.request.get(siteOrigin+'/feed', { maxRedirects: 0 });
       assert.match(firstCheck.headers().location ?? '', /\/legal\/accept/, 'Existing authenticated member should go to legal acceptance.');
       await mod.goto(siteOrigin+'/legal/accept');
-      await assertTitle(mod,'Review Aluna’s terms and guidelines');
+      await assertTitle(mod,'Review Aluna’s legal documents');
       for (const slug of ['terms-of-service','community-guidelines']) {
         const response = await mod.request.get(siteOrigin+'/legal/'+slug+'?version='+legalVersion);
         assert.equal(response.status(),200);
@@ -187,16 +200,24 @@ async function noOverflow(page) {
       try {
         await registration.goto(siteOrigin+'/login?mode=signup');
         await assertTitle(registration,'Join Aluna');
-        assert.equal(await registration.getByRole('checkbox').count(),2);
-        await registration.getByRole('link',{name:/Read the Privacy Policy/}).waitFor();
+        assert.equal(await registration.getByRole('checkbox').count(),0,
+          'Legal review must follow email confirmation and password login.');
       } finally {
         await registration.close();
       }
-      await mod.getByRole('checkbox').nth(0).check();
-      await mod.getByRole('checkbox').nth(1).check();
-      await mod.getByRole('button',{name:'Accept and continue'}).click();
+      const legalChecks = mod.getByRole('checkbox');
+      for (let i = 0; i < await legalChecks.count(); i++) await legalChecks.nth(i).check();
+      await mod.getByRole('button',{name:'Continue to Aluna'}).click();
       await mod.waitForURL(/\/feed$/);
-      console.log('PASS material legal update gates direct Data API and prompts for versioned desktop acceptance');
+      await page.goto(siteOrigin+'/feed');
+      await page.waitForURL(/\/legal\/accept$/);
+      await assertTitle(page,'Review Aluna’s legal documents');
+      await noOverflow(page);
+      const mobileLegalChecks = page.getByRole('checkbox');
+      for (let i = 0; i < await mobileLegalChecks.count(); i++) await mobileLegalChecks.nth(i).check();
+      await page.getByRole('button',{name:'Continue to Aluna'}).click();
+      await page.waitForURL(/\/feed$/);
+      console.log('PASS material legal update gates direct Data API and prompts for versioned desktop and mobile acceptance');
     } finally {
       unwrap(await admin.from('aluna_legal_acceptances').delete().eq('version', legalVersion));
       unwrap(await admin.from('aluna_legal_documents').delete().eq('version', legalVersion));

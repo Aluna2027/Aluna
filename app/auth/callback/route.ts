@@ -38,14 +38,7 @@ export async function GET(request: NextRequest) {
     const destination=next!=='/feed'?next:stored;
     return destination==='/feed'?'/onboarding':'/onboarding?next='+encodeURIComponent(destination);
   }
-  async function recordSignupPrivacyAcknowledgement() {
-    const { data: { user } } = await client.auth.getUser();
-    const version = user?.user_metadata?.aluna_privacy_ack_version;
-    if (user && typeof version === 'string' && version.length <= 80)
-      await client.rpc('aluna_acknowledge_privacy', { p_version: version });
-  }
   async function finishSignup() {
-    await recordSignupPrivacyAcknowledgement();
     await client.auth.signOut({ scope: 'local' });
     return NextResponse.redirect(new URL('/login?status=confirmed', request.url));
   }

@@ -43,7 +43,7 @@ export default async function LegalDocument({
         {data.version.startsWith('PR54-TEST-') && <p role="status" className="rounded-xl border-2 border-amber-400 bg-amber-950 p-4 text-lg font-bold text-amber-100">
           TEMPORARY TEST DOCUMENT — STAGING ONLY — NOT LEGALLY EFFECTIVE.
         </p>}
-        <p className="text-sm text-muted">Version {data.version} · Published <time dateTime={data.published_at}>{data.published_at.slice(0, 10)}</time></p>
+        <p className="text-sm text-muted">Version {data.version} · Publication date: <time dateTime={data.published_at}>{new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(data.published_at))}</time></p>
         <div className="whitespace-pre-wrap break-words leading-relaxed">{data.body}</div>
       </> : <p>This document is awaiting publication.</p>}
     </main>

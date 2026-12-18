@@ -1,13 +1,12 @@
 {
-  "scope": "Staging-only PR54 legal acceptance test data; never served or published from the Production build",
-  "banner": "TEMPORARY TEST DOCUMENT — STAGING ONLY — NOT LEGALLY EFFECTIVE.",
+  "scope": "Privacy Policy v1.0 is owner-approved public source text; Terms and Community Guidelines are Staging-only unfinalized test drafts, not effective legal documents.",
   "documents": [
     {
       "slug": "privacy-policy",
-      "version": "PR54-TEST-20261209-PRIVACY-001",
+      "version": "1.0",
       "file": "privacy-policy.txt",
-      "source_sha256": "b7ed59dc21bbcdb112c9f615e596162da300e9017414424ffd24ca399b7b4c13",
-      "body_sha256": "c7388795f9d7561050de81cf7a79a1c12f4986af372f0d583d28f5a22333cacf",
+      "source_sha256": "650d8b4fbb25101ad3e3534a5b05964c08418796b45246c19d72e1377b5072fe",
+      "body_sha256": "650d8b4fbb25101ad3e3534a5b05964c08418796b45246c19d72e1377b5072fe",
       "numbered_sections": 22
     },
     {

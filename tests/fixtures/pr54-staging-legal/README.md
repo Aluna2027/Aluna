@@ -1,5 +1,5 @@
-# PR54 Staging legal test content
+# PR54 legal source fixtures
 
-These owner-supplied release candidate drafts are test data only. Their published bodies add the required Staging-only banner and preserve the supplied source text and numbered sections. The files are outside `app/` and `public/`, and no runtime module imports them. They must never be published to Production. The final legal versions require separate approval.
+`privacy-policy.txt` is the owner-approved public Privacy Policy v1.0 source. The immutable publication migration copies this exact body into the versioned `aluna_legal_documents` table. It contains no staging or test banner.
 
-`manifest.json` records the Staging test version IDs and checksums for reproducible publication and content verification.
+The Terms of Service and Community Guidelines remain unfinalized test drafts. Their temporary staging banners and distinct test versions must be preserved; do not publish them as legally effective documents without owner approval.

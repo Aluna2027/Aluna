@@ -1,8 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { currentAcceptanceDocuments, currentPrivacyDocumentVersion, outstandingLegalDocuments } from '@/lib/legal-server';
-import { signupLegalSelectionValid } from '@/lib/legal';
+import { outstandingLegalDocuments } from '@/lib/legal-server';
 import { accountDeletionDestination, safeAuthDestination } from '@/lib/auth-next';
 import { signupConfirmationRedirect } from '@/lib/auth/signup-confirmation';
 import { isOnboardingComplete, readOnboardingProfile } from '@/lib/onboarding';
@@ -41,13 +40,6 @@ export async function signUp(form: FormData) {
     redirect('/login?mode=signup&error=validation'+signupNextParam);
   }
 
-  const [documents, privacyVersion] = await Promise.all([
-    currentAcceptanceDocuments(true), currentPrivacyDocumentVersion(),
-  ]);
-  if (!signupLegalSelectionValid(form, documents, privacyVersion)) {
-    redirect('/login?mode=signup&error=acceptance' + signupNextParam);
-  }
-
   const next=safeAuthDestination(String(form.get('next')??''));
   const nextParam=next==='/feed'?'':'&next='+encodeURIComponent(next);
   const client = await createClient();
@@ -60,7 +52,6 @@ export async function signUp(form: FormData) {
     password,
     options:{emailRedirectTo:signupConfirmationRedirect(),data:{
       ...(/^\/organizations\/invite\/[0-9a-f]{64}$/i.test(next)?{aluna_invitation_next:next}:{}),
-      aluna_privacy_ack_version:privacyVersion,
     }}
   });
 
@@ -71,8 +62,8 @@ export async function signUp(form: FormData) {
     redirect('/login?mode=signup&error=signup'+nextParam);
   }
 
-  // Terms and Guidelines are accepted only after confirmation and a fresh
-  // password sign-in. A local auto-confirm fixture still enters through Login.
+  // Legal acknowledgement and acceptance happen after confirmation and a
+  // fresh password sign-in. A local auto-confirm fixture still enters through Login.
   if (data.session) await client.auth.signOut({ scope: 'local' });
   redirect(data.session ? '/login?status=confirmed'+nextParam : '/login?status=verify'+nextParam);
 }

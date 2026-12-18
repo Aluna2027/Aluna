@@ -16,9 +16,17 @@ export async function acceptCurrentLegalDocuments(form: FormData) {
   if (!documents.length) redirect(next);
   if (documents.some(({ slug, version }) => form.get(slug) !== version)) redirect(retry);
 
-  const { error } = await client.rpc('aluna_accept_legal_documents', {
-    p_versions: Object.fromEntries(documents.map(({ slug, version }) => [slug, version])),
-  });
-  if (error) redirect(retry);
+  const privacy = documents.find(({ slug }) => slug === 'privacy-policy');
+  if (privacy) {
+    const { error } = await client.rpc('aluna_acknowledge_privacy', { p_version: privacy.version });
+    if (error) redirect(retry);
+  }
+  const acceptanceVersions = Object.fromEntries(documents
+    .filter(({ slug }) => slug !== 'privacy-policy')
+    .map(({ slug, version }) => [slug, version]));
+  if (Object.keys(acceptanceVersions).length) {
+    const { error } = await client.rpc('aluna_accept_legal_documents', { p_versions: acceptanceVersions });
+    if (error) redirect(retry);
+  }
   redirect(next);
 }

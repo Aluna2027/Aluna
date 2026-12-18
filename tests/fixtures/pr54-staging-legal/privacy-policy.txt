@@ -1,12 +1,12 @@
-TEMPORARY TEST DOCUMENT — STAGING ONLY — NOT LEGALLY EFFECTIVE.
-
 ALUNA GLOBAL NETWORK
 
 Privacy Policy
 
-Version 1.0 | Release candidate - not yet effective
+Version 1.0
 
-Publication and effective dates: to be assigned upon approved release.
+Publication date: 18 December 2026
+
+Effective date: 18 December 2026
 
 1. Controller and scope
 
@@ -18,7 +18,7 @@ The platform is intended exclusively for persons aged 18 or older. We require ac
 
 3. Account and profile information
 
-We process names, email address, authentication identifiers, date of birth, profile information, photographs, skills, contact details where supplied, account settings and connections. Gender information, where requested, includes a prefer-not-to-say option and is used for aggregate social impact measurement, not personalised advertising.
+We process names, email address, authentication identifiers, date of birth, profile information, photographs, skills, contact details where supplied, account settings and connections. Date of birth is not displayed on public profiles. Gender information, where requested, includes a prefer-not-to-say option and is used for aggregate social impact measurement, not personalised advertising.
 
 4. Content and participation
 
