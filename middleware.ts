@@ -19,7 +19,7 @@ function canonicalProductionRedirect(request:NextRequest){
 export function middleware(request: NextRequest) {
  const canonical=canonicalProductionRedirect(request);
  if(canonical)return canonical;
- if(request.nextUrl.pathname==='/api/stripe/webhook')return NextResponse.next();
+ if(['/api/stripe/webhook','/api/cron/retention'].includes(request.nextUrl.pathname))return NextResponse.next();
  return refreshSession(request);
 }
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'] };

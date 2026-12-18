@@ -1,3 +1,4 @@
+import { AdminReturnLink } from '@/components/admin-dashboard';
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
@@ -28,7 +29,7 @@ export default async function OrganizationAccessAdmin({searchParams}:{searchPara
  const deliveryFailures=new Set((audit??[]).filter(a=>a.action==='invitation_delivery_failed').map(a=>String((a.details as {invitation_id?:string}|null)?.invitation_id??'')));
  const blocked=!!claimsError||!!invitesError||!!auditError||!!orgError;
  return <div className="space-y-6">
-  <header><p className="deck-label">ALUNA GLOBAL NETWORK · RESTRICTED</p><Link href="/aluna-admin" className="text-sm text-gold">← Aluna Administration</Link><h1 className="mt-3 text-3xl font-bold">Organization Access</h1><p className="mt-2 text-muted">Claim exceptions, verified-email invitations and audit history. Super Admin only.</p></header>
+  <header><AdminReturnLink/><h1 className="mt-3 text-3xl font-bold">Organization Access</h1><p className="mt-2 text-muted">Claim exceptions, verified-email invitations and audit history. Super Admin only.</p></header>
   {status&&<p role="status" className="rounded-xl border border-gold p-3 text-gold">Action completed: {status}</p>}
   {error&&<p role="alert" className="rounded-xl border border-red-700 p-3 text-red-300">Action not completed ({error}). Please review the request status.</p>}
   {blocked?<p role="alert" className="rounded-xl border border-red-700 p-3 text-red-300">Organization access records could not be loaded. Actions are unavailable.</p>:<>

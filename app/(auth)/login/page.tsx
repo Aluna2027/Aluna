@@ -1,6 +1,6 @@
-import { signIn, signUp } from './actions';
+import { signIn, signUp, resendSignupConfirmation } from './actions';
 import { SubmitButton } from './submit-button';
-import { safeAuthDestination } from '@/lib/auth-next';
+import { accountDeletionDestination, safeAuthDestination } from '@/lib/auth-next';
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; status?: string; next?: string;mode?:string }> }) {
   const params = await searchParams;
@@ -49,7 +49,20 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <span className="mt-1 block">If your email has been confirmed, sign in below to continue. If the link expired or was already used, request a new confirmation email.</span>
       </div>}
 
+      {params.status === 'confirmed' && <p role="status" className="mt-5 rounded-xl bg-panel-raised p-3 text-sm">Email confirmed. Sign in with your registration credentials, then review the current legal documents and acknowledge, consent, or accept them to continue.</p>}
+
+      {['verify','verification-recent','confirmation-link'].includes(params.status ?? '') && <form action={resendSignupConfirmation} className="mt-5 space-y-2">
+        <label className="block text-sm">Registration email<input type="email" name="email" required maxLength={254} autoComplete="email" className="mt-2 w-full rounded-xl border border-line bg-input p-3"/></label>
+        <button className="rounded-xl border border-gold px-4 py-2 text-gold">Resend confirmation email</button>
+      </form>}
+
       {params.status === 'password-updated' && <p role="status" className="mt-5 rounded-xl bg-panel-raised p-3 text-sm">Your password has been updated. Please sign in again.</p>}
+
+      {['account-deleted', 'account-deleted-media-pending'].includes(params.status ?? '') && (
+        <p role="status" className="mt-5 rounded-xl bg-panel-raised p-3 text-sm">
+          Your account is closed. {params.status === 'account-deleted-media-pending' && 'Removal of some uploaded files is still pending.'}
+        </p>
+      )}
 
       {params.error === 'suspended' && <p role="alert" className="mt-5 rounded-xl border border-red-700 p-3 text-sm text-red-300">This account is suspended. Contact Aluna support if you believe this is an error.</p>}
 
@@ -61,7 +74,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <SubmitButton signup={signup}/>
       </form>
 
-      <div className="mt-6 flex flex-wrap justify-between gap-3 text-sm text-gold"><a href={signup?'/login'+(nextQuery?'?'+nextQuery.slice(1):''):'/login?mode=signup'+nextQuery}>{signup?'Already a member? Log in':'New here? Join Aluna'}</a><a href="/forgot-password">Forgot password?</a></div>
+      <div className="mt-6 flex flex-wrap justify-between gap-3 text-sm text-gold"><a href={signup?'/login'+(nextQuery?'?'+nextQuery.slice(1):''):'/login?mode=signup'+nextQuery}>{signup?'Already a member? Log in':'New here? Join Aluna'}</a><a href={next===accountDeletionDestination?'/forgot-password?next='+encodeURIComponent(next):'/forgot-password'}>Forgot password?</a></div>
     </div>
   </main>;
 }

@@ -72,7 +72,7 @@ test('successful recovery verification cannot redirect to the landing page', () 
   // Both supported Supabase callback forms must issue the signed proof and use
   // the same recovery destination. Keep the assertion tied to the response
   // construction so a future generic `/` redirect cannot silently regress it.
-  assert.match(callback, /const validRecovery = \(userId:string\) => \{[\s\S]*?new URL\('\/reset-password',request\.url\)/);
+  assert.match(callback, /const validRecovery = \(userId:string\) => \{[\s\S]*?new URL\('\/reset-password'\+recoveryNext,request\.url\)/);
   assert.match(callback, /if\(isRecoveryFlow\)return user\?validRecovery\(user\.id\):invalidRecovery\(\)/);
   assert.match(callback, /if\(isRecoveryFlow\)return validRecovery\(user\.id\)/);
   assert.doesNotMatch(callback, /validRecovery[\s\S]{0,220}new URL\('\/',request\.url\)/);
@@ -100,7 +100,9 @@ test('password policy, matching confirmation, sign out and success text are pres
   assert.match(loginPage, /Your password has been updated\. Please sign in again\./);
 });
 
-test('signup and onboarding redirect construction remains on the existing flow', () => {
-  assert.match(actions, /options:\{emailRedirectTo:`\$\{siteOrigin\(\)\}\/auth\/callback\?flow=signup/);
-  assert.match(actions, /redirect\(data\.session \? '\/onboarding'/);
+test('signup confirmation uses an explicit confirmation page and returns to login', () => {
+  assert.match(actions, /emailRedirectTo:signupConfirmationRedirect\(\)/);
+  assert.match(actions, /redirect\(data\.session \? '\/login\?status=confirmed'/);
+  assert.match(actions, /auth\.resend\(\{ type: 'signup'/);
+  assert.match(callback, /if \(isSignupFlow\) return finishSignup\(\)/);
 });

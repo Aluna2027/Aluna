@@ -1,0 +1,2 @@
+[functions.aluna-retention-worker]
+verify_jwt = false
