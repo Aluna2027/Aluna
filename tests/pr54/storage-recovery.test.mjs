@@ -15,39 +15,14 @@ function setup(initialQueue = [
 ]) {
   const queued = new Map(initialQueue);
   const removeCalls = [];
+  const leases = new Map();
+  const rpcCalls = [];
+  let nextLease = 0;
   let finalizeCalls = 0;
   let storageUnavailable = true;
   let loseQueueAcknowledgement = false;
   const db = {
-    from(table) {
-      assert.equal(table, 'aluna_account_deletion_media');
-      return {
-        select: () => ({
-          eq: () => ({ order: () => ({ order: () => ({
-            limit: async (count) => ({ data: [...queued].flatMap(([bucket, paths]) =>
-              paths.map((object_path) => ({ bucket, object_path }))).slice(0, count), error: null }),
-          }) }) }),
-        }),
-        delete: () => ({
-          eq: (_column, owner) => {
-            assert.equal(owner, account);
-            return {
-              eq: (_bucketColumn, bucket) => ({
-                in: async (_pathColumn, paths) => {
-                  const pending = queued.get(bucket);
-                  assert.ok(paths.every((path) => pending.includes(path)));
-                  if (loseQueueAcknowledgement) return { error: new Error('Queue update unavailable') };
-                  const remaining = pending.filter((path) => !paths.includes(path));
-                  if (remaining.length) queued.set(bucket, remaining);
-                  else queued.delete(bucket);
-                  return { error: null };
-                },
-              }),
-            };
-          },
-        }),
-      };
-    },
+    from: () => { throw new Error('Legacy media queue access is not expected'); },
     storage: {
       from: (bucket) => ({
         remove: async (paths) => {
@@ -57,8 +32,34 @@ function setup(initialQueue = [
       }),
     },
     rpc: async (name, args) => {
+      rpcCalls.push(name);
+      if (name === 'aluna_claim_account_media_cleanup') {
+        assert.equal(args.p_account, account);
+        assert.equal(args.p_limit, 100);
+        assert.equal(args.p_manual, false);
+        const claims = [...queued].flatMap(([bucket, paths]) => paths.map((object_path) => ({
+          account_id: account, bucket, object_path, lease: `lease-${++nextLease}`,
+        }))).slice(0, args.p_limit);
+        for (const claim of claims) leases.set(claim.lease, claim);
+        return { data: claims, error: null };
+      }
+      if (name === 'aluna_finish_account_media_cleanup') {
+        const claim = leases.get(args.p_lease);
+        assert.ok(claim, 'Only a claimed object may be finished');
+        assert.equal(typeof args.p_storage_error, 'boolean');
+        leases.delete(args.p_lease);
+        if (loseQueueAcknowledgement) return { data: null, error: new Error('Queue update unavailable') };
+        if (args.p_storage_error) return { data: 'storage_error', error: null };
+        const pending = queued.get(claim.bucket);
+        assert.ok(pending?.includes(claim.object_path));
+        const remaining = pending.filter(path => path !== claim.object_path);
+        if (remaining.length) queued.set(claim.bucket, remaining);
+        else queued.delete(claim.bucket);
+        return { data: 'removed', error: null };
+      }
       assert.equal(name, 'aluna_finalize_account_deletion');
       assert.equal(args.p_account, account);
+      assert.equal(leases.size, 0, 'Finalization follows every claim acknowledgement');
       if (queued.size) return { data: 'media_pending', error: null };
       finalizeCalls++;
       return { data: 'removed', error: null };
@@ -77,7 +78,7 @@ function setup(initialQueue = [
     run: () => compiledModule.exports.cleanDeletedAccountMedia(account),
     recoverStorage: () => { storageUnavailable = false; },
     setQueueUnavailable: (value) => { loseQueueAcknowledgement = value; },
-    queued, removeCalls,
+    queued, removeCalls, rpcCalls,
     finalized: () => finalizeCalls,
   };
 }
@@ -87,6 +88,11 @@ test('Storage outage retains only failed cleanup and retries it before finalizat
   assert.equal(await task.run(), false);
   assert.deepEqual([...task.queued.keys()], ['avatars']);
   assert.equal(task.finalized(), 0);
+  assert.deepEqual(task.rpcCalls, [
+    'aluna_claim_account_media_cleanup',
+    'aluna_finish_account_media_cleanup', 'aluna_finish_account_media_cleanup',
+    'aluna_finalize_account_deletion',
+  ]);
 
   task.recoverStorage();
   assert.equal(await task.run(), true);
@@ -94,6 +100,8 @@ test('Storage outage retains only failed cleanup and retries it before finalizat
     ['avatars', ['private/avatar.png']], ['post-media', ['private/post.png']], ['avatars', ['private/avatar.png']],
   ]);
   assert.equal(task.finalized(), 1);
+  assert.equal(task.rpcCalls.filter(name => name === 'aluna_claim_account_media_cleanup').length, 2);
+  assert.equal(task.rpcCalls.filter(name => name === 'aluna_finish_account_media_cleanup').length, 3);
 });
 
 test('retry tolerates a lost queue acknowledgement after successful Storage deletion', async () => {
@@ -103,11 +111,16 @@ test('retry tolerates a lost queue acknowledgement after successful Storage dele
   assert.equal(await task.run(), false);
   assert.equal(task.queued.size, 2);
   assert.equal(task.finalized(), 0);
+  assert.equal(task.rpcCalls.filter(name => name === 'aluna_finish_account_media_cleanup').length, 2);
 
   task.setQueueUnavailable(false);
   assert.equal(await task.run(), true);
   assert.equal(task.queued.size, 0);
   assert.equal(task.finalized(), 1);
+  assert.deepEqual(task.removeCalls, [
+    ['avatars', ['private/avatar.png']], ['post-media', ['private/post.png']],
+    ['avatars', ['private/avatar.png']], ['post-media', ['private/post.png']],
+  ]);
 });
 
 test('a full cleanup batch finalizes immediately when it empties the queue', async () => {
@@ -116,6 +129,7 @@ test('a full cleanup batch finalizes immediately when it empties the queue', asy
   assert.equal(await task.run(), true);
   assert.deepEqual(task.removeCalls, [['post-media', paths]]);
   assert.equal(task.finalized(), 1);
+  assert.equal(task.rpcCalls.filter(name => name === 'aluna_finish_account_media_cleanup').length, 100);
 });
 
 test('a full cleanup batch leaves the account pending while files remain', async () => {
@@ -124,6 +138,9 @@ test('a full cleanup batch leaves the account pending while files remain', async
   assert.equal(await task.run(), false);
   assert.deepEqual(task.queued.get('post-media'), paths.slice(100));
   assert.equal(task.finalized(), 0);
+  assert.deepEqual(task.removeCalls, [['post-media', paths.slice(0, 100)]]);
   assert.equal(await task.run(), true);
   assert.equal(task.finalized(), 1);
+  assert.deepEqual(task.removeCalls[1], ['post-media', paths.slice(100)]);
+  assert.equal(task.rpcCalls.filter(name => name === 'aluna_finish_account_media_cleanup').length, 101);
 });
