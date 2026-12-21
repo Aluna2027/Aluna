@@ -1,0 +1,339 @@
+{
+  "source_commit": "d037ce5d5d66165fa22144df47343ce5f3d77ac5",
+  "count": 37,
+  "migrations": [
+    {
+      "version": "20261205090000",
+      "name": "pr54_legal_documents",
+      "filename": "20261205090000_pr54_legal_documents.sql",
+      "source_sha256": "1744efc95b05f72256d73ad23c906179c59a1642491d6e3eecf742736b60b8a0",
+      "derived_sha256": "39cf282ef1a1a90488d90e683f332c314fca3f1493b7fed060d8e9f2ac1f817d",
+      "statements_after_removal": 13,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261205091000",
+      "name": "pr54_community_safety",
+      "filename": "20261205091000_pr54_community_safety.sql",
+      "source_sha256": "58c80d4c99de57e7c43fca35e5ed545074582fec9f5cf7e4a4f226364728ed57",
+      "derived_sha256": "6c85d9f4030b1a3dc56a9f1fd5161ab1088c888b94e950ce1dc8ebe0a0dc4a69",
+      "statements_after_removal": 44,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261205092000",
+      "name": "pr54_community_moderation",
+      "filename": "20261205092000_pr54_community_moderation.sql",
+      "source_sha256": "578f6269431e8c90e385d24eec827602f13c1b7a86cd60b8c86140f388e79576",
+      "derived_sha256": "d662edf3f2b665c634fb22b4005bb72b253f84b6aa8c76d79564b191f46055dd",
+      "statements_after_removal": 18,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261205093000",
+      "name": "pr54_account_lifecycle",
+      "filename": "20261205093000_pr54_account_lifecycle.sql",
+      "source_sha256": "ea75ef9d76a0e29a31bbb6d6c8142b449f3f11cf5dd5545405884a78c2b56ddc",
+      "derived_sha256": "8279f1012617f46a0c5532556e3df6fa92dadcd8652877951a553ec50095ed97",
+      "statements_after_removal": 13,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261205094000",
+      "name": "pr54_safety_access_boundaries",
+      "filename": "20261205094000_pr54_safety_access_boundaries.sql",
+      "source_sha256": "cc1d648ec01fc028ec07ab5fa6fab4245799d101034351f0eef2b65a4ba9d5a2",
+      "derived_sha256": "34262aab094924b5429c3ab29ff420f75e68f408d4cbedf076a1d1766e75180f",
+      "statements_after_removal": 17,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261205095000",
+      "name": "pr54_private_message_media",
+      "filename": "20261205095000_pr54_private_message_media.sql",
+      "source_sha256": "6c4974e1283eed9c3e490f8b1b02572f18f859f3701b2bc0bafcc6688fe4ff71",
+      "derived_sha256": "b2f0694aa785ba91cc91583f7538c6bca0865fdfabf82d3f47ec44b69dcc7a99",
+      "statements_after_removal": 1,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261205100000",
+      "name": "pr54_legal_acceptance_gate",
+      "filename": "20261205100000_pr54_legal_acceptance_gate.sql",
+      "source_sha256": "f1831cf2678b8159ef3d4b22839959a5d8e9df722ced81de0871ae0525e50457",
+      "derived_sha256": "68588e0e241e12d6edad0212ba137a96d105bd4edde95d5ce343851b5da07a15",
+      "statements_after_removal": 7,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261205101000",
+      "name": "pr54_account_deletion_finalize",
+      "filename": "20261205101000_pr54_account_deletion_finalize.sql",
+      "source_sha256": "9bbe55b097a0708bf9869ac287ae8d290b750e68c7e6a4688b9bd0d6ec4be9e7",
+      "derived_sha256": "03156fed7614e299b070dfa815a98ede04ad19bd6330b46519cc7f9f661be1c7",
+      "statements_after_removal": 6,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261205102000",
+      "name": "pr54_private_notification_realtime",
+      "filename": "20261205102000_pr54_private_notification_realtime.sql",
+      "source_sha256": "eb0bdb500167fd3e8597332bfd94812b56c05f9bfaff818ea2e4e3f7ab810484",
+      "derived_sha256": "05cb1ebc4357febc9956555fc48810ae2186698b2d1b2a5a6ce42c7eaac72bee",
+      "statements_after_removal": 5,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261205103000",
+      "name": "pr54_finance_trigger_execute",
+      "filename": "20261205103000_pr54_finance_trigger_execute.sql",
+      "source_sha256": "36469b0d67d6293949dcb6b17860f2926261f280688757a49a9335b81a28ec21",
+      "derived_sha256": "be5d3454a57c7bee19888e644aa80e07723b5d7e4d093aefc5dcb746b3b6bbe3",
+      "statements_after_removal": 1,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261205104000",
+      "name": "pr54_preventive_content_filter",
+      "filename": "20261205104000_pr54_preventive_content_filter.sql",
+      "source_sha256": "8e8fff15aa8eb24e47c5b11cf49e2695bddad432494f64bf9da69968612da87f",
+      "derived_sha256": "f132f1d9c08eae43a5956b508603917c4e534109a2c5ccef9de036cc980be607",
+      "statements_after_removal": 7,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261205105000",
+      "name": "pr54_mission_fundraising_authorization",
+      "filename": "20261205105000_pr54_mission_fundraising_authorization.sql",
+      "source_sha256": "ab74acfe7e2dac1139cb50c34a3196a3aaca3430eb1447bf2f49965abdc68bcb",
+      "derived_sha256": "14f49b3b40336d1edbb73aed736afc950ad0372ef386028e09a4c0f90307d623",
+      "statements_after_removal": 3,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261214090000",
+      "name": "pr54_privacy_requests",
+      "filename": "20261214090000_pr54_privacy_requests.sql",
+      "source_sha256": "77b4acda2fbfac95ee3c2b819e08e48c889e0e3d67be265074e032269c9e3be3",
+      "derived_sha256": "8fea00b70cbd3f35c869d52341ba997816ef2b07d690a4fc23212922c1b2c91a",
+      "statements_after_removal": 39,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261215090000",
+      "name": "pr54_allow_intentional_reports",
+      "filename": "20261215090000_pr54_allow_intentional_reports.sql",
+      "source_sha256": "8af3a9dcaa409b2726583cf9e87708353cc301d1ba84dcfa15bf5be7a1ddf205",
+      "derived_sha256": "6cf9786228472a63fc0d06a512b9fa0e2470b3c5008e7cb3386b33d7e5c4cdbc",
+      "statements_after_removal": 6,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261215091000",
+      "name": "pr54_privacy_response_delivery",
+      "filename": "20261215091000_pr54_privacy_response_delivery.sql",
+      "source_sha256": "b727ecfa63c8b48cda0eac38faa2d2f1c380bbef38c5c414e34ae5ab32f1dadd",
+      "derived_sha256": "912b41874259a6b9cfb8c6b173a1999b5745399e085802fc2e0c2e0785e281e8",
+      "statements_after_removal": 19,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261215092000",
+      "name": "pr54_deletion_audit",
+      "filename": "20261215092000_pr54_deletion_audit.sql",
+      "source_sha256": "64d434d1dcc06c342a64aa30dec0a085ee65c84d3fe8900e670787e5eac0dbcd",
+      "derived_sha256": "668226d0d8c013732911866f91d94535aa5888438deedb8cbdc9e8fbcdd52ee8",
+      "statements_after_removal": 3,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261215093000",
+      "name": "pr54_moderation_dossier",
+      "filename": "20261215093000_pr54_moderation_dossier.sql",
+      "source_sha256": "cbf494c7dae344cc27752ab45ad1869d8157a5d542e9c51a9edb26b7fdc64f4d",
+      "derived_sha256": "097100f8cedbbd9395d55cde563cb45ed8a57604da00e64063d2014ba0368ec6",
+      "statements_after_removal": 46,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261215094000",
+      "name": "pr54_moderation_deadline_policy",
+      "filename": "20261215094000_pr54_moderation_deadline_policy.sql",
+      "source_sha256": "a81b7f3cf709d306dcb5c3448abb58a73158e11699a24f0ffb10442ea4b61891",
+      "derived_sha256": "6f6c75383de331b25a4c7f935b41411e5d6aeb2bb78a069fa28a63f56f65c9b5",
+      "statements_after_removal": 2,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261215095000",
+      "name": "pr54_official_message_delivery",
+      "filename": "20261215095000_pr54_official_message_delivery.sql",
+      "source_sha256": "86116e75fdf108d1da7f8f804797e64960f0f8f381f9b4933c9dfc7ad2fad27a",
+      "derived_sha256": "c52c777d0221d3432b412435b03d2cba7742f6699269f0ecf1f3528ba9d0c22e",
+      "statements_after_removal": 4,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261215220000",
+      "name": "pr54_retention_administration",
+      "filename": "20261215220000_pr54_retention_administration.sql",
+      "source_sha256": "db7f249bae1475cf38b2cf3c426b1552bb9d479239826d8ede53e6b0e8202c9b",
+      "derived_sha256": "37fdd3476220d2fa6ef38c3aa7faa4a6d345987cb27065b88be6f5184920f3b1",
+      "statements_after_removal": 27,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261215221000",
+      "name": "pr54_disclosure_decisions",
+      "filename": "20261215221000_pr54_disclosure_decisions.sql",
+      "source_sha256": "ee736e3d2585bce7288a0376eee23bf523d56f2c6e84d4f5c218ea8e7f5d32c4",
+      "derived_sha256": "92d22022427b84f852244753c2ee7ba0f0e543e639786b946a2b2be9ceeaf4dd",
+      "statements_after_removal": 14,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261215222000",
+      "name": "pr54_retention_hold_race_guard",
+      "filename": "20261215222000_pr54_retention_hold_race_guard.sql",
+      "source_sha256": "b6ca640a7a4cb57e9d8324d52f02f0e5055e7ea608b7dc9e2848012f56a97d82",
+      "derived_sha256": "235f48026ab282c65ee76c32bb95241f8bb754f991a2bc624b8456d2241c25ec",
+      "statements_after_removal": 1,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261216090000",
+      "name": "pr54_retention_disposition",
+      "filename": "20261216090000_pr54_retention_disposition.sql",
+      "source_sha256": "4fd782b3063a48a5fbebf000dbb33938502367e21b8daf30985c2eab2e4bb4d2",
+      "derived_sha256": "8f8a36d04543980462e132addf1f2be28e4f11087dad672cb24739274f199664",
+      "statements_after_removal": 15,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261216091000",
+      "name": "pr54_supplementary_disclosure",
+      "filename": "20261216091000_pr54_supplementary_disclosure.sql",
+      "source_sha256": "59163406dd2d0aa589aabe38d39970ea4e047c47584f9a5410ac796dd606e735",
+      "derived_sha256": "fa9aa3f1ff559c797546f18aa5fd89f5760354ce9d6efdd5ec9d0061063747a4",
+      "statements_after_removal": 11,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261216092000",
+      "name": "pr54_private_proof_evidence",
+      "filename": "20261216092000_pr54_private_proof_evidence.sql",
+      "source_sha256": "c02b7a73d122219de58a781b0c67c29e1f9144a431632fe17efb15d309046fa6",
+      "derived_sha256": "b11c3c5e4b17e90a2c805d474e59b315f689f945d80dedd37662de45e4f4bde6",
+      "statements_after_removal": 9,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261216093000",
+      "name": "pr54_project_stewardship",
+      "filename": "20261216093000_pr54_project_stewardship.sql",
+      "source_sha256": "20c41015f89d52dd7fea6b147e1c868f080103108bc5d3806cb50316250ff5e1",
+      "derived_sha256": "664c78f7419010ff3140e6aab1337d7eee84ef8ba6241dd759a573a050261505",
+      "statements_after_removal": 4,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261216094000",
+      "name": "pr54_proof_evidence_disposition",
+      "filename": "20261216094000_pr54_proof_evidence_disposition.sql",
+      "source_sha256": "224590a875076861f828848af4df425f71008cda3b1bf75e6b34b7427d67f3b3",
+      "derived_sha256": "4efc8048a7287a5a79ea1973e70b3b765a03ba050f1a6125b741813431073d42",
+      "statements_after_removal": 7,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261217090000",
+      "name": "pr54_personal_data_review",
+      "filename": "20261217090000_pr54_personal_data_review.sql",
+      "source_sha256": "f0f9ef613ba0100559a5043efe4136813717425fd6e36f8d2871ca42c65db417",
+      "derived_sha256": "77fcc92b121b3eee141e319e8391915f6400a8ad46256437ccea88e0eee0233e",
+      "statements_after_removal": 29,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261217091000",
+      "name": "pr54_retention_operations",
+      "filename": "20261217091000_pr54_retention_operations.sql",
+      "source_sha256": "27a9e386256c0681b4a6f825024fc4d706c160f8cfe3272d81090d96259529f0",
+      "derived_sha256": "ddb45661624e93cfd71ca1fd07ccd4f326122d836edc2ed98f7c51d047e2fa9a",
+      "statements_after_removal": 35,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261217092000",
+      "name": "pr54_reviewed_original_disclosure",
+      "filename": "20261217092000_pr54_reviewed_original_disclosure.sql",
+      "source_sha256": "eefcfffe2dd62bb9ad46289ea977038d485ed790ed6fd5553e1d79faa809066d",
+      "derived_sha256": "84c6e0d819c25b6ab5e3148f1a11192367f00bb024afa5faaa5d51c5b8eb186d",
+      "statements_after_removal": 17,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261217100000",
+      "name": "pr54_reviewed_record_delivery",
+      "filename": "20261217100000_pr54_reviewed_record_delivery.sql",
+      "source_sha256": "535ce4591028116b0c65be79881bf619ef83297dbee3cb3ce84ed8aca6ffe724",
+      "derived_sha256": "2c57035426a289020ead9ca4cba36724448ec1bb8bbe74131b38cd1d89c4b0fa",
+      "statements_after_removal": 25,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261218100000",
+      "name": "pr54_retention_scheduler",
+      "filename": "20261218100000_pr54_retention_scheduler.sql",
+      "source_sha256": "a18a42c9fa3598e7de93baec9fbe2f2074fbc070ccce0d5de669cfe29e333634",
+      "derived_sha256": "419ca25c880989f23310694d54c48aa414434cb9ae09f31013e1c6e0b0549d18",
+      "statements_after_removal": 22,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261218101000",
+      "name": "pr54_retention_response_outcomes",
+      "filename": "20261218101000_pr54_retention_response_outcomes.sql",
+      "source_sha256": "ec6957ddd29c68529e29985d18ededee3ecabf226fe0f9497854055790147685",
+      "derived_sha256": "ee4e037389ee827c347311cc9a1fc4ed638d81ad5fc475c080465d1e3143b3fc",
+      "statements_after_removal": 8,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261218110000",
+      "name": "pr54_privacy_policy_v1",
+      "filename": "20261218110000_pr54_privacy_policy_v1.sql",
+      "source_sha256": "97507b6a75c0dd44b5ae1ace51b321ce0f59f0f124dc569927eb90376030335f",
+      "derived_sha256": "6bbd2f54565594f4e0a881cc74bb8687f668ad8c8f5a639ff7b1ef6e41388c7d",
+      "statements_after_removal": 5,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261218111000",
+      "name": "pr54_terms_of_service_v1",
+      "filename": "20261218111000_pr54_terms_of_service_v1.sql",
+      "source_sha256": "6fc8045044fff49aa99ab682f410bd15125301e4f78a038279f42da7ab46cbcf",
+      "derived_sha256": "74aa2495b79430b6106a771fead043f738c40d9f15d28ad0e6cdf7f4ac937593",
+      "statements_after_removal": 2,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261218112000",
+      "name": "pr54_privacy_acknowledgement_consent",
+      "filename": "20261218112000_pr54_privacy_acknowledgement_consent.sql",
+      "source_sha256": "d2148b88c5a7058f21f752c50ddc1893be23e11694d3e22e69237c00f54fb4d8",
+      "derived_sha256": "d298012c98c638834a70532b389619a7c56ba3fb3a5cbaff106da2583ac5b77c",
+      "statements_after_removal": 17,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261218113000",
+      "name": "pr54_community_guidelines_v1",
+      "filename": "20261218113000_pr54_community_guidelines_v1.sql",
+      "source_sha256": "483059d90cc2dea9f6a4f88b8d1d5b26fc8e4c6278c9ea92c124ba717ac15e7f",
+      "derived_sha256": "2ca73b1f4314cac51b93919e1c64e60c1216965ae587e6c0d06e98fdc7a66037",
+      "statements_after_removal": 2,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    }
+  ]
+}
