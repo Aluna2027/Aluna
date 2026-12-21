@@ -11,7 +11,7 @@ SOURCE = ROOT / "supabase/migrations"
 HERE = Path(__file__).resolve().parent
 DERIVED = HERE / "derived"
 MANIFEST = HERE / "manifest.json"
-EXPECTED = 37
+EXPECTED = 38
 
 
 def sha(data):
@@ -107,7 +107,8 @@ def main():
                      "filename": path.name, "source_sha256": sha(original), "derived_sha256": sha(body),
                      "statements_after_removal": count,
                      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"})
-    MANIFEST.write_text(json.dumps({"source_commit": "d037ce5d5d66165fa22144df47343ce5f3d77ac5",
+    MANIFEST.write_text(json.dumps({"base_candidate_commit": "d037ce5d5d66165fa22144df47343ce5f3d77ac5",
+                                    "correction": "20261218114000_pr54_retention_worker_endpoint_guard.sql",
                                     "count": EXPECTED, "migrations": rows}, indent=2) + "\n")
     print(f"Validated {len(rows)} migrations; wrote {MANIFEST}")
 

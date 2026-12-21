@@ -31,6 +31,14 @@ def sql_for(row, expected_count, expected_last, body, original):
     version, name = row["version"], row["name"]
     encoded = base64.b64encode(original).decode("ascii")
     original_sql = f"convert_from(decode('{encoded}', 'base64'), 'UTF8')"
+    scheduler_guard = ""
+    if version == "20261218100000":
+        scheduler_guard = """\n  IF NOT EXISTS (SELECT 1 FROM public.aluna_retention_scheduler_control WHERE singleton AND enabled = false)
+  THEN RAISE EXCEPTION 'Retention scheduler unexpectedly enabled'; END IF;"""
+    if version == "20261218114000":
+        scheduler_guard = """\n  IF NOT EXISTS (SELECT 1 FROM public.aluna_retention_scheduler_control WHERE singleton AND enabled = false)
+     OR position('djqeobultuhpknunqgyc' in pg_get_functiondef('public.aluna_enqueue_retention_worker()'::regprocedure)) <> 0
+  THEN RAISE EXCEPTION 'Retention endpoint guard not installed or scheduler enabled'; END IF;"""
     # psql -1 owns BEGIN/COMMIT and ON_ERROR_STOP rolls back on any error.
     return f"""SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '120s';
@@ -65,7 +73,7 @@ BEGIN
        WHERE version = {quote(version)} AND name = {quote(name)}
          AND array_length(statements, 1) = 1 AND statements[1] = {original_sql}
      )
-  THEN RAISE EXCEPTION 'PR54 migration registration mismatch after {version}'; END IF;
+  THEN RAISE EXCEPTION 'PR54 migration registration mismatch after {version}'; END IF;{scheduler_guard}
 END
 $postflight$;
 """
@@ -74,23 +82,26 @@ $postflight$;
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--version", help="Run exactly one approved version")
-    parser.add_argument("--all", action="store_true", help="Run all 37 versions in order")
+    parser.add_argument("--all", action="store_true", help="Run all 38 versions in order")
+    parser.add_argument("--scheduler-group", action="store_true", help="Run the final seven versions atomically after the first 31")
     parser.add_argument("--psql", default="psql", help="Path to trusted psql executable")
     parser.add_argument("--local-test", action="store_true", help="Disposable local database only")
     parser.add_argument("--baseline-count", type=int, default=83)
     parser.add_argument("--baseline-last", default="20261124130000")
     args = parser.parse_args()
-    if bool(args.version) == args.all:
-        parser.error("Select exactly one of --version or --all")
+    if sum((bool(args.version), args.all, args.scheduler_group)) != 1:
+        parser.error("Select exactly one of --version, --all or --scheduler-group")
     if not args.local_test and (args.baseline_count != 83 or args.baseline_last != "20261124130000"):
         parser.error("Production baseline is fixed at 83 / 20261124130000")
 
     manifest = json.loads((HERE / "manifest.json").read_text())
     rows = manifest["migrations"]
-    if manifest["source_commit"] != "d037ce5d5d66165fa22144df47343ce5f3d77ac5" or manifest["count"] != 37 or len(rows) != 37:
-        raise SystemExit("Manifest is not the approved 37-file set")
+    if (manifest["base_candidate_commit"] != "d037ce5d5d66165fa22144df47343ce5f3d77ac5"
+        or manifest["correction"] != "20261218114000_pr54_retention_worker_endpoint_guard.sql"
+        or manifest["count"] != 38 or len(rows) != 38):
+        raise SystemExit("Manifest is not the reviewed 38-file set")
     versions = [row["version"] for row in rows]
-    if versions != sorted(set(versions)) or versions[0] != "20261205090000" or versions[-1] != "20261218113000":
+    if versions != sorted(set(versions)) or versions[0] != "20261205090000" or versions[-1] != "20261218114000":
         raise SystemExit("Manifest ordering or endpoints changed")
     if args.version and args.version not in versions:
         raise SystemExit("Version not in approved manifest")
@@ -109,20 +120,31 @@ def main():
         if "sslmode=verify-full" not in parsed.query:
             raise SystemExit("Refusing connection: sslmode=verify-full is required")
         command.extend(["--dbname", dsn])
-    selected = rows if args.all else [rows[versions.index(args.version)]]
-    for row in selected:
-        index = versions.index(row["version"])
-        expected_count = args.baseline_count + index
-        expected_last = args.baseline_last if index == 0 else versions[index - 1]
-        body = (HERE / "derived" / row["filename"]).read_bytes()
-        original = (SOURCE / row["filename"]).read_bytes()
-        sql = sql_for(row, expected_count, expected_last, body, original)
-        print(f"Applying {row['version']} with one psql transaction", flush=True)
-        result = subprocess.run(command, input=sql, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    cluster_start = versions.index("20261218100000")
+    if args.version and not args.local_test and versions.index(args.version) >= cluster_start:
+        raise SystemExit("The scheduler and correction cannot commit separately on Production; use --scheduler-group")
+    if args.all:
+        batches = [[row] for row in rows[:cluster_start]] + [rows[cluster_start:]]
+    elif args.scheduler_group:
+        batches = [rows[cluster_start:]]
+    else:
+        batches = [[rows[versions.index(args.version)]]]
+    for batch in batches:
+        sql_parts = []
+        for row in batch:
+            index = versions.index(row["version"])
+            expected_count = args.baseline_count + index
+            expected_last = args.baseline_last if index == 0 else versions[index - 1]
+            body = (HERE / "derived" / row["filename"]).read_bytes()
+            original = (SOURCE / row["filename"]).read_bytes()
+            sql_parts.append(sql_for(row, expected_count, expected_last, body, original))
+        versions_label = batch[0]["version"] if len(batch) == 1 else f"{batch[0]['version']}..{batch[-1]['version']}"
+        print(f"Applying {versions_label} with one psql transaction", flush=True)
+        result = subprocess.run(command, input="\n".join(sql_parts), text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         if result.returncode:
             # Avoid printing DSNs or SQL bodies: either could contain credentials/data.
-            raise SystemExit(f"Stopped at {row['version']}; psql failed with exit {result.returncode}. Inspect restricted operator logs.")
-        print(f"Committed {row['version']}", flush=True)
+            raise SystemExit(f"Stopped at {versions_label}; psql failed with exit {result.returncode}. Inspect restricted operator logs.")
+        print(f"Committed {versions_label}", flush=True)
 
 
 if __name__ == "__main__":

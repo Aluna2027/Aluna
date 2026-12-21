@@ -85,6 +85,36 @@ FOR EACH ROW EXECUTE FUNCTION pr54_fixture.reject_ledger();
         self.assertEqual(scalar("SELECT to_regclass('pr54_fixture.effect') IS NULL;"), "t")
         self.assertEqual(scalar(f"SELECT count(*) FROM supabase_migrations.schema_migrations WHERE version='{VERSION}';"), "0")
 
+    def test_group_rolls_back_first_ledger_if_later_registration_fails(self):
+        later = {"version": "20261218115000", "name": "second_fixture"}
+        trigger = run_sql("""
+CREATE FUNCTION pr54_fixture.reject_second() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.version = '20261218115000' THEN RAISE EXCEPTION 'injected second ledger failure'; END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER reject_second BEFORE INSERT ON supabase_migrations.schema_migrations
+FOR EACH ROW EXECUTE FUNCTION pr54_fixture.reject_second();
+""")
+        self.assertEqual(trigger.returncode, 0, trigger.stderr)
+        first_sql = sql_for(ROW, 1, BASE, b"CREATE TABLE pr54_fixture.first_effect(id integer);", b"first")
+        second_sql = sql_for(later, 2, VERSION, b"CREATE TABLE pr54_fixture.second_effect(id integer);", b"second")
+        result = run_sql(first_sql + "\n" + second_sql, True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(scalar("SELECT to_regclass('pr54_fixture.first_effect') IS NULL;"), "t")
+        self.assertEqual(scalar("SELECT to_regclass('pr54_fixture.second_effect') IS NULL;"), "t")
+        self.assertEqual(scalar("SELECT count(*) FROM supabase_migrations.schema_migrations;"), "1")
+
+    def test_group_commits_together(self):
+        later = {"version": "20261218115000", "name": "second_fixture"}
+        first_sql = sql_for(ROW, 1, BASE, b"CREATE TABLE pr54_fixture.first_effect(id integer);", b"first")
+        second_sql = sql_for(later, 2, VERSION, b"CREATE TABLE pr54_fixture.second_effect(id integer);", b"second")
+        result = run_sql(first_sql + "\n" + second_sql, True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(scalar("SELECT to_regclass('pr54_fixture.first_effect') IS NOT NULL;"), "t")
+        self.assertEqual(scalar("SELECT to_regclass('pr54_fixture.second_effect') IS NOT NULL;"), "t")
+        self.assertEqual(scalar("SELECT count(*) FROM supabase_migrations.schema_migrations;"), "3")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

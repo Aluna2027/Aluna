@@ -1,6 +1,7 @@
 {
-  "source_commit": "d037ce5d5d66165fa22144df47343ce5f3d77ac5",
-  "count": 37,
+  "base_candidate_commit": "d037ce5d5d66165fa22144df47343ce5f3d77ac5",
+  "correction": "20261218114000_pr54_retention_worker_endpoint_guard.sql",
+  "count": 38,
   "migrations": [
     {
       "version": "20261205090000",
@@ -333,6 +334,15 @@
       "source_sha256": "483059d90cc2dea9f6a4f88b8d1d5b26fc8e4c6278c9ea92c124ba717ac15e7f",
       "derived_sha256": "2ca73b1f4314cac51b93919e1c64e60c1216965ae587e6c0d06e98fdc7a66037",
       "statements_after_removal": 2,
+      "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
+    },
+    {
+      "version": "20261218114000",
+      "name": "pr54_retention_worker_endpoint_guard",
+      "filename": "20261218114000_pr54_retention_worker_endpoint_guard.sql",
+      "source_sha256": "05872c9c1efaac263a7ba8316af89d3b35684adebd804a8c40377075c0fbf822",
+      "derived_sha256": "0b0dc1d86342e3419cd09dae92a2f5e66ee01e608c3d81b4692758369146d8cb",
+      "statements_after_removal": 4,
       "transformation": "remove sole migration-level BEGIN; and final COMMIT; lines only"
     }
   ]
