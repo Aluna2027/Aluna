@@ -1,0 +1,29 @@
+{
+  "scope": "Privacy Policy, Terms of Service and Community Guidelines v1.0 are owner-approved public source texts.",
+  "documents": [
+    {
+      "slug": "privacy-policy",
+      "version": "1.0",
+      "file": "privacy-policy.txt",
+      "source_sha256": "650d8b4fbb25101ad3e3534a5b05964c08418796b45246c19d72e1377b5072fe",
+      "body_sha256": "650d8b4fbb25101ad3e3534a5b05964c08418796b45246c19d72e1377b5072fe",
+      "numbered_sections": 22
+    },
+    {
+      "slug": "terms-of-service",
+      "version": "1.0",
+      "file": "terms-of-service.txt",
+      "source_sha256": "5459288700d623b928a0cdd031871a6994839209825e538883b39cd7cab7e383",
+      "body_sha256": "5459288700d623b928a0cdd031871a6994839209825e538883b39cd7cab7e383",
+      "numbered_sections": 25
+    },
+    {
+      "slug": "community-guidelines",
+      "version": "1.0",
+      "file": "community-guidelines.txt",
+      "source_sha256": "0e2e618d4f66bd6159f36f7b10c68a86d095bb4e356a2bda1e217f3025b859ce",
+      "body_sha256": "0e2e618d4f66bd6159f36f7b10c68a86d095bb4e356a2bda1e217f3025b859ce",
+      "numbered_sections": 15
+    }
+  ]
+}

@@ -14,8 +14,10 @@ export async function moderateAlunaUser(form:FormData){
  if(id===user.id)redirect(dest+'?error=self-protection');
  const {data:protectedRole,error:roleError}=await db.from('aluna_super_admins').select('profile_id').eq('profile_id',id).maybeSingle();
  if(roleError||protectedRole)redirect(dest+'?error=protected');
+ const deleted=await db.rpc('aluna_deleted_profile_ids',{p_profiles:[id]});
+ if(deleted.error||deleted.data?.length)redirect(dest+'?error=protected');
  const {data:target,error:lookupError}=await db.auth.admin.getUserById(id);
- if(lookupError||!target?.user)redirect(dest+'?error=user');
+ if(lookupError||!target?.user||target.user.deleted_at)redirect(dest+'?error=user');
  const now=Date.now();
  const currentlyBanned=Boolean(target.user.banned_until&&new Date(target.user.banned_until).getTime()>now);
  if((decision==='suspended')===currentlyBanned)redirect(dest+'?error=unchanged');

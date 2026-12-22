@@ -14,9 +14,17 @@ export function NotificationCountProvider({children}:{children:React.ReactNode})
    do{again=false;const result=await client.from('notifications').select('id',{count:'exact',head:true}).eq('is_read',false);if(active&&!result.error)setCount(result.count??0);}while(active&&again);
    running=false;
   }
-  const channel=client.channel('notification-count').on('postgres_changes',{event:'*',schema:'public',table:'notifications'},()=>{void refresh();}).subscribe(status=>{if(status==='SUBSCRIBED')void refresh();});
+  let channel: ReturnType<typeof client.channel> | undefined;
+  async function subscribe() {
+   const { data } = await client.auth.getClaims();
+   if (!active || typeof data?.claims.session_id !== 'string') return;
+   channel = client.channel('aluna-notifications:' + data.claims.session_id, { config: { private: true } })
+    .on('broadcast', { event: 'refresh' }, () => { void refresh(); })
+    .subscribe(status => { if (status === 'SUBSCRIBED') void refresh(); });
+  }
+  void subscribe().catch(() => undefined);
   void refresh();const focus=()=>{void refresh();};window.addEventListener('focus',focus);
-  return ()=>{active=false;window.removeEventListener('focus',focus);void client.removeChannel(channel);};
+  return ()=>{active=false;window.removeEventListener('focus',focus);if(channel)void client.removeChannel(channel);};
  },[pathname]);
  return <Count.Provider value={count}>{children}</Count.Provider>;
 }

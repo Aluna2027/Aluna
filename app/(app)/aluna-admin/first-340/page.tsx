@@ -1,3 +1,4 @@
+import { AdminReturnLink } from '@/components/admin-dashboard';
 import Link from 'next/link';
 import { Card } from '@/components/ui';
 import { Search, UsersRound } from 'lucide-react';
@@ -38,7 +39,7 @@ export default async function First340AdminOverview({ searchParams }:{searchPara
   return <div className="space-y-6">
     <header><p className="deck-label">ALUNA · SUPER ADMIN · RESTRICTED</p><h1 className="mt-2 text-4xl">340 Applications</h1><p className="mt-2 text-muted">Search applicants and open their versioned application dossiers.</p></header>
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <Link href="/aluna-admin" className="text-sm text-gold">← Aluna Administration</Link>
+      <AdminReturnLink/>
       <Link href="/aluna-admin/first-340/teams" className="rounded-xl border border-line px-4 py-2 text-sm text-gold">View Teams →</Link>
     </div>
     {error && <p role="alert" className="rounded-xl border border-red-700 p-3 text-red-300">Applications could not be loaded.</p>}

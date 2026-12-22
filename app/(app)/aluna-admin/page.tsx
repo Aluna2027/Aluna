@@ -40,6 +40,7 @@ export default async function AlunaAdmin({searchParams}:{searchParams:Promise<{s
     {error&&<p role="alert" className="rounded-xl border border-red-700 p-3 text-red-300">The action could not be completed ({error}). No changes were confirmed.</p>}
     {loadError&&<p role="alert" className="text-red-300">Could not load organizations.</p>}
     <div className="grid gap-4 sm:grid-cols-2">
+      <Card title="Community Moderation"><Link href="/aluna-admin/moderation" className="text-gold">Review community reports →</Link></Card>
       <Card title="User Profiles"><p className="mb-3 text-sm text-muted">Search member profiles and inspect organization memberships.</p><Link href="/aluna-admin/users" className="text-gold">Open User Profiles →</Link></Card>
       <Card title="340 Applications"><p className="mb-3 text-sm text-muted">Search First 340 applicants, review version history, and open private dossiers.</p><Link href="/aluna-admin/first-340" className="text-gold">Open 340 Applications →</Link></Card>
       <Card title="Organization Admins"><p className="mb-3 text-sm text-muted">Inspect administrator assignments and associated organizations.</p><Link href="/aluna-admin/organization-admins" className="text-gold">Open Organization Admins →</Link></Card>
@@ -47,6 +48,8 @@ export default async function AlunaAdmin({searchParams}:{searchParams:Promise<{s
     <div className="grid gap-4 sm:grid-cols-2">
       <Card title="Verified Domains"><p className="mb-3 text-sm text-muted">Inspect official organization domains. Website verification and domain approval remain separate.</p><Link href="/aluna-admin/verified-domains" className="text-gold">Open Verified Domains →</Link></Card>
       <Card title="Audit Log"><p className="mb-3 text-sm text-muted">Search recent organization-management and access events.</p><Link href="/aluna-admin/audit" className="text-gold">Open Audit Log →</Link></Card>
+      <Card title="Privacy Dashboard"><p className="mb-3 text-sm text-muted">Manage privacy requests, verification, responses and deadlines.</p><Link href="/aluna-admin/privacy" className="text-gold">Open Privacy Dashboard →</Link></Card>
+      <Card title="Data Retention & Protection"><p className="mb-3 text-sm text-muted">Review approved retention rules, expiring cases, legal holds and audit.</p><Link href="/aluna-admin/data-retention" className="text-gold">Open Data Retention &amp; Protection →</Link></Card>
       <Card title="L4 Verifier Management"><p className="mb-3 text-sm text-muted">Accredit trained Aluna L4 verifiers and revoke their authority with an audit trail.</p><Link href="/aluna-admin/l4-verifiers" className="text-gold">Manage L4 Verifiers →</Link></Card>
     </div>
     <Card title="Organization Access"><p className="mb-3 text-sm text-muted">Review exceptional organization claims, issue representative invitations, and inspect access audit records.</p><Link href="/aluna-admin/organization-access" className="inline-block rounded-lg border border-gold px-4 py-2 text-gold">Open Organization Access →</Link></Card>

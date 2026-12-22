@@ -20,6 +20,15 @@ const reason = 'Isolated audit compensation regression test';
 function harness(options={}) {
   const state = {bannedUntil:options.bannedUntil??null, updates:[], audits:[], revalidated:[], lookups:[]};
   const db = {
+    async rpc(name, params) {
+      assert.equal(name, 'aluna_deleted_profile_ids');
+      assert.equal(params.p_profiles.length, 1);
+      assert.equal(params.p_profiles[0], member);
+      return {
+        data: options.deletedUser ? [member] : [],
+        error: options.deletionLookupFailure ? {code:'LOOKUP_DENIED'} : null
+      };
+    },
     from(table) {
       if(table==='aluna_super_admins') return {
         select:()=>({eq:()=>({maybeSingle:async()=>({
@@ -133,4 +142,14 @@ test('unauthorized caller never touches Auth or audit',async()=>{
   assert.equal(h.state.updates.length,0);
   assert.equal(h.state.audits.length,0);
   assert.equal(h.state.lookups.length,0);
+});
+
+test('deleted accounts and uncertain deletion state cannot be reactivated', async () => {
+  for (const options of [{ deletedUser:true }, { deletionLookupFailure:true }]) {
+    const h = harness(options);
+    await expectRedirect(() => h.send('reactivated'), destination+'?error=protected');
+    assert.equal(h.state.lookups.length, 0);
+    assert.equal(h.state.updates.length, 0);
+    assert.equal(h.state.audits.length, 0);
+  }
 });

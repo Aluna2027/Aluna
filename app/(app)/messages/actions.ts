@@ -53,7 +53,6 @@ export async function sendMessageInline(form:FormData):Promise<{ok:boolean;conve
  }
  const result=await client.from('direct_messages').insert({conversation_id:conversationId,sender_actor_id,body:body||null,media_path,media_type}).select('id,sender_actor_id,body,created_at,media_type').single();
  if(result.error||!result.data)return {ok:false,error:'Could not send the message.'};
- const signed=media_path?await client.storage.from('message-media').createSignedUrl(media_path,3600):null;
  revalidatePath('/messages');revalidatePath('/notifications');
- return {ok:true,conversationId,message:{...result.data,media_url:signed?.data?.signedUrl??null}};
+ return {ok:true,conversationId,message:{...result.data,media_url:media_path?`/api/messages/${result.data.id}/media`:null}};
 }
