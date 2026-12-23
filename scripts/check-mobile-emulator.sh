@@ -11,4 +11,4 @@ report_webview() {
 trap report_webview EXIT
 
 cd android
-./gradlew :app:connectedDebugAndroidTest
+./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest
