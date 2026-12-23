@@ -4,7 +4,9 @@ set -euo pipefail
 report_webview() {
   local observation
   mkdir -p "$RUNNER_TEMP/aluna-android-evidence"
-  if adb exec-out run-as network.aluna.app cat files/aluna-launcher-icon.png >"$RUNNER_TEMP/aluna-android-evidence/launcher-icon.png"; then
+  icon="$RUNNER_TEMP/aluna-android-evidence/launcher-icon.png"
+  if adb exec-out run-as network.aluna.app cat files/aluna-launcher-icon.png >"$icon" &&
+    python3 -c 'import pathlib,sys; sys.exit(not pathlib.Path(sys.argv[1]).read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")))' "$icon"; then
     echo "Captured the installed adaptive icon at 48 dp."
   else
     printf '%s\n' 'No icon raster is available from the installed package.'

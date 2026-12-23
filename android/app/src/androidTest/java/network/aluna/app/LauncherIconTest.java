@@ -28,25 +28,27 @@ public class LauncherIconTest {
         drawable.setBounds(0, 0, size, size);
         drawable.draw(canvas);
 
+        File output = new File(context.getFilesDir(), "aluna-launcher-icon.png");
+        try (FileOutputStream stream = new FileOutputStream(output)) {
+            assertTrue(frame.compress(Bitmap.CompressFormat.PNG, 100, stream));
+        }
+
+        // At launcher size the outline is antialiased. Test the combined neon
+        // footprint and keep the raster for inspection of individual letters.
         int left = size;
         int right = 0;
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
                 int pixel = frame.getPixel(x, y);
-                if (Color.alpha(pixel) >= 240 && Color.red(pixel) >= 170
-                    && Color.green(pixel) >= 170 && Color.blue(pixel) >= 170) {
+                int high = Math.max(Color.red(pixel), Math.max(Color.green(pixel), Color.blue(pixel)));
+                if (Color.alpha(pixel) >= 240 && high >= 100) {
                     left = Math.min(left, x);
                     right = Math.max(right, x);
                 }
             }
         }
-        assertTrue("White lettering spans both sides of the rendered icon",
-            left < size / 4 && right > 3 * size / 4);
-        assertTrue("White lettering stays inside the mask", left > 0 && right < size - 1);
-
-        File output = new File(context.getFilesDir(), "aluna-launcher-icon.png");
-        try (FileOutputStream stream = new FileOutputStream(output)) {
-            assertTrue(frame.compress(Bitmap.CompressFormat.PNG, 100, stream));
-        }
+        assertTrue("Neon lettering should be horizontal and visibly centered at 48 dp",
+            right - left >= size / 2 && left > 0 && right < size - 1
+                && Math.abs(left + right - (size - 1)) <= size / 10);
     }
 }
