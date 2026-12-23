@@ -16,6 +16,7 @@ export async function refreshSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { url, key } = supabaseConfig();
   const client = createServerClient(url, key, {
+    cookieOptions: { secure: process.env.VERCEL === '1' || request.nextUrl.protocol === 'https:', sameSite: 'lax' },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (items: CookieUpdate[]) => {
@@ -26,8 +27,10 @@ export async function refreshSession(request: NextRequest) {
     },
   });
   const { data: { user } } = await client.auth.getUser();
+  response.headers.set('Cache-Control', 'private, no-store');
   function redirectWithSession(url: URL) {
     const destination = NextResponse.redirect(url);
+    destination.headers.set('Cache-Control', 'private, no-store');
     response.cookies.getAll().forEach((cookie) => destination.cookies.set(cookie));
     return destination;
   }
