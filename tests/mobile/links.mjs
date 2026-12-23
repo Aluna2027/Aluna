@@ -34,3 +34,15 @@ test('slow response succeeds without a retry',async()=>{
   },500);
   assert.equal(await (await send(origin)).text(),'ok');
 });
+
+import { safeAuthDestination } from '../../lib/auth-next.ts';
+test('resource links survive the existing sign-in handoff', () => {
+  const id = '11111111-2222-4333-8444-555555555555';
+  for (const resource of ['people', 'organizations', 'communities', 'posts', 'missions', 'fundraising/campaigns']) {
+    const path = '/' + resource + '/' + id;
+    assert.equal(mobilePath(origin + path, origin), path);
+    assert.equal(safeAuthDestination(path), path);
+  }
+  assert.equal(safeAuthDestination('/fundraising/example-campaign'), '/fundraising/example-campaign');
+  assert.equal(safeAuthDestination('/posts/' + id + '/edit'), '/feed');
+});
