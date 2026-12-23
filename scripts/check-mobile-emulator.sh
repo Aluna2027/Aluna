@@ -3,15 +3,6 @@ set -euo pipefail
 
 report_webview() {
   local observation
-  mkdir -p "$RUNNER_TEMP/aluna-android-evidence"
-  icon="$RUNNER_TEMP/aluna-android-evidence/launcher-icon.png"
-  if adb exec-out run-as network.aluna.app cat files/aluna-launcher-icon.png >"$icon" &&
-    python3 -c 'import pathlib,sys; sys.exit(not pathlib.Path(sys.argv[1]).read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")))' "$icon"; then
-    echo "Captured the installed adaptive icon at 48 dp."
-  else
-    printf '%s\n' 'No icon raster is available from the installed package.'
-    mv "$RUNNER_TEMP/aluna-android-evidence/launcher-icon.png" "$RUNNER_TEMP/aluna-android-evidence/icon-capture-error.txt"
-  fi
   observation=$(adb logcat -d -s AlunaAcceptance:I 2>/dev/null | sed -n 's/^.* I AlunaAcceptance: WebView /WebView /p' | tail -1)
   if [[ -n "$observation" ]]; then
     echo "::notice title=Installed WebView::$observation"
@@ -20,4 +11,20 @@ report_webview() {
 trap report_webview EXIT
 
 cd android
-./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest
+./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+
+# Retain the installed package until its native icon has been copied. Gradle's
+# connected test task uninstalls the debuggable package at the end of the run.
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+evidence="$RUNNER_TEMP/aluna-android-evidence"
+mkdir -p "$evidence"
+adb shell am instrument -w network.aluna.app.test/androidx.test.runner.AndroidJUnitRunner |
+  tee "$evidence/instrumentation.txt"
+
+adb exec-out run-as network.aluna.app cat files/aluna-launcher-icon.png >"$evidence/launcher-icon.png"
+python3 - "$evidence/launcher-icon.png" <<'PY'
+import pathlib, sys
+assert pathlib.Path(sys.argv[1]).read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")), "No installed icon PNG"
+PY
+grep -Eq '^OK \([1-9][0-9]* tests?\)' "$evidence/instrumentation.txt"
