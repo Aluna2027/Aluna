@@ -58,6 +58,11 @@ export function PostComposer({actors,returnTo='/feed',repostOf,repostVisibility,
  if(!actors.length)return null;
 
  async function handleSubmit(event:FormEvent<HTMLFormElement>){
+   if(submitting || !navigator.onLine){
+     event.preventDefault();
+     if(!navigator.onLine)setUploadError('Offline. Reconnect before posting.');
+     return;
+   }
    const form=event.currentTarget;
    const data=new FormData(form);
    const media=file;
@@ -78,6 +83,7 @@ export function PostComposer({actors,returnTo='/feed',repostOf,repostVisibility,
      return;
    }
 
+   try {
    let uploadMedia=media;
    if(mediaType==='image'&&returnTo==='/feed'){
      try{uploadMedia=await normalizeGlobalFeedImage(media);}catch{setUploadError('Could not prepare this photo for the Global Feed. Please choose another image.');setSubmitting(false);return;}
@@ -119,7 +125,7 @@ export function PostComposer({actors,returnTo='/feed',repostOf,repostVisibility,
      return;
    }
    const mentionRefs=toDatabaseMentions(String(data.get('body')??''),JSON.stringify(mentions),true);
-   const {error:postError}=await client.from('posts').insert({
+   const {error:postError,status}=await client.from('posts').insert({
      id:postId,actor_id:actorId,body,
      visibility,
      repost_of_id:repostOf||null,community_id:postCommunityId,mission_id:postMissionId,
@@ -129,6 +135,11 @@ export function PostComposer({actors,returnTo='/feed',repostOf,repostVisibility,
      ...(mentionRefs.length?{mention_refs:mentionRefs}:{}),
    });
    if(postError){
+     // A lost response can hide a committed insert. Never delete its attachment.
+     if(status<400 || status>=500){
+       setUploadError('Publication uncertain. Check your timeline before retrying.');
+       return;
+     }
      await client.storage.from('post-media').remove([path]);
      setUploadError('Could not create the post. Please try again.');
      setSubmitting(false);
@@ -139,7 +150,11 @@ export function PostComposer({actors,returnTo='/feed',repostOf,repostVisibility,
    // Followers-only posts do not appear in the public Global Feed.
    if(returnTo==='/feed'&&visibility==='followers'&&!contextual)router.push('/following');
    else router.refresh();
-   setSubmitting(false);
+   } catch {
+     setUploadError('Connection interrupted. Check your timeline before retrying.');
+   } finally {
+     setSubmitting(false);
+   }
  }
 
  return <form action={createPost} onSubmit={handleSubmit} encType="multipart/form-data" className="glass space-y-4 rounded-2xl p-5"><h2 className="text-lg">{repostOf?'Share this post':cityName?`Share something about ${cityName}`:'Create a post'}</h2><input type="hidden" name="return_to" value={returnTo}/>{repostOf&&<input type="hidden" name="repost_of_id" value={repostOf}/>} {communityId&&<input type="hidden" name="community_id" value={communityId}/>} {missionId&&<input type="hidden" name="mission_id" value={missionId}/>} {cityId&&<input type="hidden" name="city_id" value={cityId}/>}
