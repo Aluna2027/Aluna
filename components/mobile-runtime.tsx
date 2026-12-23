@@ -18,9 +18,13 @@ export function MobileRuntime() {
     async function connect() {
       const { App } = await import('@capacitor/app');
       if (!active) return;
+      let navigating = false;
       const open = ({url}: {url:string}) => {
         const path = mobilePath(url, location.origin);
-        if (active && path) location.replace(path);
+        if (active && path && !navigating) {
+          navigating = true;
+          location.replace(path);
+        }
       };
       const listeners = await Promise.all([
         App.addListener('appUrlOpen', open),

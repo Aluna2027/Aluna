@@ -16,3 +16,21 @@ test('associations fail closed without credentials',()=>{
   assert.equal(apple().status,404);
   assert.equal(android().status,404);
 });
+
+import {boundedFetch} from '../../lib/mobile-fetch.ts';
+test('interrupted upload aborts once and never replays',async()=>{
+  let calls=0;
+  const send=boundedFetch((_,init)=>new Promise((resolve,reject)=>{
+    calls++;
+    init.signal.addEventListener('abort',()=>reject(new Error('interrupted')));
+  }),10);
+  await assert.rejects(send(origin,{method:'POST'}),/interrupted/);
+  assert.equal(calls,1);
+});
+test('slow response succeeds without a retry',async()=>{
+  const send=boundedFetch(async()=>{
+    await new Promise(resolve=>setTimeout(resolve,20));
+    return new Response('ok');
+  },500);
+  assert.equal(await (await send(origin)).text(),'ok');
+});
