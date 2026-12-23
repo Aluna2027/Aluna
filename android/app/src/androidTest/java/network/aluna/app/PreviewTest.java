@@ -5,6 +5,7 @@ import android.util.Log;
 import android.webkit.CookieManager;
 import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
+import com.getcapacitor.WebViewListener;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import java.net.URI;
 import javax.net.ssl.HttpsURLConnection;
@@ -26,19 +27,27 @@ public class PreviewTest {
         edge.setInstanceFollowRedirects(false);
         edge.setConnectTimeout(10000);
         edge.setReadTimeout(10000);
+        String preflight;
         try {
-            Log.i(TAG, "WebView preflight HTTP=" + edge.getResponseCode());
+            preflight = "HTTP " + edge.getResponseCode();
         } catch (java.io.IOException error) {
-            Log.i(TAG, "WebView preflight error=" + error.getClass().getSimpleName());
+            preflight = error.getClass().getSimpleName();
         } finally {
             edge.disconnect();
         }
+        AtomicReference<String> committedOrigin = new AtomicReference<>("none");
         AtomicReference<String> urlOrigin = new AtomicReference<>("none");
         try (ActivityScenario<MainActivity> app = ActivityScenario.launch(MainActivity.class)) {
             app.onActivity(activity -> {
                 assertEquals(PREVIEW, activity.getBridge().getServerUrl());
                 WebView view = activity.getBridge().getWebView();
                 assertFalse(CookieManager.getInstance().acceptThirdPartyCookies(view));
+                activity.getBridge().addWebViewListener(new WebViewListener() {
+                    @Override public void onPageCommitVisible(WebView webView, String url) {
+                        Uri uri = Uri.parse(url);
+                        committedOrigin.set(uri.getScheme() + "://" + uri.getHost());
+                    }
+                });
                 view.loadUrl(PREVIEW + "/login");
             });
             String result = "";
@@ -53,18 +62,18 @@ public class PreviewTest {
                         urlOrigin.set(uri.getScheme() + "://" + uri.getHost());
                     }
                     view.evaluateJavascript(
-                    "(() => { if (location.origin !== '" + PREVIEW + "' || document.readyState !== 'complete') return 'waiting';" +
+                    "(() => { if (location.origin !== '" + PREVIEW + "') return 'waiting';" +
                     "const text=document.body?.innerText || '';" +
                     "if (/Authentication Required|Vercel Authentication/i.test(text)) return 'vercel-auth';" +
                     "if (document.querySelector('input[type=password]')) return 'aluna-login';" +
-                    "return 'unclassified'; })()", value -> { observed.set(value); done.countDown(); });
+                    "return document.readyState; })()", value -> { observed.set(value); done.countDown(); });
                 });
                 assertTrue(done.await(4, TimeUnit.SECONDS));
                 result = observed.get();
                 if (result.equals("\"vercel-auth\"") || result.equals("\"aluna-login\"")) break;
                 Thread.sleep(1000);
             }
-            Log.i(TAG, "WebView " + PREVIEW + "/login classified as " + result + " topOrigin=" + urlOrigin.get());
+            Log.i(TAG, "WebView " + PREVIEW + "/login classified as " + result + " topOrigin=" + urlOrigin.get() + " committedOrigin=" + committedOrigin.get() + " preflight=" + preflight);
             assertTrue("Expected a recognized same-origin page, got " + result,
                 result.equals("\"vercel-auth\"") || result.equals("\"aluna-login\""));
         }
