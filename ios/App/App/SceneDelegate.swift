@@ -84,7 +84,9 @@ private final class PreviewBridgeViewController: CAPBridgeViewController {
                 }
             }
         })
-        present(prompt, animated: true)
+        present(prompt, animated: true) {
+            NSLog("Aluna Preview access prompt displayed")
+        }
     }
 
     static func shareLink(_ input: String, host: String) -> URL? {

@@ -64,7 +64,15 @@ jobs:
         with:
           node-version: 24
       - run: npm ci && npx cap sync ios
-      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/aluna-ios" build
+      - run: bash scripts/check-ios-preview.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: aluna-ios-preview-evidence
+          path: ${{ runner.temp }}/aluna-ios-evidence
+          if-no-files-found: warn
+          retention-days: 7
   emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 18
@@ -91,3 +99,10 @@ jobs:
           emulator-boot-timeout: 480
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: bash scripts/check-mobile-emulator.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: aluna-android-launcher-evidence
+          path: ${{ runner.temp }}/aluna-android-evidence
+          if-no-files-found: warn
+          retention-days: 7
