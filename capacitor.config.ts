@@ -14,7 +14,7 @@ const config: CapacitorConfig = {
   appId: 'network.aluna.app',
   appName: 'Aluna',
   webDir: 'mobile/www',
-  backgroundColor: '#080b14',
+  backgroundColor: '#000000',
   loggingBehavior: 'none',
   server: { url: 'https://' + host, cleartext: false, errorPath: 'index.html' },
   android: { allowMixedContent: false, webContentsDebuggingEnabled: false },

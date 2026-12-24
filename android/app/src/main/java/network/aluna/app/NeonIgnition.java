@@ -1,0 +1,15 @@
+package network.aluna.app;
+
+final class NeonIgnition {
+    static final long LETTER_DELAY_MS = 145;
+    static final long LETTER_FADE_MS = 200;
+    static final long DURATION_MS = 4 * LETTER_DELAY_MS + LETTER_FADE_MS;
+    static final long MAX_OVERLAY_MS = 2400;
+
+    private NeonIgnition() {}
+
+    static float intensity(int letter, long timeMs) {
+        float progress = Math.max(0, Math.min(1, (timeMs - letter * LETTER_DELAY_MS) / (float) LETTER_FADE_MS));
+        return progress * progress * (3 - 2 * progress);
+    }
+}

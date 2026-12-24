@@ -17,6 +17,7 @@ cd android
 # connected test task uninstalls the debuggable package at the end of the run.
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell settings put secure show_ime_with_hard_keyboard 1
 evidence="$RUNNER_TEMP/aluna-android-evidence"
 mkdir -p "$evidence"
 adb shell am instrument -w network.aluna.app.test/androidx.test.runner.AndroidJUnitRunner |

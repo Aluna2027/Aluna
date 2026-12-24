@@ -1,6 +1,14 @@
 package network.aluna.app;
 
 import android.util.Log;
+import android.view.View;
+import android.os.ParcelFileDescriptor;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.test.espresso.UiController;
+import androidx.test.espresso.ViewAction;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.hamcrest.Matcher;
 import android.webkit.CookieManager;
 import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
@@ -13,9 +21,12 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import static androidx.test.espresso.Espresso.onView;
+
+import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static androidx.test.espresso.matcher.ViewMatchers.withHint;
 import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
@@ -56,18 +67,41 @@ public class PreviewTest {
             });
 
             // Wait for the real Vercel redirect and native prompt, not merely a started navigation.
-            AssertionError pending = null;
+            AssertionError pending = new AssertionError("Expected the native Preview access prompt");
             for (int attempt = 0; attempt < 30; attempt++) {
                 try {
                     onView(withText("Protected Aluna Preview")).check(matches(isDisplayed()));
-                    Log.i(TAG, "WebView native access prompt shown for " + PREVIEW + "/login");
-                    return;
+                    pending = null;
+                    break;
                 } catch (androidx.test.espresso.NoMatchingViewException | AssertionError error) {
                     pending = new AssertionError("Expected the native Preview access prompt", error);
                     Thread.sleep(1000);
                 }
             }
             if (pending != null) throw pending;
+            Log.i(TAG, "WebView native access prompt shown for " + PREVIEW + "/login");
+            onView(withHint("Vercel share link")).perform(click(), keyboardVisible(true));
+            try (ParcelFileDescriptor.AutoCloseInputStream input = new ParcelFileDescriptor.AutoCloseInputStream(
+                InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand("input keyevent KEYCODE_BACK"))) {
+                while (input.read() != -1) { /* Wait for the system Back event. */ }
+            }
+            onView(withHint("Vercel share link")).perform(keyboardVisible(false)).check(matches(isDisplayed()));
+            Log.i(TAG, "Native Preview input stays visible with the keyboard and after Android Back dismisses it");
         }
+    }
+
+    private static ViewAction keyboardVisible(boolean expected) {
+        return new ViewAction() {
+            @Override public Matcher<View> getConstraints() { return isDisplayed(); }
+            @Override public String getDescription() { return "Check whether the soft keyboard is visible"; }
+            @Override public void perform(UiController ui, View view) {
+                for (int attempt = 0; attempt < 30; attempt++) {
+                    WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(view);
+                    if (insets != null && insets.isVisible(WindowInsetsCompat.Type.ime()) == expected) return;
+                    ui.loopMainThreadForAtLeast(100);
+                }
+                fail("Expected soft keyboard visibility " + expected);
+            }
+        };
     }
 }

@@ -11,14 +11,19 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
+        window?.backgroundColor = .black
         #if DEBUG
         window?.rootViewController = PreviewBridgeViewController()
         #else
-        window?.rootViewController = CAPBridgeViewController()
+        window?.rootViewController = AlunaBridgeViewController()
         #endif
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        (window?.rootViewController as? AlunaBridgeViewController)?.finishNeonLaunch()
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
@@ -32,10 +37,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 
 #if DEBUG
-private final class PreviewBridgeViewController: CAPBridgeViewController {
+private final class PreviewBridgeViewController: AlunaBridgeViewController {
     private var needsPreviewLink = false
 
     override func capacitorDidLoad() {
+        super.capacitorDidLoad()
         guard let bridge = bridge, let host = bridge.config.serverURL.host,
               host == "aluna-global-network-demo-git-mobile-phase4-frank-7164.vercel.app" ||
                 host.range(of: #"^aluna-global-network-demo-[a-z0-9]{7,16}-frank-7164\.vercel\.app$"#,
@@ -59,6 +65,7 @@ private final class PreviewBridgeViewController: CAPBridgeViewController {
         guard needsPreviewLink, viewIfLoaded?.window != nil, presentedViewController == nil,
               let host = bridge?.config.serverURL.host else { return }
         needsPreviewLink = false
+        finishNeonLaunch()
         let message = invalidLink
             ? "Choose a share link for " + host + "."
             : "Paste a temporary Vercel share link for this exact Preview host. The link stays in this WebView."

@@ -4,6 +4,9 @@ import android.app.AlertDialog;
 import android.net.Uri;
 import android.text.InputType;
 import android.widget.EditText;
+import android.view.ViewGroup;
+import android.graphics.Color;
+import com.getcapacitor.WebViewListener;
 import java.net.URI;
 import android.webkit.CookieManager;
 import android.webkit.WebResourceRequest;
@@ -13,10 +16,21 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
 
 public class MainActivity extends BridgeActivity {
+    private static boolean coldStart = true;
     private AlertDialog previewDialog;
+    private NeonLaunchView launchView;
+    private final Runnable finishStartup = this::finishStartup;
+
+    private void finishStartup() {
+        if (launchView == null) return;
+        launchView.removeCallbacks(finishStartup);
+        if (launchView.getParent() instanceof ViewGroup parent) parent.removeView(launchView);
+        launchView = null;
+    }
 
     private void requestPreviewAccess(WebView view) {
         if (isFinishing() || (previewDialog != null && previewDialog.isShowing())) return;
+        finishStartup();
         EditText link = new EditText(this);
         link.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         link.setSaveEnabled(false);
@@ -42,7 +56,24 @@ public class MainActivity extends BridgeActivity {
     }
     @Override
     protected void load() {
+        boolean showLaunchView = coldStart;
+        coldStart = false;
+        if (showLaunchView) {
+            bridgeBuilder.addWebViewListener(new WebViewListener() {
+                @Override
+                public void onPageCommitVisible(WebView view, String url) {
+                    finishStartup();
+                }
+            });
+        }
         super.load();
+        if (showLaunchView) {
+            launchView = new NeonLaunchView(this);
+            addContentView(launchView, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            launchView.postDelayed(finishStartup, NeonIgnition.MAX_OVERLAY_MS);
+        }
+        bridge.getWebView().setBackgroundColor(Color.BLACK);
         CookieManager.getInstance().setAcceptThirdPartyCookies(bridge.getWebView(), false);
         bridge.setWebViewClient(new BridgeWebViewClient(bridge) {
             @Override
@@ -75,6 +106,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onStop() {
+        finishStartup();
         super.onStop();
         CookieManager.getInstance().flush();
     }
