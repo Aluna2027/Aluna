@@ -1,7 +1,9 @@
 package network.aluna.app;
 
-import android.util.Log;
 import android.os.ParcelFileDescriptor;
+import android.util.Log;
+import android.webkit.CookieManager;
+import android.webkit.WebView;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
