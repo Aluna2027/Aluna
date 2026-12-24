@@ -10,6 +10,7 @@ report_webview() {
 }
 trap report_webview EXIT
 
+repo="$PWD"
 cd android
 ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
 
@@ -28,4 +29,7 @@ python3 - "$evidence/launcher-icon.png" <<'PY'
 import pathlib, sys
 assert pathlib.Path(sys.argv[1]).read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")), "No installed icon PNG"
 PY
-grep -Eq '^OK \([1-9][0-9]* tests?\)' "$evidence/instrumentation.txt"
+status=0
+grep -Eq '^OK \([1-9][0-9]* tests?\)' "$evidence/instrumentation.txt" || status=1
+bash "$repo/scripts/check-android-launch.sh" || status=1
+exit "$status"
