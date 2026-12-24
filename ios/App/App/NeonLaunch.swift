@@ -69,10 +69,6 @@ private final class NeonLaunchView: UIView {
             return
         }
         guard startedAt == nil else { return }
-        startedAt = CACurrentMediaTime()
-        #if DEBUG
-        NSLog("%@", reduceMotion ? "AlunaStartup static reduced motion" : "AlunaStartup ignition started")
-        #endif
         if !reduceMotion {
             displayLink = CADisplayLink(target: self, selector: #selector(renderFrame))
             displayLink?.add(to: .main, forMode: .common)
@@ -90,6 +86,13 @@ private final class NeonLaunchView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let logo else { return }
+        // The cover can enter the window before UIKit presents its first frame.
+        if startedAt == nil {
+            startedAt = CACurrentMediaTime()
+            #if DEBUG
+            NSLog("%@", reduceMotion ? "AlunaStartup static reduced motion" : "AlunaStartup ignition started")
+            #endif
+        }
         let width = min(min(bounds.width, bounds.height) * 0.74, 420)
         let height = width * logo.size.height / logo.size.width
         let imageRect = CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2,

@@ -23,7 +23,7 @@ xcrun simctl io "$device" screenshot "$evidence/home-after-install.png"
 app_id=network.aluna.app
 # Bound recording independently of simulator boot and app checks. Reset the
 # inherited background SIGINT disposition so simctl can finalize the movie.
-python3 - "$device" "$evidence/neon-ignition.mp4" <<'PYVIDEO' &
+python3 - "$device" "$evidence/neon-ignition.mp4" >"$evidence/recorder.log" 2>&1 <<'PYVIDEO' &
 import os
 import signal
 import subprocess
@@ -37,7 +37,7 @@ process = subprocess.Popen(
     start_new_session=True,
 )
 try:
-    process.wait(timeout=7)
+    process.wait(timeout=20)
 except subprocess.TimeoutExpired:
     os.killpg(process.pid, signal.SIGINT)
     try:
@@ -53,7 +53,14 @@ if not Path(output).is_file() or Path(output).stat().st_size == 0:
     sys.exit("Simulator recording was not saved")
 PYVIDEO
 recorder=$!
-sleep 1
+# Wait for the simulator recorder to attach before starting the process.
+for attempt in {1..30}; do
+  if grep -qi 'recording started' "$evidence/recorder.log" || [[ -s "$evidence/neon-ignition.mp4" ]]; then
+    break
+  fi
+  kill -0 "$recorder"
+  sleep 0.25
+done
 xcrun simctl launch "$device" "$app_id" | tee "$evidence/cold-start.txt"
 sleep 0.4
 xcrun simctl io "$device" screenshot "$evidence/startup.png"
