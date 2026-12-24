@@ -21,9 +21,38 @@ xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
 xcrun simctl io "$device" screenshot "$evidence/home-after-install.png"
 app_id=network.aluna.app
-xcrun simctl io "$device" recordVideo --codec=h264 --force "$evidence/neon-ignition.mp4" &
+# Bound recording independently of simulator boot and app checks. Reset the
+# inherited background SIGINT disposition so simctl can finalize the movie.
+python3 - "$device" "$evidence/neon-ignition.mp4" <<'PYVIDEO' &
+import os
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+signal.signal(signal.SIGINT, signal.SIG_DFL)
+device, output = sys.argv[1:]
+process = subprocess.Popen(
+    ["xcrun", "simctl", "io", device, "recordVideo", "--codec=h264", "--force", output],
+    start_new_session=True,
+)
+try:
+    process.wait(timeout=7)
+except subprocess.TimeoutExpired:
+    os.killpg(process.pid, signal.SIGINT)
+    try:
+        process.wait(timeout=8)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGTERM)
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+if not Path(output).is_file() or Path(output).stat().st_size == 0:
+    sys.exit("Simulator recording was not saved")
+PYVIDEO
 recorder=$!
-trap 'kill -INT "$recorder" 2>/dev/null || true; xcrun simctl shutdown "$device" || true' EXIT
 sleep 1
 xcrun simctl launch "$device" "$app_id" | tee "$evidence/cold-start.txt"
 sleep 0.4
@@ -41,9 +70,7 @@ for attempt in {1..15}; do
   fi
   sleep 2
 done
-kill -INT "$recorder" 2>/dev/null || true
-wait "$recorder" || true
-trap 'xcrun simctl shutdown "$device" || true' EXIT
+wait "$recorder"
 if [[ "$prompt_found" != 1 ]]; then
   xcrun simctl io "$device" screenshot "$evidence/preview-prompt-not-observed.png"
   echo "The installed simulator app did not show the scoped access prompt." >&2
