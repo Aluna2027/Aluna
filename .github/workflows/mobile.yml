@@ -90,12 +90,12 @@ jobs:
       - run: npm ci && npx cap sync android
       - name: Enable hardware acceleration for the runner
         run: sudo chown "$USER" /dev/kvm
-      - name: Verify installed manifest on an Android Test Device
+      - name: Verify installed Android app and capture startup
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 34
           arch: x86_64
-          target: aosp_atd
+          target: google_apis
           emulator-boot-timeout: 480
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: bash scripts/check-mobile-emulator.sh
