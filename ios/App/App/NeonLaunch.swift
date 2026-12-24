@@ -42,6 +42,7 @@ private final class NeonLaunchView: UIView {
     private static let delay = 0.145
     private static let fade = 0.200
     private static let duration = 4 * delay + fade
+    private static let maxFrameStep = 0.050
     // Feather the illumination in the spaces between the approved letters.
     private static let stops: [CGFloat] = [
         0, 240 / 1024, 248 / 1024, 402 / 1024, 407 / 1024,
@@ -49,7 +50,8 @@ private final class NeonLaunchView: UIView {
     ]
     private let logo = UIImage(named: "NeonLaunch")
     private let reduceMotion = UIAccessibility.isReduceMotionEnabled
-    private var startedAt: CFTimeInterval?
+    private var lastFrameAt: CFTimeInterval?
+    private var elapsed: CFTimeInterval = 0
     private var displayLink: CADisplayLink?
 
     override init(frame: CGRect) {
@@ -68,7 +70,7 @@ private final class NeonLaunchView: UIView {
             displayLink = nil
             return
         }
-        guard startedAt == nil else { return }
+        guard lastFrameAt == nil else { return }
         if !reduceMotion {
             displayLink = CADisplayLink(target: self, selector: #selector(renderFrame))
             displayLink?.add(to: .main, forMode: .common)
@@ -77,31 +79,32 @@ private final class NeonLaunchView: UIView {
     }
 
     @objc private func renderFrame() {
-        if let startedAt, CACurrentMediaTime() - startedAt >= Self.duration {
-            displayLink?.invalidate()
-            displayLink = nil
-        }
         setNeedsDisplay()
     }
 
     override func draw(_ rect: CGRect) {
         guard let logo else { return }
-        // The cover can enter the window before UIKit presents its first frame.
-        if startedAt == nil {
-            startedAt = CACurrentMediaTime()
+        let frameAt = CACurrentMediaTime()
+        if let previous = lastFrameAt {
+            // Startup can block rendering. Keep the next frame from skipping letters.
+            elapsed += min(Self.maxFrameStep, frameAt - previous)
+        } else {
             #if DEBUG
             NSLog("%@", reduceMotion ? "AlunaStartup static reduced motion" : "AlunaStartup ignition started")
             #endif
         }
+        lastFrameAt = frameAt
         let width = min(min(bounds.width, bounds.height) * 0.74, 420)
         let height = width * logo.size.height / logo.size.width
         let imageRect = CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2,
                                width: width, height: height)
         logo.draw(in: imageRect)
-        guard !reduceMotion,
-              let startedAt, let context = UIGraphicsGetCurrentContext() else { return }
-        let elapsed = CACurrentMediaTime() - startedAt
-        guard elapsed < Self.duration else { return }
+        guard !reduceMotion, let context = UIGraphicsGetCurrentContext() else { return }
+        if elapsed >= Self.duration {
+            displayLink?.invalidate()
+            displayLink = nil
+            return
+        }
 
         let colors = (0..<5).flatMap { letter in
             let progress = min(1, max(0, (elapsed - Double(letter) * Self.delay) / Self.fade))

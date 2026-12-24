@@ -27,7 +27,8 @@ final class NeonLaunchView extends View {
     private final RectF logoBounds = new RectF();
     private final int[] shades = new int[10];
     private final boolean reduceMotion;
-    private long startedAt;
+    private long lastFrameAt;
+    private long elapsed;
 
     NeonLaunchView(Context context) {
         super(context);
@@ -54,12 +55,15 @@ final class NeonLaunchView extends View {
         super.onDraw(canvas);
         canvas.drawColor(Color.BLACK);
         if (logo == null) return;
-        if (startedAt == 0) {
-            startedAt = SystemClock.uptimeMillis();
+        long frameAt = SystemClock.uptimeMillis();
+        if (lastFrameAt == 0) {
             if (BuildConfig.DEBUG) Log.i(TAG, reduceMotion ? "static reduced motion" : "ignition started");
+        } else {
+            // Startup can block rendering. Keep the next frame from skipping letters.
+            elapsed = NeonIgnition.advance(elapsed, frameAt - lastFrameAt);
         }
+        lastFrameAt = frameAt;
         canvas.drawBitmap(logo, null, logoBounds, imagePaint);
-        long elapsed = SystemClock.uptimeMillis() - startedAt;
         if (reduceMotion || elapsed >= NeonIgnition.DURATION_MS) return;
         for (int letter = 0; letter < 5; letter++) {
             int alpha = Math.round(255 * (1 - NeonIgnition.intensity(letter, elapsed)));

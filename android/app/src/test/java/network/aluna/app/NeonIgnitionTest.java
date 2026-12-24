@@ -15,4 +15,13 @@ public class NeonIgnitionTest {
             if (letter < 4) assertEquals(0f, NeonIgnition.intensity(letter + 1, start + 100), 0);
         }
     }
+
+    @Test
+    public void aStartupStallDoesNotSkipTheRemainingLetters() {
+        assertEquals(16, NeonIgnition.advance(0, 16));
+        long afterStall = NeonIgnition.advance(0, 900);
+        assertTrue(NeonIgnition.intensity(0, afterStall) > 0);
+        assertEquals(0f, NeonIgnition.intensity(1, afterStall), 0);
+        assertEquals(NeonIgnition.DURATION_MS, NeonIgnition.advance(NeonIgnition.DURATION_MS - 1, 16));
+    }
 }
