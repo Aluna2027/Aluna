@@ -18,6 +18,7 @@ import static androidx.test.espresso.Espresso.onView;
 
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static androidx.test.espresso.matcher.ViewMatchers.withHint;
@@ -65,21 +66,21 @@ public class PreviewTest {
             AssertionError pending = new AssertionError("Expected the native Preview access prompt");
             for (int attempt = 0; attempt < 30; attempt++) {
                 try {
-                    onView(withText("Protected Aluna Preview")).check(matches(isDisplayed()));
+                    onView(withText("Protected Aluna Preview")).inRoot(isDialog()).check(matches(isDisplayed()));
                     pending = null;
                     break;
-                } catch (androidx.test.espresso.NoMatchingViewException | AssertionError error) {
+                } catch (androidx.test.espresso.NoMatchingRootException | androidx.test.espresso.NoMatchingViewException | AssertionError error) {
                     pending = new AssertionError("Expected the native Preview access prompt", error);
                     Thread.sleep(1000);
                 }
             }
             if (pending != null) throw pending;
             Log.i(TAG, "WebView native access prompt shown for " + PREVIEW + "/login");
-            onView(withHint("Vercel share link")).perform(click()).check(matches(hasFocus()));
+            onView(withHint("Vercel share link")).inRoot(isDialog()).perform(click()).check(matches(hasFocus()));
             if (waitForKeyboard(true)) {
                 shell("input keyevent KEYCODE_BACK");
                 assertTrue("Android Back should hide the soft keyboard", waitForKeyboard(false));
-                onView(withHint("Vercel share link")).check(matches(isDisplayed()));
+                onView(withHint("Vercel share link")).inRoot(isDialog()).check(matches(isDisplayed()));
                 Log.i(TAG, "Native Preview input stays visible with the keyboard and after Android Back dismisses it");
             } else {
                 // Floating dialogs may report no IME insets, and some ATD images
