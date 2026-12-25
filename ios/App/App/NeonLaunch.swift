@@ -75,95 +75,94 @@ private final class NeonLaunchView: UIView {
     private static let duration = 0.750
     private static let finalHold = 0.300
     // Feather the illumination in the spaces between the approved letters.
-    private static let stops: [CGFloat] = [
+    private static let stops: [NSNumber] = ([
         0, 240 / 1024, 248 / 1024, 402 / 1024, 407 / 1024,
         583 / 1024, 593 / 1024, 786 / 1024, 796 / 1024, 1
-    ]
-    private let logo = UIImage(named: "NeonLaunch")
+    ] as [Double]).map { NSNumber(value: $0) }
+    private let logoView = UIImageView(image: UIImage(named: "NeonLaunch"))
+    private let shade = CAGradientLayer()
     private let reduceMotion = UIAccessibility.isReduceMotionEnabled
-    private var firstFrameAt: CFTimeInterval?
-    private var displayLink: CADisplayLink?
-    private var fullLogoDrawn = false
+    private var started = false
     var onPresentationComplete: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .black
         accessibilityElementsHidden = true
+        addSubview(logoView)
+        shade.startPoint = CGPoint(x: 0, y: 0.5)
+        shade.endPoint = CGPoint(x: 1, y: 0.5)
+        shade.locations = Self.stops
+        shade.colors = Self.shades(at: reduceMotion ? Self.duration : 0)
+        logoView.layer.addSublayer(shade)
     }
 
     required init?(coder: NSCoder) { return nil }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let size = logoView.image?.size else { return }
+        let width = min(min(bounds.width, bounds.height) * 0.74, 420)
+        let height = width * size.height / size.width
+        logoView.frame = CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2,
+                                width: width, height: height)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shade.frame = logoView.bounds
+        CATransaction.commit()
+    }
+
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        guard window != nil else {
-            displayLink?.invalidate()
-            displayLink = nil
+        guard window != nil, !started else { return }
+        started = true
+        DispatchQueue.main.async { [weak self] in self?.startPresentation() }
+    }
+
+    private func startPresentation() {
+        guard window != nil else { return }
+        guard logoView.image != nil else {
+            onPresentationComplete?()
             return
         }
-        guard firstFrameAt == nil else { return }
-        if !reduceMotion {
-            displayLink = CADisplayLink(target: self, selector: #selector(renderFrame))
-            displayLink?.add(to: .main, forMode: .common)
+        #if DEBUG
+        NSLog("%@", reduceMotion ? "AlunaStartup static reduced motion" : "AlunaStartup ignition started")
+        #endif
+        if reduceMotion {
+            holdFullLogo()
+            return
         }
-        setNeedsDisplay()
+
+        // Let the compositor interpolate the gradient while WebKit initializes on the main thread.
+        let ignition = CAKeyframeAnimation(keyPath: "colors")
+        ignition.duration = Self.duration
+        ignition.values = (0...45).map { Self.shades(at: Self.duration * Double($0) / 45) }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        CATransaction.setCompletionBlock { [weak self] in self?.holdFullLogo() }
+        shade.colors = Self.shades(at: Self.duration)
+        shade.add(ignition, forKey: "ignition")
+        CATransaction.commit()
     }
 
-    @objc private func renderFrame() {
-        setNeedsDisplay()
-    }
-
-    private func finishDrawingLogo(hold: CFTimeInterval) {
-        guard !fullLogoDrawn else { return }
-        fullLogoDrawn = true
-        displayLink?.invalidate()
-        displayLink = nil
-        DispatchQueue.main.asyncAfter(deadline: .now() + hold) { [weak self] in
+    private func holdFullLogo() {
+        guard window != nil else { return }
+        #if DEBUG
+        NSLog("AlunaStartup logo fully lit")
+        #endif
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.finalHold) { [weak self] in
             guard let self, self.window != nil else { return }
             self.onPresentationComplete?()
             self.onPresentationComplete = nil
         }
     }
 
-    override func draw(_ rect: CGRect) {
-        guard let logo else {
-            finishDrawingLogo(hold: 0)
-            return
-        }
-        let frameAt = CACurrentMediaTime()
-        if firstFrameAt == nil {
-            firstFrameAt = frameAt
-            #if DEBUG
-            NSLog("%@", reduceMotion ? "AlunaStartup static reduced motion" : "AlunaStartup ignition started")
-            #endif
-        }
-        let elapsed = frameAt - (firstFrameAt ?? frameAt)
-        let width = min(min(bounds.width, bounds.height) * 0.74, 420)
-        let height = width * logo.size.height / logo.size.width
-        let imageRect = CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2,
-                               width: width, height: height)
-        logo.draw(in: imageRect)
-        if reduceMotion || elapsed >= Self.duration {
-            #if DEBUG
-            if !fullLogoDrawn { NSLog("AlunaStartup logo fully lit") }
-            #endif
-            finishDrawingLogo(hold: Self.finalHold)
-            return
-        }
-        guard let context = UIGraphicsGetCurrentContext() else { return }
-
-        let colors = (0..<5).flatMap { letter in
+    private static func shades(at elapsed: CFTimeInterval) -> [CGColor] {
+        (0..<5).flatMap { letter in
             let progress = min(1, max(0, (elapsed - Double(letter) * Self.delay) / Self.fade))
             let intensity = progress * progress * (3 - 2 * progress)
             let shade = UIColor(white: 0, alpha: CGFloat(1 - intensity)).cgColor
             return [shade, shade]
         }
-        guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                                        colors: colors as CFArray, locations: Self.stops) else { return }
-        context.saveGState()
-        context.clip(to: imageRect)
-        context.drawLinearGradient(gradient, start: CGPoint(x: imageRect.minX, y: 0),
-                                   end: CGPoint(x: imageRect.maxX, y: 0), options: [])
-        context.restoreGState()
     }
 }

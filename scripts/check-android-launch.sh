@@ -57,7 +57,7 @@ record_cold_start neon-ignition-slow
 adb emu network delay none
 adb shell pidof "$app" | tr -d '\r' >"$evidence/cold-pid.txt"
 
-adb shell input keyevent KEYCODE_HOME
+adb shell am start -W -a android.settings.SETTINGS >"$evidence/background-app.txt"
 adb shell am start -W -n "$activity" >"$evidence/warm-start.txt"
 adb shell pidof "$app" | tr -d '\r' >"$evidence/warm-pid.txt"
 cmp "$evidence/cold-pid.txt" "$evidence/warm-pid.txt"
