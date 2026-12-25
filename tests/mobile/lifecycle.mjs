@@ -30,7 +30,7 @@ function harness(overrides = {}) {
     resume: () => { resumes++; },
     back: canGoBack => backs.push(canGoBack),
   }, cancel.signal);
-  return { listeners, removed, navigations, backs, cancel, resumes: () => resumes };
+  return { listeners, removed, navigations, backs, cancel, launchConsumed: () => handled, resumes: () => resumes };
 }
 
 test('cold resource link reaches navigation once and foreground and back keep their state', async () => {
@@ -38,12 +38,9 @@ test('cold resource link reaches navigation once and foreground and back keep th
   await idle();
   assert.deepEqual(run.navigations, ['/posts/cold']);
   run.listeners.get('appUrlOpen')({ url: origin + '/posts/cold' });
-  run.listeners.get('appStateChange')({ isActive: false });
-  run.listeners.get('appStateChange')({ isActive: true });
   run.listeners.get('backButton')({ canGoBack: false });
   run.listeners.get('backButton')({ canGoBack: true });
   assert.deepEqual(run.navigations, ['/posts/cold']);
-  assert.equal(run.resumes(), 1);
   assert.deepEqual(run.backs, [false, true]);
   run.cancel.abort();
   assert.equal(run.listeners.size, 0);
@@ -53,8 +50,15 @@ test('a warm callback takes precedence while the initial launch lookup is pendin
   let finishLaunch;
   const run = harness({ getLaunchUrl: () => new Promise(resolve => { finishLaunch = resolve; }) });
   await idle();
+  run.listeners.get('appStateChange')({ isActive: false });
+  run.listeners.get('appStateChange')({ isActive: true });
+  assert.equal(run.resumes(), 1);
   run.listeners.get('appUrlOpen')({ url: 'https://elsewhere.example/auth/callback?code=fixture' });
+  assert.equal(run.launchConsumed(), false);
   run.listeners.get('appUrlOpen')({ url: origin + '/auth/callback?code=fixture&next=%2Fposts%2Fexample' });
+  assert.equal(run.launchConsumed(), true, 'warm navigation may unload the page before the cold lookup completes');
+  run.listeners.get('appStateChange')({ isActive: true });
+  assert.equal(run.resumes(), 1, 'do not refresh a page the app is leaving');
   finishLaunch({ url: origin + '/posts/stale' });
   await idle();
   assert.deepEqual(run.navigations, ['/auth/callback?code=fixture&next=%2Fposts%2Fexample']);

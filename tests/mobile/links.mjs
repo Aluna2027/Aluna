@@ -44,5 +44,7 @@ test('resource links survive the existing sign-in handoff', () => {
     assert.equal(safeAuthDestination(path), path);
   }
   assert.equal(safeAuthDestination('/fundraising/example-campaign'), '/fundraising/example-campaign');
+  assert.equal(safeAuthDestination('/donations'), '/donations');
+  assert.equal(safeAuthDestination('/donations/private'), '/feed');
   assert.equal(safeAuthDestination('/posts/' + id + '/edit'), '/feed');
 });

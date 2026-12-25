@@ -8,7 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 export function MobilePostRecovery({ userId }: { userId: string }) {
   const pending = useSyncExternalStore(subscribeToMobilePosts, () => mobilePostToReview(userId), () => null);
   const [published, setPublished] = useState<string | null>(null);
-  const [result, setResult] = useState<{ id: string; message: string } | null>(null);
+  const [result, setResult] = useState<{ id: string; message: string; canClear?: boolean } | null>(null);
   const [checking, setChecking] = useState(false);
 
   async function check(id: string) {
@@ -32,7 +32,7 @@ export function MobilePostRecovery({ userId }: { userId: string }) {
         setPublished(id);
         clearMobilePost(userId, id);
       } else {
-        setResult({ id, message: 'Publication could not be confirmed. Check your feed before starting another post.' });
+        setResult({ id, canClear: true, message: 'Publication could not be confirmed. Check your feed before starting another post.' });
       }
     } catch {
       setResult({ id, message: 'The connection did not confirm the post status. Try checking again.' });
@@ -47,7 +47,7 @@ export function MobilePostRecovery({ userId }: { userId: string }) {
       <button type="button" className="text-gold" disabled={checking} onClick={() => void check(pending)}>
         {checking ? 'Checking publication…' : 'Check publication'}
       </button>
-      {result?.id === pending && !checking && <button type="button" className="text-muted" onClick={() => {
+      {result?.id === pending && result.canClear && !checking && <button type="button" className="text-muted" onClick={() => {
         if (window.confirm('Clear this check? If you submit again, the original post may already be published.')) {
           clearMobilePost(userId, pending);
         }

@@ -20,6 +20,7 @@ export function connectMobileApp(app: MobileApp, callbacks: {
     const path = mobilePath(url, callbacks.origin);
     if (!path) return;
     navigating = true;
+    callbacks.markLaunchHandled();
     callbacks.navigate(path);
   };
 
@@ -42,7 +43,7 @@ export function connectMobileApp(app: MobileApp, callbacks: {
     if (launch) open(launch);
   }).catch(() => {});
   void retain(app.addListener('appStateChange', ({ isActive }) => {
-    if (!signal.aborted && isActive) callbacks.resume();
+    if (!signal.aborted && !navigating && isActive) callbacks.resume();
   }));
   void retain(app.addListener('backButton', ({ canGoBack }) => {
     if (!signal.aborted) callbacks.back(canGoBack);
