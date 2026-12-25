@@ -27,16 +27,26 @@ final class NeonLaunchView extends View {
     private final RectF logoBounds = new RectF();
     private final int[] shades = new int[10];
     private final boolean reduceMotion;
+    private final Runnable onPresentationComplete;
     private long lastFrameAt;
     private long elapsed;
+    private boolean fullyLit;
 
-    NeonLaunchView(Context context) {
+    NeonLaunchView(Context context, Runnable onPresentationComplete) {
         super(context);
+        this.onPresentationComplete = onPresentationComplete;
         logo = BitmapFactory.decodeResource(getResources(), R.drawable.aluna_neon_launch);
         reduceMotion = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
             ? !ValueAnimator.areAnimatorsEnabled()
             : Settings.Global.getFloat(context.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1) == 0;
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        setClickable(true);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(onPresentationComplete);
+        super.onDetachedFromWindow();
     }
 
     @Override
@@ -54,7 +64,13 @@ final class NeonLaunchView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         canvas.drawColor(Color.BLACK);
-        if (logo == null) return;
+        if (logo == null) {
+            if (!fullyLit) {
+                fullyLit = true;
+                post(onPresentationComplete);
+            }
+            return;
+        }
         long frameAt = SystemClock.uptimeMillis();
         if (lastFrameAt == 0) {
             if (BuildConfig.DEBUG) Log.i(TAG, reduceMotion ? "static reduced motion" : "ignition started");
@@ -64,7 +80,14 @@ final class NeonLaunchView extends View {
         }
         lastFrameAt = frameAt;
         canvas.drawBitmap(logo, null, logoBounds, imagePaint);
-        if (reduceMotion || elapsed >= NeonIgnition.DURATION_MS) return;
+        if (reduceMotion || elapsed >= NeonIgnition.DURATION_MS) {
+            if (!fullyLit) {
+                fullyLit = true;
+                if (BuildConfig.DEBUG) Log.i(TAG, "logo fully lit");
+                postDelayed(onPresentationComplete, NeonIgnition.FINAL_HOLD_MS);
+            }
+            return;
+        }
         for (int letter = 0; letter < 5; letter++) {
             int alpha = Math.round(255 * (1 - NeonIgnition.intensity(letter, elapsed)));
             shades[2 * letter] = shades[2 * letter + 1] = Color.argb(alpha, 0, 0, 0);

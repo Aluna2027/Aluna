@@ -26,6 +26,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         (window?.rootViewController as? AlunaBridgeViewController)?.finishNeonLaunch()
     }
 
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        #if DEBUG
+        (window?.rootViewController as? PreviewBridgeViewController)?.presentPreviewPrompt()
+        #endif
+    }
+
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
     }
@@ -50,6 +56,7 @@ private final class PreviewBridgeViewController: AlunaBridgeViewController {
         protection.onAuthentication = { [weak self] in
             DispatchQueue.main.async {
                 self?.needsPreviewLink = true
+                self?.previewAccessRequired()
                 self?.presentPreviewPrompt()
             }
         }
@@ -61,11 +68,15 @@ private final class PreviewBridgeViewController: AlunaBridgeViewController {
         presentPreviewPrompt()
     }
 
-    private func presentPreviewPrompt(invalidLink: Bool = false) {
-        guard needsPreviewLink, viewIfLoaded?.window != nil, presentedViewController == nil,
+    override func neonLaunchDidFinish() {
+        presentPreviewPrompt()
+    }
+
+    fileprivate func presentPreviewPrompt(invalidLink: Bool = false) {
+        guard needsPreviewLink, !isShowingNeonLaunch, viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
+              presentedViewController == nil,
               let host = bridge?.config.serverURL.host else { return }
         needsPreviewLink = false
-        finishNeonLaunch()
         let message = invalidLink
             ? "Choose a share link for " + host + "."
             : "Paste a temporary Vercel share link for this exact Preview host. The link stays in this WebView."

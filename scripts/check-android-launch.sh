@@ -4,7 +4,6 @@ set -euo pipefail
 evidence="$RUNNER_TEMP/aluna-android-evidence"
 app=network.aluna.app
 activity="$app/.MainActivity"
-remote_video=/sdcard/aluna-neon-ignition.mp4
 original_scale=$(adb shell settings get global animator_duration_scale | tr -d '\r')
 
 restore_settings() {
@@ -17,20 +16,45 @@ restore_settings() {
 }
 trap restore_settings EXIT
 
-# Make the loading state observable on the recording. Only the test device's
-# network is slowed. The app starts its WebView normally.
-adb emu network delay 350
 adb shell settings put global animator_duration_scale 1
-adb shell am force-stop "$app"
-adb logcat -c
-adb shell screenrecord --size 540x960 --bit-rate 2000000 --time-limit 5 "$remote_video" &
-recording=$!
-sleep 1
-adb shell am start -W -n "$activity" >"$evidence/cold-start.txt"
-sleep 0.45
-adb exec-out screencap -p >"$evidence/startup.png"
-wait "$recording"
-adb pull "$remote_video" "$evidence/neon-ignition.mp4"
+
+record_cold_start() {
+  local name="$1" remote_video="/sdcard/aluna-$1.mp4" recording
+  adb shell am force-stop "$app"
+  adb logcat -c
+  adb shell screenrecord --bit-rate 4000000 --time-limit 8 "$remote_video" &
+  recording=$!
+  sleep 1
+  adb shell am start -W -n "$activity" >"$evidence/$name-start.txt"
+  wait "$recording"
+  adb pull "$remote_video" "$evidence/$name.mp4"
+  adb logcat -d -v epoch -s AlunaStartup:I >"$evidence/$name.log"
+  python3 - "$evidence/$name.log" <<'PY'
+import sys
+from pathlib import Path
+
+lines = Path(sys.argv[1]).read_text().splitlines()
+
+def timestamp(event):
+    return float(next(line.split()[0] for line in lines if event in line))
+
+started = timestamp("ignition started")
+lit = timestamp("logo fully lit")
+removed = timestamp("cover removed")
+assert lit - started >= 0.749, lines
+assert removed - lit >= 0.299, lines
+if any("preview prompt shown" in line for line in lines):
+    assert timestamp("preview prompt shown") >= removed, lines
+print(f"Illumination: {lit - started:.3f}s. Full logo before reveal: {removed - lit:.3f}s.")
+PY
+}
+
+# Capture normal networking and a delayed response separately.
+adb emu network delay none
+record_cold_start neon-ignition
+adb emu network delay 1500
+record_cold_start neon-ignition-slow
+adb emu network delay none
 adb shell pidof "$app" | tr -d '\r' >"$evidence/cold-pid.txt"
 
 adb shell input keyevent KEYCODE_HOME

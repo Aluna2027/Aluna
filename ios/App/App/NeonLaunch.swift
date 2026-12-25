@@ -6,6 +6,22 @@ class AlunaBridgeViewController: CAPBridgeViewController {
     private static var coldStart = true
     private var launchCover: NeonLaunchView?
     private var readiness: NSKeyValueObservation?
+    private var presentationComplete = false
+    private var webViewReady = false
+    private var startupTimedOut = false
+
+    var isShowingNeonLaunch: Bool { launchCover != nil }
+
+    func previewAccessRequired() {
+        webViewReady = true
+        advanceStartup()
+    }
+
+    private func advanceStartup() {
+        if presentationComplete && (webViewReady || startupTimedOut) {
+            finishNeonLaunch()
+        }
+    }
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
@@ -16,32 +32,48 @@ class AlunaBridgeViewController: CAPBridgeViewController {
         Self.coldStart = false
 
         let cover = NeonLaunchView(frame: view.bounds)
+        cover.onPresentationComplete = { [weak self] in
+            self?.presentationComplete = true
+            self?.advanceStartup()
+        }
         cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         launchCover = cover
         view.addSubview(cover)
 
-        readiness = webView.observe(\.estimatedProgress, options: [.new]) { [weak self] _, update in
+        readiness = webView.observe(\.estimatedProgress, options: [.initial, .new]) { [weak self] _, update in
             guard (update.newValue ?? 0) >= 1 else { return }
-            DispatchQueue.main.async { self?.finishNeonLaunch() }
+            DispatchQueue.main.async {
+                self?.webViewReady = true
+                self?.advanceStartup()
+            }
         }
         // Keep the WebView running immediately and bound the cover even if networking stalls.
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { [weak self] in
-            self?.finishNeonLaunch()
+            self?.startupTimedOut = true
+            self?.advanceStartup()
         }
     }
 
     func finishNeonLaunch() {
+        guard let cover = launchCover else { return }
         readiness?.invalidate()
         readiness = nil
-        launchCover?.removeFromSuperview()
+        cover.removeFromSuperview()
         launchCover = nil
+        #if DEBUG
+        NSLog("AlunaStartup cover removed")
+        #endif
+        neonLaunchDidFinish()
     }
+
+    func neonLaunchDidFinish() {}
 }
 
 private final class NeonLaunchView: UIView {
-    private static let delay = 0.145
-    private static let fade = 0.200
-    private static let duration = 4 * delay + fade
+    private static let delay = 0.140
+    private static let fade = 0.190
+    private static let duration = 0.750
+    private static let finalHold = 0.300
     private static let maxFrameStep = 0.050
     // Feather the illumination in the spaces between the approved letters.
     private static let stops: [CGFloat] = [
@@ -53,11 +85,12 @@ private final class NeonLaunchView: UIView {
     private var lastFrameAt: CFTimeInterval?
     private var elapsed: CFTimeInterval = 0
     private var displayLink: CADisplayLink?
+    private var fullLogoDrawn = false
+    var onPresentationComplete: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .black
-        isUserInteractionEnabled = false
         accessibilityElementsHidden = true
     }
 
@@ -82,8 +115,23 @@ private final class NeonLaunchView: UIView {
         setNeedsDisplay()
     }
 
+    private func finishDrawingLogo(hold: CFTimeInterval) {
+        guard !fullLogoDrawn else { return }
+        fullLogoDrawn = true
+        displayLink?.invalidate()
+        displayLink = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + hold) { [weak self] in
+            guard let self, self.window != nil else { return }
+            self.onPresentationComplete?()
+            self.onPresentationComplete = nil
+        }
+    }
+
     override func draw(_ rect: CGRect) {
-        guard let logo else { return }
+        guard let logo else {
+            finishDrawingLogo(hold: 0)
+            return
+        }
         let frameAt = CACurrentMediaTime()
         if let previous = lastFrameAt {
             // Startup can block rendering. Keep the next frame from skipping letters.
@@ -99,12 +147,14 @@ private final class NeonLaunchView: UIView {
         let imageRect = CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2,
                                width: width, height: height)
         logo.draw(in: imageRect)
-        guard !reduceMotion, let context = UIGraphicsGetCurrentContext() else { return }
-        if elapsed >= Self.duration {
-            displayLink?.invalidate()
-            displayLink = nil
+        if reduceMotion || elapsed >= Self.duration {
+            #if DEBUG
+            if !fullLogoDrawn { NSLog("AlunaStartup logo fully lit") }
+            #endif
+            finishDrawingLogo(hold: Self.finalHold)
             return
         }
+        guard let context = UIGraphicsGetCurrentContext() else { return }
 
         let colors = (0..<5).flatMap { letter in
             let progress = min(1, max(0, (elapsed - Double(letter) * Self.delay) / Self.fade))

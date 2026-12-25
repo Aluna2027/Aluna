@@ -3,6 +3,7 @@ package network.aluna.app;
 import android.app.AlertDialog;
 import android.net.Uri;
 import android.text.InputType;
+import android.util.Log;
 import android.widget.EditText;
 import android.view.ViewGroup;
 import android.graphics.Color;
@@ -19,18 +20,38 @@ public class MainActivity extends BridgeActivity {
     private static boolean coldStart = true;
     private AlertDialog previewDialog;
     private NeonLaunchView launchView;
-    private final Runnable finishStartup = this::finishStartup;
+    private WebView pendingPreview;
+    private boolean foreground;
+    private boolean presentationComplete;
+    private boolean pageCommitted;
+    private boolean startupTimedOut;
+    private final Runnable startupTimeout = () -> {
+        startupTimedOut = true;
+        advanceStartup();
+    };
+
+    private void advanceStartup() {
+        if (launchView != null && presentationComplete &&
+            (pageCommitted || pendingPreview != null || startupTimedOut)) {
+            finishStartup();
+        }
+        if (launchView == null && foreground && pendingPreview != null) {
+            WebView view = pendingPreview;
+            pendingPreview = null;
+            requestPreviewAccess(view);
+        }
+    }
 
     private void finishStartup() {
         if (launchView == null) return;
-        launchView.removeCallbacks(finishStartup);
+        launchView.removeCallbacks(startupTimeout);
         if (launchView.getParent() instanceof ViewGroup parent) parent.removeView(launchView);
         launchView = null;
+        if (BuildConfig.DEBUG) Log.i("AlunaStartup", "cover removed");
     }
 
     private void requestPreviewAccess(WebView view) {
-        if (isFinishing() || (previewDialog != null && previewDialog.isShowing())) return;
-        finishStartup();
+        if (isFinishing() || isDestroyed() || (previewDialog != null && previewDialog.isShowing())) return;
         EditText link = new EditText(this);
         link.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         link.setSaveEnabled(false);
@@ -43,6 +64,7 @@ public class MainActivity extends BridgeActivity {
             .setPositiveButton("Open Preview", null)
             .create();
         previewDialog.show();
+        if (BuildConfig.DEBUG) Log.i("AlunaStartup", "preview prompt shown");
         previewDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
             URI accepted = PreviewAccess.shareLink(link.getText().toString(), URI.create(bridge.getServerUrl()));
             if (accepted == null) {
@@ -62,16 +84,20 @@ public class MainActivity extends BridgeActivity {
             bridgeBuilder.addWebViewListener(new WebViewListener() {
                 @Override
                 public void onPageCommitVisible(WebView view, String url) {
-                    finishStartup();
+                    pageCommitted = true;
+                    advanceStartup();
                 }
             });
         }
         super.load();
         if (showLaunchView) {
-            launchView = new NeonLaunchView(this);
+            launchView = new NeonLaunchView(this, () -> {
+                presentationComplete = true;
+                advanceStartup();
+            });
             addContentView(launchView, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            launchView.postDelayed(finishStartup, NeonIgnition.MAX_OVERLAY_MS);
+            launchView.postDelayed(startupTimeout, NeonIgnition.MAX_OVERLAY_MS);
         }
         bridge.getWebView().setBackgroundColor(Color.BLACK);
         CookieManager.getInstance().setAcceptThirdPartyCookies(bridge.getWebView(), false);
@@ -93,7 +119,10 @@ public class MainActivity extends BridgeActivity {
                     && "vercel.com".equals(url.getHost()) && "/sso-api".equals(url.getEncodedPath())) {
                     // Vercel's normal sign-in runs on a different origin with a separate cookie jar.
                     // Keep the bridge on its Preview origin and let the owner authorize this WebView.
-                    view.post(() -> requestPreviewAccess(view));
+                    view.post(() -> {
+                        pendingPreview = view;
+                        advanceStartup();
+                    });
                     return true;
                 }
                 // Only user gestures can hand off to another application.
@@ -102,6 +131,12 @@ public class MainActivity extends BridgeActivity {
                 return super.shouldOverrideUrlLoading(view, request);
             }
         });
+    }
+
+    @Override
+    public void onPause() {
+        foreground = false;
+        super.onPause();
     }
 
     @Override
@@ -114,11 +149,22 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
+        foreground = true;
+        advanceStartup();
         if (bridge == null) return;
         WebView view = bridge.getWebView();
         if (bridge.getErrorUrl() != null && bridge.getErrorUrl().equals(view.getUrl())) {
             // Recover at the configured entry point. Never replay a failed request.
             view.loadUrl(bridge.getServerUrl());
         }
+    }
+
+    @Override
+    public void onDestroy() {
+        foreground = false;
+        pendingPreview = null;
+        finishStartup();
+        if (previewDialog != null) previewDialog.dismiss();
+        super.onDestroy();
     }
 }
