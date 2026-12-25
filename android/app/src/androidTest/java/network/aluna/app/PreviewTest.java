@@ -17,6 +17,7 @@ import org.junit.runner.RunWith;
 import static androidx.test.espresso.Espresso.onView;
 
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.pressBack;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
@@ -78,7 +79,7 @@ public class PreviewTest {
             Log.i(TAG, "WebView native access prompt shown for " + PREVIEW + "/login");
             onView(withHint("Vercel share link")).inRoot(isDialog()).perform(click()).check(matches(hasFocus()));
             if (waitForKeyboard(true)) {
-                shell("input keyevent KEYCODE_BACK");
+                onView(withHint("Vercel share link")).inRoot(isDialog()).perform(pressBack());
                 assertTrue("Android Back should hide the soft keyboard", waitForKeyboard(false));
                 onView(withHint("Vercel share link")).inRoot(isDialog()).check(matches(isDisplayed()));
                 Log.i(TAG, "Native Preview input stays visible with the keyboard and after Android Back dismisses it");
@@ -91,11 +92,15 @@ public class PreviewTest {
     }
 
     private static boolean waitForKeyboard(boolean expected) throws Exception {
-        for (int attempt = 0; attempt < 12; attempt++) {
+        int consecutive = 0;
+        for (int attempt = 0; attempt < 24; attempt++) {
             String state = shell("dumpsys input_method");
-            boolean reported = state.contains("mInputShown=") || state.contains("mIsInputViewShown=");
-            boolean visible = state.contains("mInputShown=true") || state.contains("mIsInputViewShown=true");
-            if (reported && visible == expected) return true;
+            // Use the system's IME state when available. The input view can remain
+            // marked as shown in the IME process after its window has been hidden.
+            String field = state.contains("mInputShown=") ? "mInputShown=" : "mIsInputViewShown=";
+            boolean matches = state.contains(field + expected);
+            consecutive = matches ? consecutive + 1 : 0;
+            if (consecutive == 2) return true;
             Thread.sleep(250);
         }
         return false;
