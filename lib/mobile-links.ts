@@ -12,7 +12,7 @@ export function mobilePath(raw: string, origin: string) {
     for (const [key, value] of params) {
       if (params.getAll(key).length !== 1) return null;
       if (key === 'next') {
-        if (!/^\/(feed|following|settings\?intent=delete|onboarding)$/.test(value) && !resource.test(value)) return null;
+        if (!/^\/(feed|following|settings\?intent=delete|onboarding|donations)$/.test(value) && !resource.test(value)) return null;
       } else if (!['code','token_hash','type','flow'].includes(key) || !/^[\w.-]{1,1024}$/.test(value)) return null;
     }
     if (params.has('code') === params.has('token_hash')) return null;

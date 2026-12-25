@@ -17,9 +17,12 @@ function canonicalProductionRedirect(request:NextRequest){
 }
 
 export function middleware(request: NextRequest) {
+ const path=request.nextUrl.pathname;
+ // OS verifiers must receive the association document on the exact requested host.
+ if(path==='/.well-known/assetlinks.json'||path==='/.well-known/apple-app-site-association')return NextResponse.next();
  const canonical=canonicalProductionRedirect(request);
  if(canonical)return canonical;
- if(['/.well-known/assetlinks.json','/.well-known/apple-app-site-association','/api/stripe/webhook','/api/cron/retention'].includes(request.nextUrl.pathname))return NextResponse.next();
+ if(path==='/api/stripe/webhook'||path==='/api/cron/retention')return NextResponse.next();
  return refreshSession(request);
 }
 export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'] };

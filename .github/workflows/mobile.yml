@@ -53,7 +53,8 @@ jobs:
           retention-days: 7
       - run: npm run typecheck && npm run build
   ios:
-    if: (github.event_name == 'pull_request' && github.head_ref == 'mobile/phase4' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && inputs.ios)
+    # Run explicitly when macOS capacity is available and native inputs need verification.
+    if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: macos-latest
     timeout-minutes: 25
     steps:

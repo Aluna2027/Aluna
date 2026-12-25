@@ -4,10 +4,10 @@ import {mobilePath} from '../../lib/mobile-links.ts';
 import {GET as android} from '../../app/.well-known/assetlinks.json/route.ts';
 import {GET as apple} from '../../app/.well-known/apple-app-site-association/route.ts';
 const origin = 'https://example.test';
-for (const path of ['/people/a','/organizations/b','/communities/mesh','/posts/a','/missions/abc','/fundraising/campaigns/abc','/f/help','/c/abc','/auth/callback?code=abc&next=%2Ffeed','/auth/confirm?token_hash=abc&type=email']) {
+for (const path of ['/people/a','/organizations/b','/communities/mesh','/posts/a','/missions/abc','/fundraising/campaigns/abc','/f/help','/c/abc','/auth/callback?code=abc&next=%2Ffeed','/auth/callback?code=abc&next=%2Fdonations','/auth/confirm?token_hash=abc&type=email']) {
   test(path,()=>assert.equal(mobilePath(origin+path,origin),path));
 }
-for (const path of ['.evil/posts/x','@evil/posts/x','/api/stripe','/posts/x/edit','/people/../posts/x','/posts/%2Fx','/posts/x#evil','/auth/callback?code=a&code=b','/auth/callback?code=a&next=//evil','/auth/confirm?redirect=https://evil']) {
+for (const path of ['.evil/posts/x','@evil/posts/x','/api/stripe','/posts/x/edit','/people/../posts/x','/posts/%2Fx','/posts/x#evil','/auth/callback?code=a&code=b','/auth/callback?code=a&next=//evil','/auth/callback?code=a&next=%2Fdonations%2Fprivate','/auth/confirm?redirect=https://evil']) {
   test('reject '+path,()=>assert.equal(mobilePath(origin+path,origin),null));
 }
 test('associations fail closed without credentials',()=>{
