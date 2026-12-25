@@ -1,6 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { verifyRecoveryProof } from './recovery-proof';
+import { mobileAuthPreviewOrigin } from '../mobile-association.ts';
 
 export const RECOVERY_COOKIE_NAME = 'aluna-password-recovery';
 function signingSecret() {
@@ -22,6 +23,8 @@ export async function clearRecoveryProofCookie() {
 }
 
 export function passwordRecoveryRedirectOrigin() {
+  const mobileOrigin = mobileAuthPreviewOrigin();
+  if (mobileOrigin) return mobileOrigin;
   if (process.env.VERCEL_ENV === 'preview') {
     const host = process.env.VERCEL_URL;
     if (!host || !/^[a-z0-9.-]+\.vercel\.app$/i.test(host)) {
