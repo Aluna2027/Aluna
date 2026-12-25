@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
+import { saveContributionEvidence } from '../../lib/contribution-evidence.ts';
 
 const [storageContainer] = JSON.parse(execFileSync('docker', [
   '--host', 'unix:///var/run/docker.sock', 'inspect', 'supabase_storage_aluna-cloud',
@@ -21,6 +22,8 @@ const fixtureIds = [];
 const objectPaths = [];
 const run = crypto.randomUUID();
 const postId = crypto.randomUUID();
+const contributionId = crypto.randomUUID();
+let contributionOwner;
 const cleanupErrors = [];
 function checked(result, operation) {
   assert.ok(!result.error, operation + (result.error?.code ? ' (' + result.error.code + ')' : ''));
@@ -68,6 +71,22 @@ try {
   assert.ok((await reader.client.storage.from('contribution-evidence').upload(foreignPath, pdf)).error);
   console.log('PASS evidence bytes round trip, anon and non-owner reads denied, foreign path upload denied');
 
+  contributionOwner = author.id;
+  checked(await admin.from('contributions').insert({
+    id: contributionId, actor_id: actor.id, contribution_type: 'data',
+    title: 'Synthetic mobile proof test', description: 'Synthetic fixture for duplicate evidence recovery.',
+  }), 'create local contribution fixture');
+  const document = new File([pdf], 'recovery.pdf', { type: 'application/pdf' });
+  assert.equal(await saveContributionEvidence(restored, author.id, contributionId, document), 'saved');
+  const sameFile = new File([pdf], document.name, { type: 'application/pdf' });
+  assert.equal(await saveContributionEvidence(restored, author.id, contributionId, sameFile), 'saved');
+  const attached = checked(await restored.from('pr43_contribution_files').select('storage_path').eq('contribution_id', contributionId), 'read registered evidence');
+  assert.equal(attached.length, 1);
+  const objects = checked(await restored.storage.from('contribution-evidence').list(author.id + '/' + contributionId), 'read staged evidence objects');
+  assert.equal(objects.length, 1);
+  assert.ok((await reader.client.storage.from('contribution-evidence').download(attached[0].storage_path)).error);
+  console.log('PASS reselected proof uses one real local Storage object and one metadata row, denied to an unrelated member');
+
   const row = { id: postId, actor_id: actor.id, body: 'Synthetic mobile fixture ' + run, visibility: 'followers' };
   checked(await restored.from('posts').insert(row), 'owner post creation');
   assert.equal((await restored.from('posts').insert(row)).error?.code, '23505');
@@ -85,6 +104,16 @@ try {
   assert.ok((await reader.client.storage.from('contribution-evidence').upload(blockedPath, pdf)).error);
   console.log('PASS logout cleared local session and revoked refresh, suspended account denied Storage write');
 } finally {
+  if (contributionOwner) {
+    const bucket = admin.storage.from('contribution-evidence');
+    const directory = contributionOwner + '/' + contributionId;
+    const { data: objects, error } = await bucket.list(directory);
+    if (error || objects?.length && (await bucket.remove(objects.map(item => directory + '/' + item.name))).error) {
+      cleanupErrors.push('contribution evidence');
+    }
+    if ((await admin.from('pr43_contribution_files').delete().eq('contribution_id', contributionId)).error) cleanupErrors.push('contribution evidence metadata');
+    if ((await admin.from('contributions').delete().eq('id', contributionId)).error) cleanupErrors.push('contribution');
+  }
   for (const [bucket, path] of objectPaths) {
     if ((await admin.storage.from(bucket).remove([path])).error) cleanupErrors.push(bucket);
   }

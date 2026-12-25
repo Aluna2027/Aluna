@@ -13,8 +13,8 @@ for (const path of ['.evil/posts/x','@evil/posts/x','/api/stripe','/posts/x/edit
 test('associations fail closed without credentials',()=>{
   delete process.env.ALUNA_APPLE_TEAM_ID;
   delete process.env.ALUNA_ANDROID_CERT_SHA256;
-  assert.equal(apple().status,404);
-  assert.equal(android().status,404);
+  assert.equal(apple(new Request(origin)).status,404);
+  assert.equal(android(new Request(origin)).status,404);
 });
 
 import {boundedFetch} from '../../lib/mobile-fetch.ts';

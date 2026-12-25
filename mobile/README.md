@@ -10,45 +10,27 @@ The App Router uses dynamic SSR, Server Components, actions, API routes, cookie 
 
 ## App Links and Universal Links
 
-The debug app targets the Phase 4 branch Preview by default. An immutable Preview override changes the Android host at Capacitor sync. For any pinned or signed iOS build, pass the same approved hostname as Xcode's `ALUNA_DOMAIN`. Both platforms use `network.aluna.app` as their application identifier. The Preview alias and the Production candidate `aluna-global-network-demo.vercel.app` are build configurations. Association setup requires an approved hostname.
+The debug app targets the Phase 4 branch Preview by default. An immutable Preview override changes the Android host at Capacitor sync. For signed candidates, set `ALUNA_MOBILE_ASSOCIATION_HOST` to the owner-approved hostname on the associated deployment and at Capacitor sync. This configures one HTTPS origin and the Android intent-filter host. Pass the same hostname as Xcode's `ALUNA_DOMAIN` for the signed iOS build. Both platforms use `network.aluna.app` as their application identifier. The ordinary debug build keeps the protected Preview alias.
 
 - Android needs the SHA-256 fingerprint of the certificate that signs the APK installed for that host. Use the Play App Signing certificate for a Play-distributed build. Set the uppercase, colon-separated value as `ALUNA_ANDROID_CERT_SHA256` for the corresponding deployment. Keep release and debug identities separate.
 - iOS needs the signed `application-identifier` prefix for `network.aluna.app`, normally the Team ID, and a provisioning profile with Associated Domains for `applinks:<approved-host>`. Set the verified prefix as `ALUNA_APPLE_TEAM_ID` for that deployment.
 - Both `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association` must return anonymous HTTPS 200 JSON on the approved host without a redirect. Preserve Vercel Deployment Protection on Preview. Its protected alias is used for app testing. OS verification requires an approved host that can serve the association documents publicly.
+- Without an explicit approved hostname and the corresponding signing metadata, each association document returns 404. Other aliases return 404 even when signing metadata is configured.
 - On a signed Android test build, confirm `adb shell pm get-app-links network.aluna.app` reports the approved host as verified. On iOS, inspect the signed entitlement and confirm Apple has fetched the intended association document. On each platform, open an allowed resource and the supported authentication callback from outside the app with the app closed and open. Use a synthetic account. An unverified host should open in the browser. Confirm the Supabase email allowlist uses the approved hostname before issuing synthetic callbacks.
 
 When iOS native inputs require a new simulator check and a hosted macOS runner is available, apply the `verify-ios` label to the Phase 4 PR. A later check requires a fresh label application. Once the workflow exists on the default branch, manual dispatch also supports `ios=true`. Reuse existing simulator evidence when the native source, Capacitor configuration, assets, dependencies and simulator script match.
 
-Preview uses djqeobultuhpknunqgyc and Production uses zujkasvuxrleisbsnrxv. Recheck before any fixture operation. Do not rely on URL separation alone. No migration needed. The read-only snapshot had 121 ledger entries, 113 SQL files and 67 exact version/name matches. Historical mappings include renamed timestamps. The ledger also has 20261218114000_pr54_retention_worker_endpoint_guard without a matching file. Resolve provenance separately before release. Never replay, repair or push the historical set.
+The Phase 4 Vercel Preview build checks that it uses the established Staging project djqeobultuhpknunqgyc. Production uses zujkasvuxrleisbsnrxv. Recheck before any fixture operation. Use role and storage tests to verify effective access. The read-only snapshot had 121 ledger entries, 113 SQL files and 67 exact version/name matches. Historical mappings include renamed timestamps. The ledger also has 20261218114000_pr54_retention_worker_endpoint_guard without a matching file. Resolve provenance separately before release. Never replay, repair or push the historical set.
+
+## Interrupted operations
+
+- The native shell restores the online indicator and refreshes the current page on reconnect or foreground. It never replays a mutation automatically.
+- After an interrupted evidence upload, reselect the same file for the same contribution. Storage and evidence metadata are reconciled through the authenticated account. The original object is immutable. If a contribution was saved but some files failed, use the retry for the original attachments.
+- The native donation form saves only the checkout attempt ID for the same browser, account and campaign or fundraiser. Reopen the campaign and enter the original details to recover an interrupted checkout. A signed-in donor can also use My donations for a linked checkout. Check the original payment state before clearing the attempt. Use Stripe test mode for acceptance.
 
 ## Acceptance tracker
 
-Initial review after sync. Implemented means code exists, including reused server functionality. Partial indicates an outstanding engineering or provisioning dependency. Update final evidence in the PR.
-
-|Item|Stream|Implementation|Test|Evidence and dependency|
-|---|---|---|---|---|
-|4.01|A|Implemented|BLOCKED|Cap sync, hosted launch pending|
-|4.02|A|Implemented|PASS|Shared hosted origin and existing authorization, no static export|
-|4.03|A|Implemented|BLOCKED|Next build, WebView auth and uploads pending|
-|4.04|A|Implemented|BLOCKED|SPM sync, needs Xcode|
-|4.05|A|Implemented|PASS|Debug APK build verified in Actions|
-|4.06|B|Implemented|NOT RUN|Logo-derived icon sets, inspect launcher masks|
-|4.07|B|Implemented|NOT RUN|Navy splash, inspect cold start|
-|4.08|B|Implemented|NOT RUN|Existing shell, keyboard, insets and back need devices|
-|4.09|C|Implemented|BLOCKED|Auth contracts, needs synthetic native accounts|
-|4.10|C|Partial|BLOCKED|Foreground refresh, persistence and revocation unverified|
-|4.11|C|Implemented|BLOCKED|URL tests, needs cold and warm opens|
-|4.12|C|Partial|BLOCKED|Entitlements and AASA, needs Apple identity|
-|4.13|C|Partial|BLOCKED|Intent filters and DAL, needs signing fingerprint|
-|4.14|D|Implemented|NOT RUN|System camera, needs hardware|
-|4.15|D|Implemented|NOT RUN|Photo picker, needs devices|
-|4.16|D|Implemented|BLOCKED|Post composer, needs isolated publication|
-|4.17|D|Implemented|BLOCKED|Proof form and RLS, needs isolated roles|
-|4.18|D|Implemented|BLOCKED|Manifest and usage strings, verify denial and revocation|
-|4.19|E|Partial|BLOCKED|Offline banner, request abort, test interrupted mutations|
-|4.20|E|Partial|BLOCKED|Busy state and ambiguous commit warning, test recovery|
-|4.21|F|Partial|BLOCKED|Public endpoints checked, reconcile history and verify effective access|
-|4.22|F|Implemented|PASS|Actions artifact, optional unsigned iOS workflow prepared|
+The current 22-item matrix and the consolidated owner acceptance tests are recorded on [Phase 4 PR #58](https://github.com/Aluna2027/Aluna/pull/58).
 
 ## Owner checks and recovery
 

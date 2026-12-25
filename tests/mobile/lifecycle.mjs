@@ -106,3 +106,36 @@ test('the pending attachment ID survives a storage reload and cannot overwrite a
   assert.equal(readPendingPost(restarted, owner), null);
   assert.equal(readPendingPost(restarted, other), second);
 });
+
+test('reconnect and foreground coalesce read refreshes and stop when offline or disposed', async t => {
+  const { connectMobileConnectivity } = await import('../../lib/mobile-connectivity.ts');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const events = new EventTarget();
+  const controller = new AbortController();
+  const offline = [];
+  let isOnline = false;
+  let refreshes = 0;
+  const resume = connectMobileConnectivity(events, () => isOnline, value => offline.push(value), () => refreshes++, controller.signal);
+  assert.deepEqual(offline, [true]);
+  isOnline = true;
+  events.dispatchEvent(new Event('online'));
+  resume();
+  t.mock.timers.tick(100);
+  assert.equal(refreshes, 1);
+  assert.equal(offline.at(-1), false);
+
+  resume();
+  isOnline = false;
+  events.dispatchEvent(new Event('offline'));
+  t.mock.timers.tick(100);
+  assert.equal(refreshes, 1);
+  assert.equal(offline.at(-1), true);
+
+  isOnline = true;
+  events.dispatchEvent(new Event('online'));
+  controller.abort();
+  t.mock.timers.tick(100);
+  events.dispatchEvent(new Event('online'));
+  resume();
+  assert.equal(refreshes, 1);
+});

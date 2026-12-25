@@ -10,6 +10,8 @@ const applePath = '/.well-known/apple-app-site-association';
 const androidPath = '/.well-known/assetlinks.json';
 const fixturePrefix = 'A1B2C3D4E5';
 const fixtureFingerprint = Array(32).fill('AB').join(':');
+const fixtureHost = 'aluna-association.example.test';
+const request = path => new Request('https://' + fixtureHost + path);
 const require = createRequire(import.meta.url);
 const nextServer = pathToFileURL(require.resolve('next/server.js')).href;
 const authProxy = 'data:text/javascript,export const refreshSession = () => Response.json({ authenticated: true });';
@@ -27,17 +29,24 @@ hooks.deregister();
 test('valid association settings emit JSON for the shared application ID and native routes', async t => {
   const beforeApple = process.env.ALUNA_APPLE_TEAM_ID;
   const beforeAndroid = process.env.ALUNA_ANDROID_CERT_SHA256;
+  const beforeHost = process.env.ALUNA_MOBILE_ASSOCIATION_HOST;
   t.after(() => {
     if (beforeApple === undefined) delete process.env.ALUNA_APPLE_TEAM_ID;
     else process.env.ALUNA_APPLE_TEAM_ID = beforeApple;
     if (beforeAndroid === undefined) delete process.env.ALUNA_ANDROID_CERT_SHA256;
     else process.env.ALUNA_ANDROID_CERT_SHA256 = beforeAndroid;
+    if (beforeHost === undefined) delete process.env.ALUNA_MOBILE_ASSOCIATION_HOST;
+    else process.env.ALUNA_MOBILE_ASSOCIATION_HOST = beforeHost;
   });
   process.env.ALUNA_APPLE_TEAM_ID = fixturePrefix;
   process.env.ALUNA_ANDROID_CERT_SHA256 = fixtureFingerprint;
+  delete process.env.ALUNA_MOBILE_ASSOCIATION_HOST;
+  assert.equal(apple(request(applePath)).status, 404);
+  assert.equal(android(request(androidPath)).status, 404);
+  process.env.ALUNA_MOBILE_ASSOCIATION_HOST = fixtureHost;
 
-  const aasa = apple();
-  const dal = android();
+  const aasa = apple(request(applePath));
+  const dal = android(request(androidPath));
   for (const response of [aasa, dal]) {
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /^application\/json/);
@@ -57,11 +66,15 @@ test('valid association settings emit JSON for the shared application ID and nat
   assert.match(manifest, /android:autoVerify="true"/);
   const entitlements = readFileSync(new URL('../../ios/App/App/App.entitlements', import.meta.url), 'utf8');
   assert.ok(entitlements.includes('applinks:$(ALUNA_DOMAIN)'));
+  for (const other of ['https://other-preview.example.test', 'https://' + fixtureHost + ':8443']) {
+    assert.equal(apple(new Request(other + applePath)).status, 404);
+    assert.equal(android(new Request(other + androidPath)).status, 404);
+  }
 
   process.env.ALUNA_APPLE_TEAM_ID = 'not-a-valid-prefix';
   process.env.ALUNA_ANDROID_CERT_SHA256 = fixtureFingerprint.toLowerCase();
-  assert.equal(apple().status, 404);
-  assert.equal(android().status, 404);
+  assert.equal(apple(request(applePath)).status, 404);
+  assert.equal(android(request(androidPath)).status, 404);
 });
 
 test('association fetches stay on their requested host without touching app authentication or canonical redirect', async t => {

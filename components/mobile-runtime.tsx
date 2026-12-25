@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { connectMobileApp } from '@/lib/mobile-app-events';
+import { connectMobileConnectivity } from '@/lib/mobile-connectivity';
 
 export function MobileRuntime() {
   const [offline, setOffline] = useState(false);
@@ -10,14 +11,9 @@ export function MobileRuntime() {
   useEffect(() => {
     if (!('Capacitor' in window)) return;
     const connection = new AbortController();
-    const update = () => setOffline(!navigator.onLine);
-    const resume = () => {
-      update();
-      if (navigator.onLine && !location.pathname.startsWith('/auth/')) router.refresh();
-    };
-    update();
-    window.addEventListener('offline', update);
-    window.addEventListener('online', resume);
+    const resume = connectMobileConnectivity(window, () => navigator.onLine, setOffline, () => {
+      if (!location.pathname.startsWith('/auth/')) router.refresh();
+    }, connection.signal);
     void import('@capacitor/app').then(({ App }) => {
       connectMobileApp(App, {
         origin: location.origin,
@@ -29,7 +25,10 @@ export function MobileRuntime() {
           try { sessionStorage.setItem('aluna-launched', '1'); }
           catch { /* Deep links still work when storage is unavailable. */ }
         },
-        navigate: path => location.replace(path),
+        navigate: path => {
+          connection.abort();
+          location.replace(path);
+        },
         resume,
         back: canGoBack => {
           const menu = document.querySelector('dialog[data-mobile-navigation][open]');
@@ -38,11 +37,7 @@ export function MobileRuntime() {
         },
       }, connection.signal);
     }).catch(() => { /* Keep normal browser navigation available. */ });
-    return () => {
-      connection.abort();
-      window.removeEventListener('offline', update);
-      window.removeEventListener('online', resume);
-    };
+    return () => connection.abort();
   }, [router]);
   return offline ? <div role="status" className="fixed inset-x-0 top-0 z-[100] bg-navy p-3 text-center text-gold">Offline. Reconnect and check pending changes before retrying.</div> : null;
 }

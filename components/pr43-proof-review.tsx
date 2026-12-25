@@ -1,5 +1,6 @@
 'use client';
 import {useMemo,useState} from 'react';
+import {uploadContributionEvidence} from '@/lib/contribution-evidence-upload';
 type Actor={id:string;name:string;kind:string};
 type Project={id:string;name:string};
 type Result={id:string;metric_key:string;quantity:number;unit:string;verification_level:number;verified_quantity:number|null};
@@ -56,8 +57,7 @@ export function PR43ProofReview({actors,missions,communities,items,initial,isSup
     const fileKey=[file.name,file.size,file.lastModified,file.type].join(':');
     if(uploaded.has(fileKey))continue;
     const f=new FormData();f.set('contribution',contributionId);f.set('file',file);
-    const up=await fetch('/api/pr43/evidence',{method:'POST',body:f});
-    if(!up.ok){const err=await up.json();throw Error(err.error??'Could not upload evidence');}
+    await uploadContributionEvidence(f);
     uploaded.add(fileKey);
     setUploadedKeys(old=>({...old,[result.id]:[...new Set([...(old[result.id]??[]),fileKey])]}));
    }
