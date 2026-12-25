@@ -27,6 +27,7 @@ public class MainActivity extends BridgeActivity {
     private boolean startupTimedOut;
     private final Runnable startupTimeout = () -> {
         startupTimedOut = true;
+        if (BuildConfig.DEBUG) Log.i("AlunaStartup", "startup timeout reached");
         advanceStartup();
     };
 
@@ -85,6 +86,7 @@ public class MainActivity extends BridgeActivity {
                 @Override
                 public void onPageCommitVisible(WebView view, String url) {
                     pageCommitted = true;
+                    if (BuildConfig.DEBUG && launchView != null) Log.i("AlunaStartup", "page committed");
                     advanceStartup();
                 }
             });
@@ -120,6 +122,7 @@ public class MainActivity extends BridgeActivity {
                     // Vercel's normal sign-in runs on a different origin with a separate cookie jar.
                     // Keep the bridge on its Preview origin and let the owner authorize this WebView.
                     view.post(() -> {
+                        Log.i("AlunaStartup", "preview access required");
                         pendingPreview = view;
                         advanceStartup();
                     });

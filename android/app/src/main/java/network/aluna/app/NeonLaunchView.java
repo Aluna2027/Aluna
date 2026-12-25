@@ -28,8 +28,7 @@ final class NeonLaunchView extends View {
     private final int[] shades = new int[10];
     private final boolean reduceMotion;
     private final Runnable onPresentationComplete;
-    private long lastFrameAt;
-    private long elapsed;
+    private long firstFrameAt = -1;
     private boolean fullyLit;
 
     NeonLaunchView(Context context, Runnable onPresentationComplete) {
@@ -72,13 +71,11 @@ final class NeonLaunchView extends View {
             return;
         }
         long frameAt = SystemClock.uptimeMillis();
-        if (lastFrameAt == 0) {
+        if (firstFrameAt == -1) {
+            firstFrameAt = frameAt;
             if (BuildConfig.DEBUG) Log.i(TAG, reduceMotion ? "static reduced motion" : "ignition started");
-        } else {
-            // Startup can block rendering. Keep the next frame from skipping letters.
-            elapsed = NeonIgnition.advance(elapsed, frameAt - lastFrameAt);
         }
-        lastFrameAt = frameAt;
+        long elapsed = frameAt - firstFrameAt;
         canvas.drawBitmap(logo, null, logoBounds, imagePaint);
         if (reduceMotion || elapsed >= NeonIgnition.DURATION_MS) {
             if (!fullyLit) {

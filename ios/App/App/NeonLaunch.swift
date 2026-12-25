@@ -74,7 +74,6 @@ private final class NeonLaunchView: UIView {
     private static let fade = 0.190
     private static let duration = 0.750
     private static let finalHold = 0.300
-    private static let maxFrameStep = 0.050
     // Feather the illumination in the spaces between the approved letters.
     private static let stops: [CGFloat] = [
         0, 240 / 1024, 248 / 1024, 402 / 1024, 407 / 1024,
@@ -82,8 +81,7 @@ private final class NeonLaunchView: UIView {
     ]
     private let logo = UIImage(named: "NeonLaunch")
     private let reduceMotion = UIAccessibility.isReduceMotionEnabled
-    private var lastFrameAt: CFTimeInterval?
-    private var elapsed: CFTimeInterval = 0
+    private var firstFrameAt: CFTimeInterval?
     private var displayLink: CADisplayLink?
     private var fullLogoDrawn = false
     var onPresentationComplete: (() -> Void)?
@@ -103,7 +101,7 @@ private final class NeonLaunchView: UIView {
             displayLink = nil
             return
         }
-        guard lastFrameAt == nil else { return }
+        guard firstFrameAt == nil else { return }
         if !reduceMotion {
             displayLink = CADisplayLink(target: self, selector: #selector(renderFrame))
             displayLink?.add(to: .main, forMode: .common)
@@ -133,15 +131,13 @@ private final class NeonLaunchView: UIView {
             return
         }
         let frameAt = CACurrentMediaTime()
-        if let previous = lastFrameAt {
-            // Startup can block rendering. Keep the next frame from skipping letters.
-            elapsed += min(Self.maxFrameStep, frameAt - previous)
-        } else {
+        if firstFrameAt == nil {
+            firstFrameAt = frameAt
             #if DEBUG
             NSLog("%@", reduceMotion ? "AlunaStartup static reduced motion" : "AlunaStartup ignition started")
             #endif
         }
-        lastFrameAt = frameAt
+        let elapsed = frameAt - (firstFrameAt ?? frameAt)
         let width = min(min(bounds.width, bounds.height) * 0.74, 420)
         let height = width * logo.size.height / logo.size.width
         let imageRect = CGRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2,

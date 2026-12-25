@@ -18,11 +18,9 @@ public class NeonIgnitionTest {
     }
 
     @Test
-    public void aStartupStallDoesNotSkipTheRemainingLetters() {
-        assertEquals(16, NeonIgnition.advance(0, 16));
-        long afterStall = NeonIgnition.advance(0, 900);
-        assertTrue(NeonIgnition.intensity(0, afterStall) > 0);
-        assertEquals(0f, NeonIgnition.intensity(1, afterStall), 0);
-        assertEquals(NeonIgnition.DURATION_MS, NeonIgnition.advance(NeonIgnition.DURATION_MS - 1, 16));
+    public void finalLetterReachesPeakAtTheEndOfTheTimeline() {
+        assertTrue(NeonIgnition.intensity(4, NeonIgnition.DURATION_MS - 1) < 1f);
+        assertEquals(1f, NeonIgnition.intensity(4, NeonIgnition.DURATION_MS), 0);
+        assertEquals(1f, NeonIgnition.intensity(4, NeonIgnition.DURATION_MS + 250), 0);
     }
 }
