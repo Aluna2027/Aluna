@@ -2,57 +2,46 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { mobilePath } from '@/lib/mobile-links';
+import { connectMobileApp } from '@/lib/mobile-app-events';
 
 export function MobileRuntime() {
   const [offline, setOffline] = useState(false);
   const router = useRouter();
   useEffect(() => {
     if (!('Capacitor' in window)) return;
-    let active = true;
-    const cleanup: (() => void)[] = [];
+    const connection = new AbortController();
     const update = () => setOffline(!navigator.onLine);
-    update();
-    const reconnect = () => {
+    const resume = () => {
       update();
-      if (!location.pathname.startsWith('/auth/')) router.refresh();
+      if (navigator.onLine && !location.pathname.startsWith('/auth/')) router.refresh();
     };
+    update();
     window.addEventListener('offline', update);
-    window.addEventListener('online', reconnect);
-    async function connect() {
-      const { App } = await import('@capacitor/app');
-      if (!active) return;
-      let navigating = false;
-      const open = ({url}: {url:string}) => {
-        const path = mobilePath(url, location.origin);
-        if (active && path && !navigating) {
-          navigating = true;
-          location.replace(path);
-        }
-      };
-      const listeners = await Promise.all([
-        App.addListener('appUrlOpen', open),
-        App.addListener('appStateChange', ({isActive}) => {
-          if (active && isActive && navigator.onLine && !location.pathname.startsWith('/auth/')) router.refresh();
-        }),
-      ]);
-      for (const listener of listeners) {
-        if (active) cleanup.push(() => void listener.remove());
-        else void listener.remove();
-      }
-      // Consume the startup URL once per WebView, including across full page redirects.
-      if (active && !sessionStorage.getItem('aluna-launched')) {
-        sessionStorage.setItem('aluna-launched','1');
-        const launch = await App.getLaunchUrl();
-        if (launch) open(launch);
-      }
-    }
-    void connect().catch(() => { /* Keep normal browser navigation available. */ });
+    window.addEventListener('online', resume);
+    void import('@capacitor/app').then(({ App }) => {
+      connectMobileApp(App, {
+        origin: location.origin,
+        launchHandled: () => {
+          try { return sessionStorage.getItem('aluna-launched') === '1'; }
+          catch { return false; }
+        },
+        markLaunchHandled: () => {
+          try { sessionStorage.setItem('aluna-launched', '1'); }
+          catch { /* Deep links still work when storage is unavailable. */ }
+        },
+        navigate: path => location.replace(path),
+        resume,
+        back: canGoBack => {
+          const menu = document.querySelector('dialog[data-mobile-navigation][open]');
+          if (menu) menu.dispatchEvent(new Event('cancel', { cancelable: true }));
+          else if (canGoBack) history.back();
+        },
+      }, connection.signal);
+    }).catch(() => { /* Keep normal browser navigation available. */ });
     return () => {
-      active = false;
-      cleanup.forEach(remove => remove());
+      connection.abort();
       window.removeEventListener('offline', update);
-      window.removeEventListener('online', reconnect);
+      window.removeEventListener('online', resume);
     };
   }, [router]);
   return offline ? <div role="status" className="fixed inset-x-0 top-0 z-[100] bg-navy p-3 text-center text-gold">Offline. Reconnect and check pending changes before retrying.</div> : null;

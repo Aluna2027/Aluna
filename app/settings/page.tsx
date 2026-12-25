@@ -105,5 +105,5 @@ export default async function Settings({ searchParams }: {
   </div>;
   if (!onboarded) return <main className="mx-auto max-w-3xl px-5 py-12">{settings}</main>;
   const { data: isAdmin, error: adminError } = await client.rpc('is_aluna_super_admin');
-  return <Shell name={profile?.display_name || user.email?.split('@')[0] || 'member'} isAlunaSuperAdmin={!adminError && isAdmin === true}>{settings}</Shell>;
+  return <Shell userId={user.id} name={profile?.display_name || user.email?.split('@')[0] || 'member'} isAlunaSuperAdmin={!adminError && isAdmin === true}>{settings}</Shell>;
 }

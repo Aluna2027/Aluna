@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
@@ -12,6 +13,15 @@ import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public class FoundationTest {
+    @Test public void scopedColdLinkReachesCapacitorBridge() {
+        Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Uri target = Uri.parse("https://" + PreviewAccess.HOST + "/posts/synthetic-link");
+        Intent link = new Intent(Intent.ACTION_VIEW, target).setPackage(app.getPackageName());
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(link)) {
+            scenario.onActivity(activity -> assertEquals(target, activity.getBridge().getIntentUri()));
+        }
+    }
+
     @Test public void previewManifest() throws Exception {
         Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
         assertEquals("network.aluna.app", app.getPackageName());

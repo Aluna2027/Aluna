@@ -10,8 +10,13 @@ export function ComposerTools({onFile,onEmoji,selectedFile,variant='message',sub
  const [attachments,setAttachments]=useState(false),[emojis,setEmojis]=useState(false);
  const camera=useRef<HTMLInputElement>(null);
  const chooser=useRef<HTMLInputElement>(null);
- const [accept,setAccept]=useState('');
- const open=(mime:string)=>{setAccept(mime);setAttachments(false);requestAnimationFrame(()=>chooser.current?.click());};
+ const open=(mime:string)=>{
+   const input=chooser.current;
+   if(!input)return;
+   input.accept=mime;
+   input.click();
+   setAttachments(false);
+ };
  return <div className="space-y-2">
   <div className={isPostComposer?"relative flex items-center justify-end gap-1 border-t border-line/70 px-1 pt-1":"relative flex items-center gap-3"}>
    <button type="button" aria-label="Attach file" aria-expanded={attachments} onClick={()=>{setAttachments(v=>!v);setEmojis(false);}} className={isPostComposer?"rounded-lg p-2 text-[#26E7D4] transition hover:bg-panel hover:drop-shadow-[0_0_6px_#26E7D4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#26E7D4]":"rounded-lg p-2 text-gold hover:bg-panel"}><Paperclip size={19}/></button>
@@ -28,7 +33,11 @@ export function ComposerTools({onFile,onEmoji,selectedFile,variant='message',sub
    {emojis&&<div className="absolute bottom-full left-0 z-30 mb-2 grid w-64 grid-cols-6 gap-1 rounded-xl border border-line bg-panel p-3 shadow-xl" aria-label="Emojis">{emoji.map(e=><button key={e} type="button" aria-label={'Insert '+e} onClick={()=>{onEmoji(e);setEmojis(false);}} className="rounded-lg p-1 text-xl hover:bg-panel-raised">{e}</button>)}</div>}
    {isPostComposer&&scheduler}
    {isPostComposer&&<button type={submitDisabled?"button":"submit"} aria-label={submitting?"Sending":submitDisabled?"Write a post to send":"Send"} title={submitting?"Sending":submitDisabled?"Write a post to send":"Send"} aria-disabled={submitDisabled} disabled={submitting} className="rounded-lg p-2 text-[#FF4FD8] drop-shadow-[0_0_7px_#FF4FD8] transition-[filter,background-color] hover:bg-panel hover:drop-shadow-[0_0_11px_#FF4FD8] active:drop-shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#FF4FD8] disabled:cursor-wait"><Send size={19} strokeWidth={2.4}/></button>}
-   <input ref={chooser} aria-label="Choose attachment" type="file" accept={accept} className="hidden" onChange={e=>{onFile(e.target.files?.[0]??null);e.target.value='';}}/>
+   <input ref={chooser} aria-label="Choose attachment" type="file" className="hidden" onChange={e=>{
+     const attachment=e.target.files?.[0];
+     if(attachment)onFile(attachment);
+     e.target.value='';
+   }}/>
   </div>
   {selectedFile&&<div className="flex items-center justify-between gap-2 rounded-lg bg-panel p-2 text-xs text-ink"><span className="min-w-0 truncate">{selectedFile.name}</span><button type="button" aria-label="Remove attachment" onClick={()=>onFile(null)} className="text-muted hover:text-ink"><X size={16}/></button></div>}
  </div>;

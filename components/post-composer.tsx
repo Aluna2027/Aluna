@@ -1,6 +1,7 @@
 'use client';
 
-import { FormEvent, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import { clearMobilePost, releaseMobilePost, trackMobilePost } from '@/lib/pending-mobile-post';
 import { postAttachmentAttempt } from '@/lib/post-attachment-attempt';
 import { ComposerTools, allowedDocuments } from '@/components/composer-tools';
 import { MentionTextarea, type SelectedMention } from '@/components/mention-textarea';
@@ -43,6 +44,16 @@ export function PostComposer({actors,returnTo='/feed',repostOf,repostVisibility,
  const [retryAvailable,setRetryAvailable]=useState(false);
  const inFlight=useRef(false);
  const pending=useRef<(() => Promise<void>) | null>(null);
+ const mounted=useRef(false);
+ const trackedPost=useRef<{userId:string;postId:string}|null>(null);
+ useEffect(()=>{
+   mounted.current=true;
+   return ()=>{
+     mounted.current=false;
+     const tracked=trackedPost.current;
+     if(tracked)releaseMobilePost(tracked.userId,tracked.postId);
+   };
+ },[]);
  const [uploadError,setUploadError]=useState<string|null>(null);
  const [file,setFile]=useState<File|null>(null);
  const [body,setBody]=useState('');
@@ -142,6 +153,13 @@ export function PostComposer({actors,returnTo='/feed',repostOf,repostVisibility,
        return existing?.id===postId;
      },
    );
+   if(!mounted.current)return;
+   const tracking=trackMobilePost(user.id,postId);
+   if(tracking==='pending'){
+     setUploadError('Check the previous attachment post before sending a new one.');
+     return;
+   }
+   if(tracking==='tracked')trackedPost.current={userId:user.id,postId};
    pending.current=async()=>{
      const {data:{user:currentUser}}=await client.auth.getUser();
      if(currentUser?.id!==user.id){
@@ -155,7 +173,10 @@ export function PostComposer({actors,returnTo='/feed',repostOf,repostVisibility,
          : 'Publication could not be confirmed. Retry this same submission to check and finish it.');
        return;
      }
+     if(tracking==='tracked')clearMobilePost(user.id,postId);
+     trackedPost.current=null;
      pending.current=null;
+     if(!mounted.current)return;
      setUploadError(null);
      form.reset();setFile(null);setBody('');setMentions([]);
      if(returnTo==='/feed'&&visibility==='followers'&&!contextual)router.push('/following');
