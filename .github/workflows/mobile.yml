@@ -2,6 +2,7 @@ name: Mobile foundation
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
     inputs:
       ios:
@@ -12,6 +13,7 @@ permissions:
   contents: read
 jobs:
   android:
+    if: github.event.action != 'labeled'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -53,8 +55,8 @@ jobs:
           retention-days: 7
       - run: npm run typecheck && npm run build
   ios:
-    # Run explicitly when macOS capacity is available and native inputs need verification.
-    if: github.event_name == 'workflow_dispatch' && inputs.ios
+    # A PR label allows explicit iOS verification before this workflow exists on main.
+    if: (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'verify-ios' && github.head_ref == 'mobile/phase4' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && inputs.ios)
     runs-on: macos-latest
     timeout-minutes: 25
     steps:
@@ -75,6 +77,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
   emulator:
+    if: github.event.action != 'labeled'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
