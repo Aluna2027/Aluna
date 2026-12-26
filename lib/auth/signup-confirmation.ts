@@ -1,7 +1,11 @@
+import { mobileAuthPreviewOrigin } from '../mobile-association.ts';
+
 export const pr54PreviewOrigin = 'https://aluna-global-network-demo-git-codex-pr-54-pha-b2805e-frank-7164.vercel.app';
 const pr54Branch = 'codex/pr-54-phase-3-trust-privacy-safety';
 
 export function signupConfirmationOrigin(env: NodeJS.ProcessEnv = process.env) {
+  const mobileOrigin = mobileAuthPreviewOrigin(env);
+  if (mobileOrigin) return mobileOrigin;
   if (env.VERCEL_ENV === 'preview' && env.VERCEL_GIT_COMMIT_REF === pr54Branch)
     return pr54PreviewOrigin;
   const raw = env.ALUNA_SITE_URL;

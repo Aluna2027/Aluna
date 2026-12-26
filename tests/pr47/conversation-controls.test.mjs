@@ -21,6 +21,8 @@ test('notifications filter read state and only View marks selected row before re
  const page=read('../../app/(app)/notifications/page.tsx'),action=read('../../app/(app)/notifications/actions.ts');
  assert.match(page,/eq\('is_read',history\)/);assert.match(page,/form action={viewNotification}/);
  assert.doesNotMatch(page,/Mark read|update\(/);
- assert.ok(action.indexOf("update({is_read:true})")<action.indexOf('redirect(destination)'));
- assert.match(action,/if\(error\|\|!data\)redirect/);
+ const compact=action.replace(/\s/g,'');
+ const update=compact.indexOf("update({is_read:true})");
+ assert.ok(update>=0 && update<compact.indexOf('redirect(destination)'));
+ assert.match(compact,/if\(error\|\|!data\)redirect/);
 });

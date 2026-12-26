@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Aluna</string>
+    <string name="title_activity_main">Aluna</string>
+    <string name="package_name">network.aluna.app</string>
+    <string name="custom_url_scheme">network.aluna.app</string>
+</resources>

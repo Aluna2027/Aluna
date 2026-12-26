@@ -7,8 +7,9 @@ import { SidebarNav } from '@/components/sidebar-nav';
 import { MobileSidebarMenu } from '@/components/mobile-sidebar-menu';
 import { MobileHeaderSearch } from '@/components/mobile-header-search';
 import { MobileShellLayout } from '@/components/mobile-shell-layout';
+import { MobilePostRecovery } from '@/components/mobile-post-recovery';
 
-export function Shell({ children, name, isAlunaSuperAdmin = false }: { children:React.ReactNode; name:string; isAlunaSuperAdmin?:boolean }) {
+export function Shell({ children, name, userId, isAlunaSuperAdmin = false }: { children:React.ReactNode; name:string; userId:string; isAlunaSuperAdmin?:boolean }) {
   return <NotificationCountProvider><div className="min-h-screen bg-navy">
     <header className="glass sticky top-0 z-10 px-5 py-4 sm:px-8"><div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-0 sm:gap-5 lg:flex">
       <div className="flex min-w-0 items-center gap-0 sm:gap-1">
@@ -24,7 +25,7 @@ export function Shell({ children, name, isAlunaSuperAdmin = false }: { children:
         <SidebarNav isAlunaSuperAdmin={isAlunaSuperAdmin}/>
         <form action={signOut} className="mt-3 border-t border-line px-3 pt-4"><button className="text-sm text-muted hover:text-ink">Sign out</button></form>
       </aside>
-      <main className="min-w-0"><ShellWelcomeRow name={name}/>{children}</main>
+      <main className="min-w-0"><ShellWelcomeRow name={name}/><MobilePostRecovery key={userId} userId={userId}/>{children}</main>
     </MobileShellLayout>
   </div></NotificationCountProvider>;
 }

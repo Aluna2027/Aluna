@@ -23,7 +23,12 @@ export async function startDonation(form:FormData){
  const referral=(await cookies()).get('aluna_referral')?.value??'';const parts=referral.split('.');let referralId:string|null=null,campaignReferralId:string|null=null,referralSource:string|null=null;
  if(parts.length===2){const [token,source]=parts;if(/^[a-f0-9]{32}$/.test(token)&&isReferralSource(source)){const {data:link}=await admin.from('fundraiser_referral_links').select('id,fundraisers!inner(campaign_id)').eq('token',token).maybeSingle();if(link&&(link.fundraisers as unknown as {campaign_id:string})?.campaign_id===campaignId){referralId=link.id;referralSource=source;}}}
  if(parts.length===3&&parts[0]==='campaign'){const [,token,source]=parts;if(/^[a-f0-9]{32}$/.test(token)&&isReferralSource(source)){const {data:link}=await admin.from('campaign_referral_links').select('id,campaign_id,is_active').eq('token',token).maybeSingle();if(link&&link.campaign_id===campaignId&&link.is_active){campaignReferralId=link.id;referralSource=source;}}}
- const userClient=await createClient();const {data:{user}}=await userClient.auth.getUser();
+ const userClient=await createClient();const {data:{user},error:authError}=await userClient.auth.getUser();
+ const expectedDonor=form.get('expected_donor');
+ if(expectedDonor&&(expectedDonor!==(user?.id??'guest')||authError&&authError.name!=='AuthSessionMissingError')){
+  redirect(`${back}?donation_error=session`);
+ }
+ if(user?.banned_until&&Date.parse(user.banned_until)>Date.now())redirect('/login?error=suspended');
  if(frequency==='monthly'&&!user)redirect(`/login?next=${encodeURIComponent(back)}`);
  const expected={campaign_id:campaignId,fundraiser_id:fundraiserId,amount_minor:amount,currency_code:campaign.currency_code,frequency,donation_kind:kind,donor_kind:donorKind,company_name:donorKind==='company'?companyName:null,anonymous,referral_link_id:referralId,campaign_referral_link_id:campaignReferralId,referral_source:referralSource,donor_user_id:user?.id??null};
  const {error:insertError}=await admin.from('donation_checkouts').insert({...expected,request_key:requestKey});
@@ -31,8 +36,17 @@ export async function startDonation(form:FormData){
  const {data:checkout,error:lookupError}=await admin.from('donation_checkouts').select('*').eq('request_key',requestKey).single();if(lookupError||!checkout){reportPaymentError(lookupError);redirect(`${back}?donation_error=unavailable`);}
  const record=checkout as CheckoutRecord;
  if(Object.entries(expected).some(([key,value])=>JSON.stringify(checkout[key])!==JSON.stringify(value))){redirect(`${back}?donation_error=retry`);}
- if(record.stripe_session_id){const stripe=stripeServer();try{const session=await stripe.checkout.sessions.retrieve(record.stripe_session_id);if(session.status==='open'&&session.url)redirect(session.url);if(session.payment_status==='paid')redirect(`${siteOrigin()}/donate/thank-you?session_id=${encodeURIComponent(session.id)}`);}catch(error){if(error&&typeof error==='object'&&'digest' in error)throw error;reportPaymentError(error);}redirect(`${back}?donation_error=retry`);}
- if(Date.now()-Date.parse(record.created_at)>60*60*1000)redirect(`${back}?donation_error=retry`);
+ if(record.stripe_session_id){
+  let session:Stripe.Checkout.Session;
+  try{session=await stripeServer().checkout.sessions.retrieve(record.stripe_session_id);}
+  catch(error){reportPaymentError(error);redirect(`${back}?donation_error=retry`);}
+  if(session.id!==record.stripe_session_id||session.client_reference_id!==record.id||session.metadata?.checkout_id!==record.id)redirect(`${back}?donation_error=retry`);
+  if(session.payment_status==='paid')redirect(`${siteOrigin()}/donate/thank-you?session_id=${encodeURIComponent(session.id)}`);
+  if(session.status==='open'&&session.url?.startsWith('https://'))redirect(session.url);
+  redirect(`${back}?donation_error=retry`);
+ }
+ const created=Date.parse(record.created_at);
+ if(record.status!=='pending'||!Number.isFinite(created)||Date.now()-created>60*60*1000)redirect(`${back}?donation_error=retry`);
  const stripe=stripeServer();const origin=siteOrigin();const sessionParams:Stripe.Checkout.SessionCreateParams={mode:frequency==='monthly'?'subscription':'payment',payment_method_types:['card'],line_items:[{price_data:{currency:campaign.currency_code.toLowerCase(),unit_amount:amount,product_data:{name:`Support ${mission.title.slice(0,120)}`},...(frequency==='monthly'?{recurring:{interval:'month' as const}}:{})},quantity:1}],success_url:`${origin}/donate/thank-you?session_id={CHECKOUT_SESSION_ID}`,cancel_url:`${origin}${back}?donation=cancelled`,client_reference_id:record.id,metadata:{checkout_id:record.id},billing_address_collection:donorKind==='company'?'required':'auto',name_collection:donorKind==='company'?{business:{enabled:true,optional:false}}:{individual:{enabled:true,optional:false}},...(frequency==='once'?{customer_creation:'always' as const,invoice_creation:{enabled:true},payment_intent_data:{metadata:{checkout_id:record.id}},submit_type:'donate' as const}:{subscription_data:{metadata:{checkout_id:record.id}},submit_type:'subscribe' as const})};
  let session:Stripe.Checkout.Session;try{session=await stripe.checkout.sessions.create(sessionParams,{idempotencyKey:`aluna-donation-${record.id}`});}catch(error){reportPaymentError(error);redirect(`${back}?donation_error=unavailable`);}
  if(!session.url)redirect(`${back}?donation_error=unavailable`);

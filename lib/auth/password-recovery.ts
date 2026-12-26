@@ -1,8 +1,10 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { verifyRecoveryProof } from './recovery-proof';
+import { mobileAuthPreviewOrigin } from '../mobile-association.ts';
 
 export const RECOVERY_COOKIE_NAME = 'aluna-password-recovery';
+const phase4PreviewOrigin = 'https://aluna-global-network-demo-git-mobile-phase4-frank-7164.vercel.app';
 function signingSecret() {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!serviceKey) throw new Error('Password recovery signing key is not configured.');
@@ -22,6 +24,12 @@ export async function clearRecoveryProofCookie() {
 }
 
 export function passwordRecoveryRedirectOrigin() {
+  const mobileOrigin = mobileAuthPreviewOrigin();
+  if (mobileOrigin) return mobileOrigin;
+  // Use one allowlist entry across deploys and the same origin the debug apps load.
+  if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'mobile/phase4') {
+    return phase4PreviewOrigin;
+  }
   if (process.env.VERCEL_ENV === 'preview') {
     const host = process.env.VERCEL_URL;
     if (!host || !/^[a-z0-9.-]+\.vercel\.app$/i.test(host)) {
