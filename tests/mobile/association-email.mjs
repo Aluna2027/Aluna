@@ -42,7 +42,16 @@ test('a signed Phase 4 Preview sends signup and recovery to the native associati
   assert.throws(() => passwordRecoveryRedirectOrigin(), /approved HTTPS hostname/);
   delete process.env.ALUNA_MOBILE_ASSOCIATION_HOST;
   assert.equal(signupConfirmationRedirect(), preview.ALUNA_SITE_URL + '/auth/confirm');
+  const branchOrigin = 'https://aluna-global-network-demo-git-mobile-phase4-frank-7164.vercel.app';
+  assert.equal(passwordRecoveryRedirectOrigin(), branchOrigin);
+  process.env.VERCEL_URL = 'next-deployment.vercel.app';
+  assert.equal(passwordRecoveryRedirectOrigin(), branchOrigin);
+  assert.equal(mobilePath(branchOrigin + '/auth/callback?type=recovery&token_hash=fixture', branchOrigin),
+    '/auth/callback?type=recovery&token_hash=fixture');
+  process.env.VERCEL_GIT_COMMIT_REF = 'other-preview';
+  process.env.VERCEL_URL = preview.VERCEL_URL;
   assert.equal(passwordRecoveryRedirectOrigin(), 'https://' + preview.VERCEL_URL);
+  process.env.VERCEL_GIT_COMMIT_REF = preview.VERCEL_GIT_COMMIT_REF;
   process.env.ALUNA_MOBILE_ASSOCIATION_HOST = preview.ALUNA_MOBILE_ASSOCIATION_HOST;
   process.env.VERCEL_ENV = 'production';
   assert.equal(signupConfirmationRedirect(), preview.ALUNA_SITE_URL + '/auth/confirm');
