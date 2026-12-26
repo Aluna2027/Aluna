@@ -7,6 +7,7 @@ import { signupConfirmationRedirect } from '@/lib/auth/signup-confirmation';
 import { isOnboardingComplete, readOnboardingProfile } from '@/lib/onboarding';
 import { clearRecoveryProofCookie, hasRecoveryProof, passwordRecoveryRedirectOrigin } from '@/lib/auth/password-recovery';
 import { isTechnicalRecoveryRequestFailure, validateRecoveryPassword } from '@/lib/auth/recovery-proof';
+import { classifyRecoveryAuthError } from '@/lib/auth/recovery-errors';
 
 export async function signIn(form: FormData) {
   const email = String(form.get('email') ?? '').trim();
@@ -107,10 +108,15 @@ export async function resetPassword(form:FormData){
  if(validation==='mismatch')redirect('/reset-password?error=mismatch'+next);
  if(validation==='invalid-length')redirect('/reset-password?error=validation'+next);
  const client=await createClient();
- const {data:{user}}=await client.auth.getUser();
+ const {data:{user},error:lookupError}=await client.auth.getUser();
+ if(lookupError&&classifyRecoveryAuthError(lookupError)!=='invalid')redirect('/reset-password?error=save'+next);
  if(!user||!(await hasRecoveryProof(user.id))){await clearRecoveryProofCookie();redirect('/reset-password?error=invalid'+next);}
- const {error}=await client.auth.updateUser({password});
- if(error)redirect('/reset-password?error=save'+next);
+ const {error}=await client.auth.updateUser({password}).catch(()=>({error:{code:'unexpected_failure'}}));
+ if(error){
+  const result=classifyRecoveryAuthError(error);
+  if(result==='invalid')await clearRecoveryProofCookie();
+  redirect('/reset-password?error='+result+next);
+ }
  await client.auth.signOut({scope:'local'});
  await clearRecoveryProofCookie();
  redirect('/login?status=password-updated'+next);
