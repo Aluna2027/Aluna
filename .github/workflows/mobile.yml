@@ -79,7 +79,7 @@ jobs:
   ios-testflight:
     # Upload is opt-in: only applying this exact label to the same-repository Phase 4 PR can start a TestFlight upload.
     if: github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'upload-testflight' && github.head_ref == 'mobile/phase4' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     environment: ios-testflight
     timeout-minutes: 45
     steps:
