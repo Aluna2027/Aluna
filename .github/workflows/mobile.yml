@@ -102,6 +102,7 @@ jobs:
           test -n "$APPLE_API_PRIVATE_KEY"
           key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
           umask 077
+          echo "APPLE_API_KEY_PATH=$key_path" >> "$GITHUB_ENV"
           python3 - <<'PYKEY'
           import os
           import pathlib
@@ -118,7 +119,6 @@ jobs:
               raise SystemExit("APPLE_API_PRIVATE_KEY is not a valid PEM private key; replace the environment secret with the complete .p8 file contents.")
           print("Apple API private key format validated.")
           PYKEY
-          echo "APPLE_API_KEY_PATH=$key_path" >> "$GITHUB_ENV"
       - name: Build web assets and sync iOS
         run: npm ci && npx cap sync ios
       - name: Archive signed iOS app
@@ -135,6 +135,7 @@ jobs:
             -authenticationKeyIssuerID "$APPLE_API_ISSUER_ID" \
             DEVELOPMENT_TEAM=YGA8W9D9CU \
             CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_IDENTITY='Apple Distribution' \
             PRODUCT_BUNDLE_IDENTIFIER=network.aluna.app \
             ALUNA_DOMAIN=aluna-global-network-demo-git-mobile-phase4-frank-7164.vercel.app
         env:
