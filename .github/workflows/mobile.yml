@@ -82,6 +82,8 @@ jobs:
     runs-on: macos-26-intel
     environment: ios-testflight
     timeout-minutes: 45
+    env:
+      ALUNA_PREVIEW_HOST: aluna-global-network-demo-git-mobile-phase4-frank-7164.vercel.app
     steps:
       - uses: actions/checkout@v5
         with:
@@ -119,8 +121,14 @@ jobs:
               raise SystemExit("APPLE_API_PRIVATE_KEY is not a valid PEM private key; replace the environment secret with the complete .p8 file contents.")
           print("Apple API private key format validated.")
           PYKEY
-      - name: Build web assets and sync iOS
-        run: npm ci && npx cap sync ios
+      - name: Install npm dependencies
+        timeout-minutes: 10
+        run: npm ci
+      - name: Check bundled web fallback
+        run: test -s mobile/www/index.html
+      - name: Sync Capacitor for iOS
+        timeout-minutes: 5
+        run: npx --no-install cap sync ios
       - name: Archive signed iOS app
         run: |
           xcodebuild archive \
@@ -137,10 +145,26 @@ jobs:
             CODE_SIGN_STYLE=Automatic \
             CODE_SIGN_IDENTITY='Apple Development' \
             PRODUCT_BUNDLE_IDENTIFIER=network.aluna.app \
-            ALUNA_DOMAIN=aluna-global-network-demo-git-mobile-phase4-frank-7164.vercel.app
+            ALUNA_DOMAIN="$ALUNA_PREVIEW_HOST"
         env:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+      - name: Verify archived Preview target and record version
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/Aluna.xcarchive/Products/Applications/App.app"
+          test -s "$app/public/index.html"
+          node - "$app/capacitor.config.json" <<'JSCHECK'
+          const { server } = require(process.argv[2]);
+          const expected = `https://${process.env.ALUNA_PREVIEW_HOST}`;
+          if (server?.url !== expected || server.cleartext !== false) {
+            throw new Error(`The archive must target the HTTPS Aluna Preview at ${expected}`);
+          }
+          console.log(`Archived Capacitor target: ${expected}`);
+          JSCHECK
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")
+          build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")
+          echo "Archived iOS version $version, build $build"
       - name: Export and upload to TestFlight
         run: |
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<'PLIST'
