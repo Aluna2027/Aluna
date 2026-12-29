@@ -8,6 +8,17 @@ Use Node 24, npm ci, npx cap sync and Android Studio (JDK 21, API 36) or Xcode w
 
 The App Router uses dynamic SSR, Server Components, actions, API routes, cookie refresh and RLS. A static export loses those services. This proof of concept uses Capacitor server.url with only one hosted HTTPS origin, no navigation wildcard and only the App plugin. This setting is intended for development. Treat hosted code as privileged and review the remote-content model, origin control and store policies before distribution. The offline page carries no data. No second auth store or native service keys. The existing cookie model still requires WebView persistence, revocation and XSS review. Use native OS input pickers and delegated still capture, without broad media permissions. Test camera cancellation, HEIC rejection and external checkout on hardware.
 
+## iOS TestFlight upload
+
+The signed upload is deliberately opt-in. The `ios-testflight` job runs only when the exact label `upload-testflight` is applied to the same-repository `mobile/phase4` pull request. It builds against the protected Phase 4 Preview and uploads the signed build to App Store Connect for TestFlight processing. It does not add testers, submit the app for App Review, or release it publicly.
+
+Before applying the label, create a GitHub Actions environment named `ios-testflight` under repository Settings → Environments. Add these environment secrets:
+- `APPLE_API_KEY_ID`: the Key ID for the Aluna iOS TestFlight Team Key.
+- `APPLE_API_ISSUER_ID`: the Issuer ID shown on the App Store Connect API page.
+- `APPLE_API_PRIVATE_KEY`: the complete contents of the downloaded `.p8` private key.
+
+Keep the `.p8` file out of Git and chat. If available, require an environment reviewer so applying the label alone cannot release signing credentials to a run. The job uses Xcode automatic signing for `network.aluna.app` and the Apple Team ID configured for this app.
+
 ## App Links and Universal Links
 
 The debug app targets the Phase 4 branch Preview by default. An immutable Preview override changes the Android host at Capacitor sync. For signed candidates, set `ALUNA_MOBILE_ASSOCIATION_HOST` to the owner-approved hostname on the associated deployment and at Capacitor sync. This configures one HTTPS origin and the Android intent-filter host. Pass the same hostname as Xcode's `ALUNA_DOMAIN` for the signed iOS build. Both platforms use `network.aluna.app` as their application identifier. The ordinary debug build keeps the protected Preview alias.
