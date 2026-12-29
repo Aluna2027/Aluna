@@ -135,7 +135,7 @@ jobs:
             -authenticationKeyIssuerID "$APPLE_API_ISSUER_ID" \
             DEVELOPMENT_TEAM=YGA8W9D9CU \
             CODE_SIGN_STYLE=Automatic \
-            CODE_SIGN_IDENTITY='Apple Distribution' \
+            CODE_SIGN_IDENTITY='Apple Development' \
             PRODUCT_BUNDLE_IDENTIFIER=network.aluna.app \
             ALUNA_DOMAIN=aluna-global-network-demo-git-mobile-phase4-frank-7164.vercel.app
         env:
