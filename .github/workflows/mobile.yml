@@ -76,124 +76,74 @@ jobs:
           path: ${{ runner.temp }}/aluna-ios-evidence
           if-no-files-found: warn
           retention-days: 7
-  ios-testflight:
-    # Upload is opt-in: only applying this exact label to the same-repository Phase 4 PR can start a TestFlight upload.
+  ios-testflight-policy:
+    # Gate signing before any job can request release-environment credentials.
     if: github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'upload-testflight' && github.head_ref == 'mobile/phase4' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Require a deployment review for TestFlight signing
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 15 \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/environments/ios-testflight" \
+            > "$RUNNER_TEMP/ios-testflight-environment.json"
+          if ! jq -e 'any(.protection_rules[]?; .type == "required_reviewers" and (.reviewers | length > 0))' \
+            "$RUNNER_TEMP/ios-testflight-environment.json" > /dev/null; then
+            echo '::error::Configure a trusted required reviewer on the ios-testflight environment before using signing credentials.'
+            exit 1
+          fi
+  ios-testflight:
+    needs: ios-testflight-policy
     runs-on: macos-26-intel
     environment: ios-testflight
+    concurrency:
+      group: ios-testflight-upload
+      cancel-in-progress: false
     timeout-minutes: 45
     env:
       ALUNA_PREVIEW_HOST: aluna-global-network-demo-git-mobile-phase4-frank-7164.vercel.app
+      ALUNA_IOS_BUNDLE: network.aluna.app
+      ALUNA_IOS_TEAM: YGA8W9D9CU
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 24
           cache: npm
-      - name: Validate protected inputs and write temporary API key
-        env:
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
-          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
-        run: |
-          set -euo pipefail
-          test -n "$APPLE_API_KEY_ID"
-          test -n "$APPLE_API_ISSUER_ID"
-          test -n "$APPLE_API_PRIVATE_KEY"
-          key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
-          umask 077
-          echo "APPLE_API_KEY_PATH=$key_path" >> "$GITHUB_ENV"
-          python3 - <<'PYKEY'
-          import os
-          import pathlib
-          import subprocess
-
-          key_path = pathlib.Path(os.environ["RUNNER_TEMP"]) / f"AuthKey_{os.environ['APPLE_API_KEY_ID']}.p8"
-          key = os.environ["APPLE_API_PRIVATE_KEY"].replace("\r\n", "\n").replace("\r", "\n").replace("\\n", "\n")
-          if not key.startswith("-----BEGIN PRIVATE KEY-----") or "-----END PRIVATE KEY-----" not in key:
-              raise SystemExit("APPLE_API_PRIVATE_KEY must contain the complete App Store Connect .p8 PEM contents.")
-          key_path.write_text(key.strip() + "\n", encoding="utf-8")
-          try:
-              subprocess.run(["/usr/bin/openssl", "pkey", "-in", str(key_path), "-noout"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-          except subprocess.CalledProcessError:
-              raise SystemExit("APPLE_API_PRIVATE_KEY is not a valid PEM private key; replace the environment secret with the complete .p8 file contents.")
-          print("Apple API private key format validated.")
-          PYKEY
       - name: Install npm dependencies
         timeout-minutes: 10
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Check bundled web fallback
         run: test -s mobile/www/index.html
       - name: Sync Capacitor for iOS
         timeout-minutes: 5
         run: npx --no-install cap sync ios
-      - name: Archive signed iOS app
-        run: |
-          xcodebuild archive \
-            -project ios/App/App.xcodeproj \
-            -scheme App \
-            -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/Aluna.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$APPLE_API_KEY_PATH" \
-            -authenticationKeyID "$APPLE_API_KEY_ID" \
-            -authenticationKeyIssuerID "$APPLE_API_ISSUER_ID" \
-            DEVELOPMENT_TEAM=YGA8W9D9CU \
-            CODE_SIGN_STYLE=Automatic \
-            CODE_SIGN_IDENTITY='Apple Development' \
-            PRODUCT_BUNDLE_IDENTIFIER=network.aluna.app \
-            ALUNA_DOMAIN="$ALUNA_PREVIEW_HOST"
+      - name: Sign, verify the Preview target and export the App Store IPA
+        id: archive
         env:
+          APPLE_DISTRIBUTION_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          APPLE_DISTRIBUTION_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
+          APPLE_APP_STORE_PROFILE_BASE64: ${{ secrets.APPLE_APP_STORE_PROFILE_BASE64 }}
+        run: bash scripts/sign-ios-testflight.sh
+      - name: Upload to App Store Connect and verify internal TestFlight availability
+        timeout-minutes: 17
+        env:
+          ALUNA_ARCHIVE_VERSION: ${{ steps.archive.outputs.version }}
+          ALUNA_ARCHIVE_BUILD: ${{ steps.archive.outputs.build }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
-      - name: Verify archived Preview target and record version
-        run: |
-          set -euo pipefail
-          app="$RUNNER_TEMP/Aluna.xcarchive/Products/Applications/App.app"
-          test -s "$app/public/index.html"
-          node - "$app/capacitor.config.json" <<'JSCHECK'
-          const { server } = require(process.argv[2]);
-          const expected = `https://${process.env.ALUNA_PREVIEW_HOST}`;
-          if (server?.url !== expected || server.cleartext !== false) {
-            throw new Error(`The archive must target the HTTPS Aluna Preview at ${expected}`);
-          }
-          console.log(`Archived Capacitor target: ${expected}`);
-          JSCHECK
-          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")
-          build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")
-          echo "Archived iOS version $version, build $build"
-      - name: Export and upload to TestFlight
-        run: |
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<'PLIST'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>destination</key><string>upload</string>
-            <key>method</key><string>app-store-connect</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>teamID</key><string>YGA8W9D9CU</string>
-            <key>uploadSymbols</key><true/>
-          </dict>
-          </plist>
-          PLIST
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/Aluna.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$APPLE_API_KEY_PATH" \
-            -authenticationKeyID "$APPLE_API_KEY_ID" \
-            -authenticationKeyIssuerID "$APPLE_API_ISSUER_ID"
-        env:
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
-      - name: Remove temporary signing credentials
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: python3 scripts/upload-ios-testflight.py
+      - name: Remove exported IPA and temporary signing data
         if: always()
-        run: if [[ -n "${APPLE_API_KEY_PATH:-}" ]]; then rm -f "$APPLE_API_KEY_PATH"; fi
+        run: |
+          rm -rf "$RUNNER_TEMP/aluna-testflight-export" \
+            "$RUNNER_TEMP"/aluna-signing.* \
+            "$RUNNER_TEMP"/aluna-testflight-upload.*
   emulator:
     if: github.event.action != 'labeled'
     runs-on: ubuntu-latest
