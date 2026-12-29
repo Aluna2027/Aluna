@@ -102,7 +102,22 @@ jobs:
           test -n "$APPLE_API_PRIVATE_KEY"
           key_path="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
           umask 077
-          printf '%s' "$APPLE_API_PRIVATE_KEY" > "$key_path"
+          python3 - <<'PYKEY'
+          import os
+          import pathlib
+          import subprocess
+
+          key_path = pathlib.Path(os.environ["RUNNER_TEMP"]) / f"AuthKey_{os.environ['APPLE_API_KEY_ID']}.p8"
+          key = os.environ["APPLE_API_PRIVATE_KEY"].replace("\r\n", "\n").replace("\r", "\n").replace("\\n", "\n")
+          if not key.startswith("-----BEGIN PRIVATE KEY-----") or "-----END PRIVATE KEY-----" not in key:
+              raise SystemExit("APPLE_API_PRIVATE_KEY must contain the complete App Store Connect .p8 PEM contents.")
+          key_path.write_text(key.strip() + "\n", encoding="utf-8")
+          try:
+              subprocess.run(["/usr/bin/openssl", "pkey", "-in", str(key_path), "-noout"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+          except subprocess.CalledProcessError:
+              raise SystemExit("APPLE_API_PRIVATE_KEY is not a valid PEM private key; replace the environment secret with the complete .p8 file contents.")
+          print("Apple API private key format validated.")
+          PYKEY
           echo "APPLE_API_KEY_PATH=$key_path" >> "$GITHUB_ENV"
       - name: Build web assets and sync iOS
         run: npm ci && npx cap sync ios
@@ -153,9 +168,7 @@ jobs:
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
       - name: Remove temporary signing credentials
         if: always()
-        run: rm -f "$RUNNER_TEMP/AuthKey_"${APPLE_API_KEY_ID:-missing}".p8"
-        env:
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+        run: if [[ -n "${APPLE_API_KEY_PATH:-}" ]]; then rm -f "$APPLE_API_KEY_PATH"; fi
   emulator:
     if: github.event.action != 'labeled'
     runs-on: ubuntu-latest
