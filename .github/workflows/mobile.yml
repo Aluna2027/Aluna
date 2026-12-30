@@ -59,15 +59,18 @@ jobs:
     if: (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'verify-ios' && github.head_ref == 'mobile/phase4' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && inputs.ios)
     runs-on: macos-latest
     timeout-minutes: 25
+    env:
+      IOS_PREVIEW_CONFIGURATION: ${{ github.event_name == 'pull_request' && 'Release' || 'Debug' }}
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: 24
       - run: npm ci && npx cap sync ios
-      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/aluna-ios" build
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration "$IOS_PREVIEW_CONFIGURATION" -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/aluna-ios" build
       - run: bash scripts/check-ios-preview.sh
       - uses: actions/upload-artifact@v6
         if: always()

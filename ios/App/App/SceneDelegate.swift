@@ -1,8 +1,6 @@
 import UIKit
 import Capacitor
-#if DEBUG
 import WebKit
-#endif
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -12,11 +10,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         window = UIWindow(windowScene: windowScene)
         window?.backgroundColor = .black
-        #if DEBUG
         window?.rootViewController = PreviewBridgeViewController()
-        #else
-        window?.rootViewController = AlunaBridgeViewController()
-        #endif
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
@@ -27,9 +21,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
-        #if DEBUG
-        (window?.rootViewController as? PreviewBridgeViewController)?.presentPreviewPrompt()
-        #endif
+        (window?.rootViewController as? PreviewBridgeViewController)?.resumePreview()
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
@@ -42,16 +34,20 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 
-#if DEBUG
 private final class PreviewBridgeViewController: AlunaBridgeViewController {
+    private var previewHost: String?
     private var needsPreviewLink = false
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
-        guard let bridge = bridge, let host = bridge.config.serverURL.host,
+        guard let bridge = bridge else { return }
+        let server = bridge.config.serverURL
+        guard server.scheme == "https", server.user == nil, server.password == nil,
+              server.port == nil || server.port == 443, let host = server.host,
               host == "aluna-global-network-demo-git-mobile-phase4-frank-7164.vercel.app" ||
                 host.range(of: #"^aluna-global-network-demo-[a-z0-9]{7,16}-frank-7164\.vercel\.app$"#,
                            options: .regularExpression) != nil else { return }
+        previewHost = host
         let protection = PreviewProtection()
         protection.onAuthentication = { [weak self] in
             DispatchQueue.main.async {
@@ -72,10 +68,22 @@ private final class PreviewBridgeViewController: AlunaBridgeViewController {
         presentPreviewPrompt()
     }
 
-    fileprivate func presentPreviewPrompt(invalidLink: Bool = false) {
+    func resumePreview() {
+        if needsPreviewLink {
+            presentPreviewPrompt()
+            return
+        }
+        guard previewHost != nil, presentedViewController == nil,
+              let config = bridge?.config, let webView, let errorURL = config.errorPathURL,
+              webView.url == errorURL else { return }
+        // Restart at the configured entry point without replaying the failed request.
+        webView.load(URLRequest(url: config.appStartServerURL))
+    }
+
+    private func presentPreviewPrompt(invalidLink: Bool = false) {
         guard needsPreviewLink, !isShowingNeonLaunch, viewIfLoaded?.window?.windowScene?.activationState == .foregroundActive,
               presentedViewController == nil,
-              let host = bridge?.config.serverURL.host else { return }
+              let host = previewHost else { return }
         needsPreviewLink = false
         let message = invalidLink
             ? "Choose a share link for " + host + "."
@@ -87,7 +95,9 @@ private final class PreviewBridgeViewController: AlunaBridgeViewController {
             field.autocapitalizationType = .none
             field.autocorrectionType = .no
         }
-        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        prompt.addAction(UIAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in
+            self?.needsPreviewLink = true
+        })
         prompt.addAction(UIAlertAction(title: "Open Preview", style: .default) { [weak self, weak prompt] _ in
             let field = prompt?.textFields?.first
             let value = field?.text ?? ""
@@ -135,4 +145,3 @@ private final class PreviewProtection: CAPPlugin, CAPBridgedPlugin {
         return true
     }
 }
-#endif

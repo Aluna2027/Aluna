@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-app="$RUNNER_TEMP/aluna-ios/Build/Products/Debug-iphonesimulator/App.app"
+configuration=${IOS_PREVIEW_CONFIGURATION:-Debug}
+app="$RUNNER_TEMP/aluna-ios/Build/Products/$configuration-iphonesimulator/App.app"
 evidence="$RUNNER_TEMP/aluna-ios-evidence"
 mkdir -p "$evidence"
 device=$(xcrun simctl list devices available --json | python3 -c '
@@ -19,8 +20,31 @@ xcrun simctl boot "$device"
 trap 'xcrun simctl shutdown "$device" || true' EXIT
 xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
-xcrun simctl io "$device" screenshot "$evidence/home-after-install.png"
 app_id=network.aluna.app
+
+wait_for_preview_prompt() {
+  for attempt in {1..15}; do
+    if xcrun simctl spawn "$device" log show --last 2m --style compact \
+        --predicate 'process == "App" AND eventMessage CONTAINS "Aluna Preview access prompt displayed"' \
+        | grep -F 'Aluna Preview access prompt displayed' >"$evidence/preview-observation.log"; then
+      xcrun simctl io "$device" screenshot "$evidence/protected-preview.png"
+      cat "$evidence/preview-observation.log"
+      return 0
+    fi
+    sleep 2
+  done
+  xcrun simctl io "$device" screenshot "$evidence/preview-prompt-not-observed.png"
+  echo "The installed simulator app did not show the scoped access prompt." >&2
+  return 1
+}
+
+if [[ "$configuration" == Release ]]; then
+  xcrun simctl launch "$device" "$app_id" | tee "$evidence/cold-start.txt"
+  wait_for_preview_prompt
+  exit 0
+fi
+
+xcrun simctl io "$device" screenshot "$evidence/home-after-install.png"
 # Bound recording independently of simulator boot and app checks. Reset the
 # inherited background SIGINT disposition so simctl can finalize the movie.
 python3 - "$device" "$evidence/neon-ignition.mp4" >"$evidence/recorder.log" 2>&1 <<'PYVIDEO' &
@@ -65,23 +89,11 @@ xcrun simctl launch "$device" "$app_id" | tee "$evidence/cold-start.txt"
 sleep 0.4
 xcrun simctl io "$device" screenshot "$evidence/startup.png"
 
-prompt_found=0
-for attempt in {1..15}; do
-  if xcrun simctl spawn "$device" log show --last 2m --style compact \
-      --predicate 'process == "App" AND eventMessage CONTAINS "Aluna Preview access prompt displayed"' \
-      | grep -F 'Aluna Preview access prompt displayed' >"$evidence/preview-observation.log"; then
-    xcrun simctl io "$device" screenshot "$evidence/protected-preview.png"
-    cat "$evidence/preview-observation.log"
-    prompt_found=1
-    break
-  fi
-  sleep 2
-done
+prompt_result=0
+wait_for_preview_prompt || prompt_result=$?
 wait "$recorder"
-if [[ "$prompt_found" != 1 ]]; then
-  xcrun simctl io "$device" screenshot "$evidence/preview-prompt-not-observed.png"
-  echo "The installed simulator app did not show the scoped access prompt." >&2
-  exit 1
+if [[ "$prompt_result" != 0 ]]; then
+  exit "$prompt_result"
 fi
 
 # Switch apps to create a warm foreground return without terminating Aluna.
