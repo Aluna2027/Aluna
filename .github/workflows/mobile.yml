@@ -76,6 +76,103 @@ jobs:
           path: ${{ runner.temp }}/aluna-ios-evidence
           if-no-files-found: warn
           retention-days: 7
+  ios-p12-compatibility:
+    if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.head_ref == 'mobile/phase4' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-26-intel
+    timeout-minutes: 8
+    steps:
+      - name: Reproduce Windows PKCS#12 import using only a public OpenSSL fixture
+        run: |
+          set -euo pipefail
+          umask 077
+          probe=$(mktemp -d "$RUNNER_TEMP/p12-compatibility.XXXXXXXX")
+          cleanup() {
+            for keychain in "$probe"/*.keychain-db; do
+              [[ ! -f "$keychain" ]] || security delete-keychain "$keychain" >/dev/null 2>&1 || true
+            done
+            rm -rf "$probe"
+          }
+          trap cleanup EXIT
+          openssl="$(brew --prefix openssl@3)/bin/openssl"
+          "$openssl" version
+          for name in ee-cert ee-key; do
+            curl -fsS --max-time 20 \
+              "https://raw.githubusercontent.com/openssl/openssl/openssl-3.5.0/test/certs/$name.pem" \
+              -o "$probe/$name.pem"
+          done
+          (
+            cd "$probe"
+            shasum -a 256 -c <<'CHECKSUM'
+          b925098415e694620dd62ccdf51e79904d5c6c477fdb0ab3ef2193ad909a464e  ee-cert.pem
+          da972fe61f793c4b2b71ae3526dd2157bc52d1310df4d333894fc2e934d8cac7  ee-key.pem
+          CHECKSUM
+          )
+          export P12_FIXTURE_PASSWORD='Compatibility ! $ \ [test]'
+          keychain_password=$("$openssl" rand -hex 32)
+          make_keychain() {
+            security create-keychain -p "$keychain_password" "$1"
+            security set-keychain-settings -lut 2700 "$1"
+            security unlock-keychain -p "$keychain_password" "$1"
+          }
+          probe_import() {
+            local label=$1 cipher=$2 mac=$3
+            local file="$probe/$label.p12" keychain="$probe/$label.keychain-db" result
+            "$openssl" pkcs12 -export -in "$probe/ee-cert.pem" -inkey "$probe/ee-key.pem" \
+              -out "$file" -passout env:P12_FIXTURE_PASSWORD \
+              -keypbe "$cipher" -certpbe "$cipher" -macalg "$mac" -iter 2048
+            echo "=== $label ==="
+            "$openssl" pkcs12 -in "$file" -passin env:P12_FIXTURE_PASSWORD -info -noout 2>&1
+            make_keychain "$keychain"
+            if result=$(security import "$file" -P "$P12_FIXTURE_PASSWORD" -k "$keychain" -T /usr/bin/codesign 2>&1); then
+              echo "SECURITY IMPORT ACCEPTED ($label): $result"
+            else
+              echo "SECURITY IMPORT REJECTED ($label): $result"
+            fi
+          }
+          probe_import modern AES-256-CBC SHA256
+          probe_import aes_sha1 AES-256-CBC SHA1
+          probe_import triple_des_sha256 PBE-SHA1-3DES SHA256
+          probe_import legacy_control PBE-SHA1-3DES SHA1
+
+          cat > "$probe/native.c" <<'NATIVE'
+          #include <CoreFoundation/CoreFoundation.h>
+          #include <Security/Security.h>
+          #include <stdio.h>
+          #include <stdlib.h>
+
+          int main(int argc, char **argv) {
+              if (argc != 3) return 2;
+              SecKeychainRef keychain = NULL;
+              OSStatus status = SecKeychainOpen(argv[2], &keychain);
+              if (status != errSecSuccess) return 2;
+              CFURLRef url = CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8 *)argv[1], strlen(argv[1]), false);
+              CFDataRef source = NULL;
+              SInt32 error;
+              if (!CFURLCreateDataAndPropertiesFromResource(NULL, url, &source, NULL, NULL, &error)) return 2;
+              CFStringRef password = CFStringCreateWithCString(NULL, getenv("P12_FIXTURE_PASSWORD"), kCFStringEncodingUTF8);
+              const void *keys[] = { kSecImportExportPassphrase, kSecImportExportKeychain };
+              const void *vals[] = { password, keychain };
+              CFDictionaryRef options = CFDictionaryCreate(NULL, keys, vals, 2, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+              CFArrayRef output = NULL;
+              status = SecPKCS12Import(source, options, &output);
+              printf("SecPKCS12Import modern status: %d; identities returned: %ld\n", (int)status, output ? (long)CFArrayGetCount(output) : 0L);
+              return 0;
+          }
+          NATIVE
+          clang -include string.h -Wno-deprecated-declarations -framework CoreFoundation -framework Security \
+            "$probe/native.c" -o "$probe/native"
+          make_keychain "$probe/native.keychain-db"
+          "$probe/native" "$probe/modern.p12" "$probe/native.keychain-db"
+
+          make_keychain "$probe/pipe.keychain-db"
+          if result=$(
+            "$openssl" pkcs12 -in "$probe/modern.p12" -passin env:P12_FIXTURE_PASSWORD -nodes -clcerts \
+              | security import /dev/stdin -f pemseq -k "$probe/pipe.keychain-db" -T /usr/bin/codesign 2>&1
+          ); then
+            echo "SECURITY PEM PIPE ACCEPTED: $result"
+          else
+            echo "SECURITY PEM PIPE REJECTED: $result"
+          fi
   ios-testflight-policy:
     # Gate signing before any job can request release-environment credentials.
     if: github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name == 'upload-testflight' && github.head_ref == 'mobile/phase4' && github.event.pull_request.head.repo.full_name == github.repository
