@@ -134,8 +134,12 @@ if len(matching_identities) != 1:
     raise SystemExit("Supply one valid Apple Distribution identity matching the App Store provisioning profile.")
 
 profile_uuid = str(uuid.UUID(profile["UUID"])).upper()
+profile_name = profile.get("Name")
+if not isinstance(profile_name, str) or not profile_name.strip():
+    raise SystemExit("The App Store provisioning profile has no name for Xcode to select.")
 identity = matching_identities.pop()
 (directory / "profile-uuid").write_text(profile_uuid)
+(directory / "profile-name").write_text(profile_name)
 (directory / "identity").write_text(identity)
 with (directory / "ExportOptions.plist").open("wb") as target:
     plistlib.dump({
@@ -143,7 +147,7 @@ with (directory / "ExportOptions.plist").open("wb") as target:
         "method": "app-store-connect",
         "signingStyle": "manual",
         "signingCertificate": identity,
-        "provisioningProfiles": {bundle: profile_uuid},
+        "provisioningProfiles": {bundle: profile_name},
         "teamID": team,
         "manageAppVersionAndBuildNumber": False,
     }, target)
@@ -151,6 +155,7 @@ print("Validated the Apple Distribution identity and matching App Store profile.
 PYPROFILE
 
 profile_uuid=$(cat "$signing_dir/profile-uuid")
+profile_name=$(cat "$signing_dir/profile-name")
 identity=$(cat "$signing_dir/identity")
 profile_directory="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 mkdir -p "$profile_directory"
@@ -172,7 +177,7 @@ xcodebuild archive \
   -archivePath "$archive" \
   ALUNA_RELEASE_SIGNING_STYLE=Manual \
   ALUNA_RELEASE_SIGNING_IDENTITY="$identity" \
-  ALUNA_RELEASE_SIGNING_PROFILE="$profile_uuid" \
+  ALUNA_RELEASE_SIGNING_PROFILE="$profile_name" \
   ALUNA_RELEASE_SIGNING_TEAM="$ALUNA_IOS_TEAM" \
   OTHER_CODE_SIGN_FLAGS="--keychain \"$keychain\"" \
   ALUNA_DOMAIN="$ALUNA_PREVIEW_HOST"
@@ -182,7 +187,8 @@ app="$archive/Products/Applications/App.app"
 test -s "$app/public/index.html"
 codesign --verify --strict "$app"
 codesign -d --entitlements :- "$app" > "$signing_dir/app-entitlements.plist" 2> /dev/null
-python3 - "$app" "$signing_dir/app-entitlements.plist" <<'PYPREVIEW'
+security cms -D -i "$app/embedded.mobileprovision" > "$signing_dir/archived-profile.plist"
+python3 - "$app" "$signing_dir/app-entitlements.plist" "$signing_dir/archived-profile.plist" "$profile_uuid" <<'PYPREVIEW'
 import json
 import os
 import pathlib
@@ -191,6 +197,10 @@ import re
 import sys
 
 app = pathlib.Path(sys.argv[1])
+with pathlib.Path(sys.argv[3]).open("rb") as source:
+    profile = plistlib.load(source)
+if profile.get("UUID", "").upper() != sys.argv[4]:
+    raise SystemExit("The archive must embed the validated App Store provisioning profile.")
 host = os.environ["ALUNA_PREVIEW_HOST"]
 server = json.loads((app / "capacitor.config.json").read_text())["server"]
 if server["url"] != f"https://{host}" or server.get("cleartext") is not False:
