@@ -8,6 +8,8 @@ for name in APPLE_DISTRIBUTION_P12_BASE64 APPLE_DISTRIBUTION_P12_PASSWORD APPLE_
     exit 1
   fi
 done
+p12_password=$APPLE_DISTRIBUTION_P12_PASSWORD
+unset APPLE_DISTRIBUTION_P12_PASSWORD
 
 umask 077
 signing_dir=$(mktemp -d "$RUNNER_TEMP/aluna-signing.XXXXXXXX")
@@ -66,13 +68,11 @@ security create-keychain -p "$keychain_password" "$keychain"
 security set-keychain-settings -lut 2700 "$keychain"
 security unlock-keychain -p "$keychain_password" "$keychain"
 security list-keychains -d user -s "$keychain"
-if ! security import "$signing_dir/distribution.p12" \
-  -P "$APPLE_DISTRIBUTION_P12_PASSWORD" -k "$keychain" -T /usr/bin/codesign \
-  > /dev/null 2>&1; then
-  echo '::error::The Apple Distribution identity could not be imported. Check the PKCS#12 bundle and password.' >&2
-  exit 1
-fi
-unset APPLE_DISTRIBUTION_P12_PASSWORD
+xcrun clang -Wno-deprecated-declarations -framework CoreFoundation -framework Security \
+  scripts/import-ios-signing-identity.c -o "$signing_dir/import-signing-identity"
+APPLE_DISTRIBUTION_P12_PASSWORD="$p12_password" \
+  "$signing_dir/import-signing-identity" "$signing_dir/distribution.p12" "$keychain"
+unset p12_password
 rm -f "$signing_dir/distribution.p12"
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" \
   > /dev/null 2>&1
