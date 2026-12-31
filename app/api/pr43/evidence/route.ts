@@ -1,11 +1,14 @@
 import {NextResponse} from 'next/server';
 import {createClient} from '@/lib/supabase/server';
 import {ownedActors} from '@/lib/social';
+import {saveContributionEvidence} from '@/lib/contribution-evidence';
 const allowed=new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime','application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
 export async function POST(req:Request){
  const client=await createClient();const {data:{user}}=await client.auth.getUser();
  if(!user)return NextResponse.json({error:'Sign in required'},{status:401});
- const form=await req.formData(),submission=String(form.get('submission')??''),type=String(form.get('type')??''),contributionId=String(form.get('contribution')??''),file=form.get('file');
+ const form=await req.formData().catch(()=>null);
+ if(!form)return NextResponse.json({error:'Evidence upload was interrupted. Select the same file to retry.'},{status:400});
+ const submission=String(form.get('submission')??''),type=String(form.get('type')??''),contributionId=String(form.get('contribution')??''),file=form.get('file');
  if((!(/^[0-9a-f-]{36}$/i.test(submission)&&type)&&!/^[0-9a-f-]{36}$/i.test(contributionId))||!(file instanceof File)||!allowed.has(file.type)||file.size<1||file.size>20971520)return NextResponse.json({error:'Invalid evidence file'},{status:400});
  let lookup=client.from('contributions').select('id,actor_id,mission_id,community_id');
  if(contributionId)lookup=lookup.eq('id',contributionId);else lookup=lookup.eq('submission_id',submission).eq('contribution_type',type);
@@ -36,13 +39,12 @@ export async function POST(req:Request){
   if(!allowedReviewer){const {data:admin}=await client.rpc('is_aluna_admin');allowedReviewer=Boolean(admin);}
  }
  if(!allowedReviewer)return NextResponse.json({error:'Not permitted'},{status:403});
- const clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'evidence';
- const path=user.id+'/'+contribution.id+'/'+crypto.randomUUID()+'-'+clean;
- const upload=await client.storage.from('contribution-evidence').upload(path,file,{contentType:file.type,upsert:false});
- if(upload.error)return NextResponse.json({error:'Evidence upload failed'},{status:400});
- const {error}=await client.from('pr43_contribution_files').insert({contribution_id:contribution.id,storage_path:path,filename:file.name.slice(0,200),content_type:file.type});
- if(error){await client.storage.from('contribution-evidence').remove([path]);return NextResponse.json({error:'Evidence registration failed'},{status:400});}
- return NextResponse.json({ok:true});
+ try {
+  const result=await saveContributionEvidence(client,user.id,contribution.id,file);
+  if(result==='saved')return NextResponse.json({ok:true});
+  if(result==='file-conflict')return NextResponse.json({error:'The stored file could not be matched to this evidence.'},{status:409});
+ }catch{ /* A lost response cannot establish whether the file was saved. */ }
+ return NextResponse.json({error:'Evidence could not be confirmed. Reconnect and select the same file to retry.'},{status:503});
 }
 
 

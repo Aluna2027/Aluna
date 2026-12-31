@@ -1,7 +1,9 @@
 'use client';
-import {useState} from 'react';
+import {useRef,useState} from 'react';
 import Link from 'next/link';
 import {contributionTypes,resultKeys} from '@/lib/contributions';
+import {uploadContributionEvidence} from '@/lib/contribution-evidence-upload';
+import {boundedFetch} from '@/lib/mobile-fetch';
 type Actor={id:string;name:string;kind:string};
 type Project={id:string;name:string;city_id:string|null;community_id?:string|null;location?:string;owner_actor_id?:string;steward_actor_ids?:string[]};
 export function PR43ContributionForm({actors,missions,communities,cityNames,initial}:{actors:Actor[];missions:Project[];communities:Project[];cityNames:Record<string,string>;initial:{actor?:string;mission?:string;community?:string}}){
@@ -13,6 +15,9 @@ export function PR43ContributionForm({actors,missions,communities,cityNames,init
  const [busy,setBusy]=useState(false);
  const [saved,setSaved]=useState(false);
  const [error,setError]=useState('');
+ const [uncertain,setUncertain]=useState(false);
+ const inFlight=useRef(false);
+ const evidence=useRef<{submission:string;files:{type:string;file:File}[]}|null>(null);
  const m=missions.find(x=>x.id===mission),c=communities.find(x=>x.id===community);
  const city=m?.city_id??c?.city_id??null;
  const possibleMissions=missions.filter(x=>!community||x.community_id===community);
@@ -20,10 +25,32 @@ export function PR43ContributionForm({actors,missions,communities,cityNames,init
  const availableTypes=contributionTypes.filter(t=>t.value==='complete_sdg_mission'?Boolean(m&&m.owner_actor_id===actor):t.value==='complete_wifi_community'?Boolean(c&&c.steward_actor_ids?.includes(actor)):true);
  const fields='mt-1 w-full rounded-xl border border-line bg-panel-raised p-3';
  const today=new Date().toISOString().slice(0,10);
+ async function uploadRemaining(){
+  const attempt=evidence.current;
+  if(!attempt)return;
+  while(attempt.files.length){
+   const {type,file}=attempt.files[0];
+   const media=new FormData();
+   media.set('submission',attempt.submission);media.set('type',type);media.set('file',file);
+   await uploadContributionEvidence(media);
+   attempt.files.shift();
+  }
+  evidence.current=null;
+  window.location.assign('/contributions?status=created');
+ }
+ async function retryEvidence(){
+  if(inFlight.current||!evidence.current)return;
+  inFlight.current=true;setBusy(true);setError('');
+  try{await uploadRemaining();}
+  catch(e){setError(e instanceof Error?e.message:'Evidence could not be confirmed.');}
+  finally{inFlight.current=false;setBusy(false);}
+ }
  async function submit(e:React.FormEvent<HTMLFormElement>){
-  e.preventDefault();if(saved||!actor||(!mission&&!community)||!types.length)return;
+  e.preventDefault();if(inFlight.current||saved||uncertain||!actor||(!mission&&!community)||!types.length)return;
+  if(!navigator.onLine){setError('Reconnect before recording the contribution.');return;}
+  inFlight.current=true;
   setBusy(true);setError('');
-  let contributionRecorded=false;
+  let awaitingContribution=false;
   const fd=new FormData(e.currentTarget);
   try{
    const items=types.map(type=>{
@@ -42,18 +69,28 @@ export function PR43ContributionForm({actors,missions,communities,cityNames,init
     else metrics.push({key:'contribution_verified',quantity:1,unit:'contribution'});
     return {type,title,description,date,details,metrics};
    });
-   const res=await fetch('/api/pr43/contributions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({actor,mission:mission||null,community:community||null,items})});
+   awaitingContribution=true;
+   const send=boundedFetch(window.fetch.bind(window));
+   const res=await send('/api/pr43/contributions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({actor,mission:mission||null,community:community||null,items})});
    const result=await res.json();
-   if(!res.ok)throw Error(result.error||'Could not record the contribution.');
-   contributionRecorded=true;
+   if(!res.ok){
+    if(res.status>=400&&res.status<500)awaitingContribution=false;
+    throw Error(result.error||'Could not record the contribution.');
+   }
+   if(typeof result.submission!=='string'||!result.submission)throw Error('The contribution result could not be confirmed.');
+   awaitingContribution=false;
    setSaved(true);
    const inputs=types.flatMap(type=>Array.from(fd.getAll(type+'_files')).filter(x=>x instanceof File && x.size>0).map(x=>({type,file:x as File})));
-   for(const entry of inputs){const media=new FormData();media.set('submission',result.submission);media.set('type',entry.type);media.set('file',entry.file);const uploaded=await fetch('/api/pr43/evidence',{method:'POST',body:media});if(!uploaded.ok)throw Error('Contribution recorded, but one attachment could not be uploaded. You can add evidence later.');}
-   window.location.assign('/contributions?status=created');
-  }catch(e){setError((contributionRecorded?'Your contribution was already recorded. ':'')+(e instanceof Error?e.message:'Unexpected error'));setBusy(false);}
+   evidence.current={submission:result.submission,files:inputs};
+   await uploadRemaining();
+  }catch(e){
+   setUncertain(awaitingContribution);
+   setError(awaitingContribution?'Check your contributions before sending again. The first submission may already be recorded.':e instanceof Error?e.message:'Unexpected error');
+  }finally{inFlight.current=false;setBusy(false);}
  }
  return <form onSubmit={submit} className="max-w-3xl space-y-5">
-  {error&&<p role="alert" className="rounded-xl border border-red-700 p-3 text-red-300">{error}{saved&&<Link className="ml-2 underline" href="/contributions">View saved contribution</Link>}</p>}
+  {error&&<p role="alert" className="rounded-xl border border-red-700 p-3 text-red-300">{error}{(saved||uncertain)&&<Link className="ml-2 underline" href="/contributions">View contributions</Link>}</p>}
+  {saved&&error&&evidence.current&&<button type="button" disabled={busy} className="text-gold underline" onClick={()=>void retryEvidence()}>Retry the original attachments</button>}
   <label className="block text-sm">Wi-Fi Mesh Community<select className={fields} value={community} onChange={e=>{setCommunity(e.target.value);if(e.target.value&&m?.community_id!==e.target.value)setMission('')}}><option value="">No community selected</option>{possibleCommunities.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
   <label className="block text-sm">SDG Mission<select className={fields} value={mission} onChange={e=>{setMission(e.target.value);if(e.target.value&&c?.id!==missions.find(x=>x.id===e.target.value)?.community_id)setCommunity('')}}><option value="">No mission selected</option>{possibleMissions.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
   <label className="block text-sm">City<input className={fields} readOnly value={city?cityNames[city]??'Linked project city':m?.location??'Determined from selected project'} /></label>
@@ -97,6 +134,6 @@ export function PR43ContributionForm({actors,missions,communities,cityNames,init
    {type==='complete_sdg_mission'||type==='complete_wifi_community'?<><p className="text-sm">Only the project creator or steward can submit project completion.</p><fieldset className="space-y-2"><legend className="text-sm">Were the objectives achieved? *</legend>{['all','partial','none'].map(x=><label key={x} className="block text-sm"><input type="radio" name={type+'_completion_status'} value={x} required className="mr-2"/>{x==='all'?'All objectives achieved':x==='partial'?'Partially achieved':'Not achieved'}</label>)}</fieldset>{type==='complete_wifi_community'&&<label className="block text-sm">Network operational?<select name={type+'_operational'} className={fields}><option value="yes">Yes</option><option value="no">Not yet</option></select></label>}</>:null}
    <label className="block text-sm">Photos, videos and files (multiple)<input type="file" name={type+'_files'} multiple accept="image/*,video/mp4,video/webm,video/quicktime,.pdf,.doc,.docx,.xls,.xlsx" className={fields}/></label>
   </section>)}
-  <button disabled={busy||saved||!actor||(!mission&&!community)||!types.length} className="rounded-xl bg-gold px-5 py-3 font-semibold text-navy disabled:opacity-50">{saved?'Contribution recorded':busy?'Recording…':'Record Contribution'}</button>
+  <button disabled={busy||saved||uncertain||!actor||(!mission&&!community)||!types.length} className="rounded-xl bg-gold px-5 py-3 font-semibold text-navy disabled:opacity-50">{busy?'Recording…':saved?'Contribution recorded':'Record Contribution'}</button>
  </form>;
 }
